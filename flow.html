@@ -42,6 +42,19 @@
   .node.root small{color:#CFE9F0}
   .node.tab{background:var(--sea);color:#fff;text-align:center}
   .node.tab small{color:#D8F1F6}
+  .node.added{border-color:#6A4FB3;box-shadow:0 0 0 3px rgba(106,79,179,.15)}
+  .node.added::before{content:"＋ 추가";position:absolute;top:-9px;left:8px;font-size:10px;font-weight:800;color:#fff;background:#6A4FB3;padding:0 6px;border-radius:6px}
+  .node .who{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:#6A4FB3;background:#F1ECFC;border-radius:6px;padding:1px 6px}
+  .legend .add{border:2px solid #6A4FB3;box-shadow:0 0 0 2px rgba(106,79,179,.2)}
+  table.stuck{width:100%;min-width:680px;border-collapse:collapse;font-size:13px;line-height:1.6}
+  .stuck th,.stuck td{border-bottom:1px solid var(--line);padding:10px;text-align:left;vertical-align:top}
+  .stuck th{background:#F1F7F9;color:var(--deep);font-size:12.5px}
+  .stuck td:first-child{font-weight:700;white-space:nowrap}
+  .stuck td small{color:var(--muted);font-weight:400}
+  .stuck th:nth-child(1){width:18%} .stuck th:nth-child(2){width:15%} .stuck th:nth-child(3){width:35%} .stuck th:nth-child(4){width:32%}
+  .stuck td:first-child{white-space:normal}
+  .stuck td:nth-child(2){color:#A33B37}
+  .stuck td:last-child{color:#4B3A8A}
   .node.built::before{content:"✓ 만듦";position:absolute;top:-9px;left:8px;font-size:10px;font-weight:800;color:#1E7A4E;background:#EAF6EE;padding:0 5px;border-radius:6px}
 
   /* ── A: 바닷속 깊이 나무 ── */
@@ -100,11 +113,12 @@
 <div class="wrap">
 <header>
   <h1>🌊 오늘의 제주 바다 — 메뉴 구조도</h1>
-  <p><a href="docs/기능목록.md">기능 목록</a>의 ‘꼭 필요’ 5개와 ‘있으면 좋음’ 5개를 메뉴로 묶은 구조도와, 핵심 페르소나의 이용 흐름도예요. 기준은 핵심 페르소나 <b>최영숙</b>(어른끼리 온 가족·단체: 날씨 추천 73%, 비용 불편 55%)이에요.</p>
+  <p><a href="docs/기능목록.md">기능 목록</a>의 ‘꼭 필요’ 5개와 ‘있으면 좋음’ 5개를 메뉴로 묶은 구조도와, 핵심 페르소나의 이용 흐름도, 다른 페르소나 점검이에요. 기준은 핵심 페르소나 <b>최영숙</b>(어른끼리 온 가족·단체: 날씨 추천 73%, 비용 불편 55%)이에요.</p>
 </header>
 <div class="legend">
   <span><i class="sw must"></i>꼭 필요</span>
   <span><i class="sw nice"></i>있으면 좋음</span>
+  <span><i class="sw add"></i>다른 페르소나 점검 후 추가</span>
   <span><i class="ln"></i>꼭 필요로 이어짐</span>
   <span><i class="ln d"></i>있으면 좋음으로 이어짐</span>
   <span><b style="color:var(--star)">⭐</b> 최영숙에게 바로 닿는 기능</span>
@@ -137,12 +151,14 @@
     <div class="cell" style="grid-row:2;grid-column:4"><div class="node tab" id="a-t3" data-p="a-root"><b>💬 숨비에게 묻기</b><small>더 알아보는 곳</small></div></div>
 
     <div class="cell" style="grid-row:3;grid-column:2">
+      <div class="node added" id="a-set" data-p="a-t1"><b>⚙️ 오늘 설정 (맨 위 한 줄)</b><small>언제: 오늘·내일 · 누구와: 혼자·둘이·아이와·여럿 · 어떻게: 차·버스</small><span class="who">이도현 · 박지은 · 한서윤</span></div>
       <div class="node" id="a-1" data-p="a-t1"><b><i class="no">1</i>날씨 대안 알림 ⭐</b><small>특보 때 맨 위 배너</small><span class="ev">날씨 추천 73%</span></div>
       <div class="node" id="a-2" data-p="a-t1"><b><i class="no">2</i>오늘의 한 곳 카드 ⭐</b><small>이유 한 줄 + 일행에게 공유</small><span class="ev">단체·모임 6명</span></div>
       <div class="node built" id="a-4" data-p="a-t1"><b><i class="no">4</i>입수 신호등 지도</b><small>추천·가능·주의·쉬어요</small></div>
     </div>
     <div class="cell" style="grid-row:3;grid-column:3">
       <div class="node built" id="a-10" data-p="a-t2"><b><i class="no">10</i>3D 미리 다이빙</b><small>포인트 고르기 → 다이빙</small></div>
+      <div class="node added" id="a-story" data-p="a-t2"><b>🎧 숨비 삼촌 바다 이야기</b><small>해녀·바다 옛이야기, 차 안에서 듣기</small><span class="who">박지은</span></div>
     </div>
     <div class="cell" style="grid-row:3;grid-column:4">
       <div class="node" id="a-ask" data-p="a-t3"><b>질문하기</b><small>준비물·처음이라 무서워요</small></div>
@@ -157,14 +173,16 @@
     </div>
     <div class="cell" style="grid-row:4;grid-column:4">
       <div class="node nice" id="a-6" data-p="a-ask"><b><i class="no">6</i>현지인 숨은 바다</b></div>
-      <div class="node nice" id="a-7" data-p="a-ask"><b><i class="no">7</i>아이와 함께 모드</b></div>
+      <div class="node nice" style="opacity:.75" id="a-7moved"><b><i class="no">7</i>아이와 함께 모드</b><small>→ ‘오늘 설정’의 ‘아이와’로 옮겼어요</small></div>
     </div>
 
     <div class="cell" style="grid-row:5;grid-column:2">
+      <div class="node added" id="a-8" data-p="a-3"><b><i class="no">8</i>가는 길: 버스·시간·막차</b><small>있으면 좋음 → 꼭 필요로 올림</small><span class="who">한서윤</span></div>
+      <div class="node added" id="a-cancel" data-p="a-3"><b>예약 취소 가능성</b><small>내일 파도 예보로 미리 알림</small><span class="who">이도현</span></div>
       <div class="node nice" id="a-5" data-p="a-3"><b><i class="no">5</i>체험 업체 연결</b></div>
-      <div class="node nice" id="a-8" data-p="a-3"><b><i class="no">8</i>차 없이 가는 길</b></div>
     </div>
     <div class="cell" style="grid-row:5;grid-column:3">
+      <div class="node added" id="a-go3d" data-p="a-3"><b>이 바다 미리 다이빙</b><small>상세에서 바로 → 🤿 3D 다이빙</small><span class="who">한서윤 · 이도현</span></div>
       <div class="node nice" id="a-9" data-p="a-3"><b><i class="no">9</i>정보 한 화면 모음</b><small>후기·준비물까지</small></div>
     </div>
     <div class="cell" style="grid-row:5;grid-column:4"></div>
@@ -226,6 +244,31 @@
     <div class="red"><b>4곳</b>헤맬 만한 지점: 첫 화면 정보 겹침 · 1인/합계 비용 · 대안 목록으로 돌아가기 · 질문 뒤 돌아오기</div>
   </div>
   <div class="why"><b>무엇을 고쳐야 할까?</b> 헤맬 지점 네 곳 중 세 곳(①③④)은 ‘화면 사이를 오가는 길’ 문제예요. 최영숙은 결정에 필요한 것(대안·비용·안심)을 <b>포인트 상세 한 화면</b>에서 모두 해결하고 싶어 해요. 그래서 상세 화면에 ‘다른 바다 보기’와 ‘숨비에게 묻기’를 넣고, 비용은 넷 합계로 보여 주는 게 먼저예요.</div>
+</div>
+
+<div class="panel userflow" id="check">
+  <h2>다른 페르소나로 흐름도 따라가 보기 <span class="badge">박지은 · 이도현 · 한서윤</span></h2>
+  <p class="sub">위 최영숙의 흐름(앱 열기 → 첫 화면 → 오늘의 한 곳 → 포인트 상세 → 보내기)을 다른 세 사람이 자기 상황에서 그대로 따라가면 어디서 막히는지 봤어요. 막혀서 추가한 메뉴는 위 구조도에 <b style="color:#6A4FB3">＋ 추가</b>로 표시했어요.</p>
+  <div class="scroller">
+  <table class="stuck">
+    <thead><tr><th>누가 · 언제</th><th>🔴 막히는 곳</th><th>왜 막히나</th><th>＋ 추가한 메뉴</th></tr></thead>
+    <tbody>
+      <tr><td>👩‍👧‍👦 박지은<br><small>아침 8시 · 서귀포 숙소<br>6살·3살 아이와</small></td>
+        <td>② 오늘의 한 곳 카드 → 포인트 상세</td>
+        <td>카드가 체험다이빙 바다(섶섬)를 추천하는데 아이는 못 들어가요. 신호등도 ‘입수’ 기준이라 소용이 없어요. 아이와 함께 모드는 ‘숨비에게 묻기’ 안쪽 깊이 있어서 찾지 못해요. <small>(날씨 추천 0% · 현지인 추천 42% · 이야기 해설 25%)</small></td>
+        <td>· 첫 화면 <b>오늘 설정 → 누구와: 아이와</b> → 카드가 아이와 갈 바닷가·해녀 이야기 장소로 바뀌어요 (7번을 여기로 옮김)<br>· 미리 다이빙 탭 <b>숨비 삼촌 바다 이야기</b> (차 안에서 아이와 듣기)</td></tr>
+      <tr><td>👫 이도현<br><small>전날 밤 11시 · 애월 숙소</small></td>
+        <td>① 첫 화면부터 · ② 포인트 상세</td>
+        <td>첫 화면이 ‘오늘’ 바다만 보여 줘서 내일 바다를 볼 길이 없어요. 이미 예약한 체험다이빙이 취소될지가 가장 궁금한데, 상세 화면에 그 답이 없어요. <small>(날씨로 계획 변경 72% · 비용 44%)</small></td>
+        <td>· 첫 화면 <b>오늘 설정 → 언제: 오늘·내일</b> 전환<br>· 포인트 상세 <b>예약 취소 가능성</b> (내일 파도 예보로 미리 알림)</td></tr>
+      <tr><td>🎒 한서윤<br><small>아침 7시 반 · 제주시 게스트하우스<br>차 없이 혼자</small></td>
+        <td>② 포인트 상세 · ③ 일행에게 보내기</td>
+        <td>추천된 섶섬에 ‘차로 약 50분’만 있고, 버스로 얼마나 걸리는지·막차가 언제인지 없어요. 3D로 연습하려면 탭을 옮겨 포인트를 다시 골라야 해요. 혼자라 ‘일행에게 보내기’는 맞지 않아요. <small>(이동 불편 56% · 물속 활동 관심 56%)</small></td>
+        <td>· 첫 화면 <b>오늘 설정 → 어떻게: 버스</b> → 버스로 갈 수 있는 바다를 먼저 추천<br>· 포인트 상세 <b>가는 길: 버스·시간·막차</b> (8번을 꼭 필요로 올림)<br>· 포인트 상세 <b>이 바다 미리 다이빙</b> 버튼 · 보내기 화면에 ‘내 일정에 저장’</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <div class="why"><b>한 가지로 정리하면?</b> 세 사람 모두 <b>첫 화면이 ‘최영숙의 오늘’에 맞춰져 있어서</b> 막혀요. 그래서 메뉴를 새로 늘리기보다 첫 화면 맨 위에 <b>오늘 설정 한 줄(언제·누구와·어떻게)</b>을 넣었어요. 한 번 고르면 추천 카드와 신호등이 그 사람에게 맞게 바뀌어서 탭은 그대로 3개예요. 나머지는 ‘포인트 상세’ 한 화면에 모았어요(가는 길 · 취소 가능성 · 미리 다이빙). 최영숙 흐름의 헤맬 지점 ②③④도 같은 화면에서 풀려요.</div>
 </div>
 
 <footer>근거 숫자는 <a href="report.html#segments">설문 리포트</a>(AI로 만든 가상 응답 50건)와 <a href="docs/페르소나.md">페르소나</a>에서 가져왔어요. ‘✓ 만듦’은 지금 프로토타입에 있는 기능이에요.</footer>
