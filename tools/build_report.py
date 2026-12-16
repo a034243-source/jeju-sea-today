@@ -333,6 +333,8 @@ def build_segments(rows, form):
             "age": " · ".join(f"{a['label']} {a['pct']}%" for a in age_top) + f" (10~30대 {pct(young, g)}%)",
             "repeat": pct(repeat, b3),
             "move": move_txt, "has_move": 11 in col,
+            "age_top": age_top[0]["label"], "young": pct(young, g),
+            "move_pain": pct(move, b4), "nav_want": pct(nav, b9),
             "pain": tops(s4, b4), "want": tops(s9, b9),
             "standout": f"‘{lo.split(' (')[0]}’ {'불편' if lno == 4 else '기능'} {lp}% (전체 {la}%보다 {d}%p 높음)" if d > 0 else "",
             "water": pct(water, g),
@@ -604,6 +606,11 @@ TEMPLATE = r"""<!DOCTYPE html>
   .pdf-btn:hover{filter:brightness(1.08)}
   .pdf-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
   @media (prefers-color-scheme:dark){ .pdf-btn{color:#0F1214} }
+  .head-row{flex-wrap:wrap}
+  .dl-group{display:flex; flex-wrap:wrap; gap:8px}
+  a.pdf-btn{text-decoration:none}
+  .pdf-btn.ghost{background:var(--surface); color:var(--series); box-shadow:none; border:1.5px solid var(--series); padding:7.5px 14px}
+  @media (prefers-color-scheme:dark){ .pdf-btn.ghost{color:var(--series)} }
 
   /* ── 인쇄·PDF (A4) ── */
   @page{size:A4 portrait; margin:12mm 11mm}
@@ -719,12 +726,16 @@ function themes(q){
     </div>`).join('')}</div>`;
 }
 
+const DL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
 let html = `
 <header>
   <div class="head-row">
     <div class="eyebrow">제주 여행 경험 조사 · 결과 리포트</div>
-    <button type="button" class="pdf-btn no-print" id="pdfBtn" aria-label="리포트를 A4 PDF로 저장">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>PDF로 저장</button>
+    <div class="dl-group no-print" role="group" aria-label="리포트 받기">
+      <a class="pdf-btn ghost" href="report.docx" download="제주여행설문_보고서.docx" aria-label="보고서를 Word 파일로 받기">${DL_ICON}Word로 받기</a>
+      <a class="pdf-btn ghost" href="report.xlsx" download="제주여행설문_집계.xlsx" aria-label="문항별 집계를 Excel 파일로 받기">${DL_ICON}Excel로 받기</a>
+      <button type="button" class="pdf-btn" id="pdfBtn" aria-label="리포트를 A4 PDF로 저장">${DL_ICON}PDF로 저장</button>
+    </div>
   </div>
   <h1>${S.simulated ? `테스트 응답 ${S.n}건` : `여행자 ${S.n}명의 응답`}을 정리했어요</h1>
   <div class="meta">${S.period ? `수집 ${esc(S.period[0])} ~ ${esc(S.period[1])}` : ''} · 원본 ${esc(S.source)}</div>
