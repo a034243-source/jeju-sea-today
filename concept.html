@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 한 바다 · 콘셉트 보드</title>
+<style>
+  :root{
+    --deep:#0B3954; --sea:#1479A3; --aqua:#3FC1C9; --sand:#F7F1E6; --tewak:#F08A24;
+    --ink:#10273A; --muted:#5A6E7D; --line:#E4DCCB;
+    --best:#1E9E6A; --ok:#2E86C1; --care:#B07D00; --stop:#D9534F;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:var(--sand);word-break:keep-all;line-height:1.5}
+  .board{max-width:1280px;margin:0 auto;padding:26px 22px 34px}
+
+  /* 머리 */
+  .hero{display:flex;flex-wrap:wrap;gap:18px 28px;align-items:flex-end;justify-content:space-between;padding:22px 26px;border-radius:24px;color:#fff;
+    background:radial-gradient(120% 140% at 90% 0%,#3FC1C9 0%,#1479A3 38%,#0B3954 78%);position:relative;overflow:hidden}
+  .hero::after{content:"";position:absolute;left:-5%;right:-5%;bottom:-38px;height:70px;background:var(--sand);border-radius:50%;opacity:.12}
+  .hero small{font-size:12.5px;letter-spacing:.5px;opacity:.85;font-weight:700}
+  .hero h1{font-size:34px;letter-spacing:-1px;margin-top:2px}
+  .hero p{font-size:16px;margin-top:6px;max-width:620px;opacity:.95}
+  .kw{display:flex;gap:8px;flex-wrap:wrap}
+  .kw span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:7px 14px;border-radius:99px;font-weight:800;font-size:15px}
+
+  .grid{display:grid;grid-template-columns:1.05fr 360px 1.05fr;gap:20px;margin-top:20px;align-items:start}
+  @media (max-width:1100px){ .grid{grid-template-columns:1fr 1fr} .phonecol{grid-column:1/-1;order:-1} }
+  @media (max-width:700px){ .grid{grid-template-columns:1fr} .hero h1{font-size:28px} }
+  .box{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 18px 20px;box-shadow:0 6px 18px rgba(11,57,84,.06)}
+  .box+.box{margin-top:20px}
+  .box h2{font-size:15px;color:var(--deep);letter-spacing:-.3px;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+  .box h2 i{font-style:normal;font-size:11px;font-weight:800;color:var(--muted);background:#F3EFE6;border-radius:99px;padding:2px 8px}
+
+  /* 색 */
+  .swatches{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+  .sw{border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+  .sw .chip{height:74px;display:flex;align-items:flex-end;padding:8px 10px;font-weight:800;font-size:12px}
+  .sw .info{padding:8px 10px;font-size:12.5px;line-height:1.45}
+  .sw .info b{display:block;font-size:13.5px}
+  .sw .info code{font-size:11.5px;color:var(--muted)}
+  .ratio{margin-top:12px;display:flex;height:16px;border-radius:99px;overflow:hidden}
+  .ratio + p{font-size:12px;color:var(--muted);margin-top:6px}
+  .lights{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+
+  /* 신호등 배지 */
+  .lt{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:800;border-radius:99px;padding:4px 10px 4px 8px;background:#fff;border:1.5px solid currentColor}
+  .lt::before{content:"";width:9px;height:9px;border-radius:50%;background:currentColor}
+  .lt.best{color:var(--best)} .lt.ok{color:var(--ok)} .lt.care{color:var(--care)} .lt.stop{color:var(--stop)}
+
+  /* 버튼 */
+  .btns{display:grid;gap:10px}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:52px;border-radius:16px;font:inherit;font-size:16.5px;font-weight:800;border:0;cursor:pointer;width:100%}
+  .btn.primary{background:var(--tewak);color:var(--ink);box-shadow:0 4px 0 #C8700F}
+  .btn.primary:active{transform:translateY(2px);box-shadow:0 2px 0 #C8700F}
+  .btn.secondary{background:var(--deep);color:#fff}
+  .btn.ghost{background:#fff;color:var(--sea);border:2px solid #CFE3EA}
+  .btn.danger{background:#FDECEA;color:#A33B37}
+  .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .note{font-size:12px;color:var(--muted);margin-top:4px}
+  .note b{color:var(--ink)}
+
+  /* 휴대폰 */
+  .phone{width:340px;margin:0 auto;background:#0E1A24;border-radius:44px;padding:12px;box-shadow:0 20px 40px rgba(11,57,84,.25)}
+  .screen{background:var(--sand);border-radius:34px;overflow:hidden;height:690px;display:flex;flex-direction:column;position:relative}
+  .status{display:flex;justify-content:space-between;padding:12px 22px 4px;font-size:12px;font-weight:800;color:var(--deep)}
+  .apphead{padding:6px 16px 10px}
+  .apphead .set{display:flex;gap:6px;overflow:hidden}
+  .apphead .set span{font-size:12.5px;font-weight:800;background:#fff;border:1px solid var(--line);border-radius:99px;padding:5px 10px;white-space:nowrap}
+  .apphead .set span.on{background:var(--deep);color:#fff;border-color:var(--deep)}
+  .scroll{flex:1;overflow:hidden;padding:0 14px}
+  .alert{display:flex;gap:10px;align-items:center;background:#FFF4E5;border:1.5px solid #F5C58A;border-radius:16px;padding:10px 12px;font-size:13.5px;line-height:1.4}
+  .alert b{display:block;font-size:14px}
+  .alert .ic{font-size:22px}
+  .bubble{display:flex;gap:8px;align-items:flex-end;margin:12px 0 10px}
+  .bubble .face{flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle at 50% 35%,#FFE0C2 0 42%,#0B3954 43%);display:grid;place-items:center;font-size:22px;border:3px solid var(--tewak)}
+  .bubble p{background:#fff;border-radius:18px 18px 18px 4px;padding:10px 12px;font-size:15px;font-weight:700;line-height:1.45;box-shadow:0 2px 8px rgba(11,57,84,.08)}
+  .today{background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 8px 20px rgba(11,57,84,.12);border:2px solid var(--tewak)}
+  .today .pic{height:118px;background:linear-gradient(180deg,#3FC1C9 0%,#1479A3 55%,#0B3954 100%);position:relative;padding:10px 12px;color:#fff}
+  .today .pic .tag{display:inline-block;background:var(--tewak);color:var(--ink);font-size:12px;font-weight:900;border-radius:99px;padding:3px 10px}
+  .today .pic .wave{position:absolute;left:0;right:0;bottom:-1px;height:22px;background:#fff;border-radius:50% 50% 0 0/100% 100% 0 0}
+  .today .pic .isl{position:absolute;right:22px;bottom:14px;width:90px;height:34px;background:#0B3954;border-radius:50% 50% 0 0;opacity:.8}
+  .today .body{padding:2px 16px 14px}
+  .today h3{font-size:24px;letter-spacing:-.6px;display:flex;align-items:center;gap:8px}
+  .today .why{font-size:15px;margin:4px 0 10px;color:#2C4354}
+  .today .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px}
+  .today .facts div{background:var(--sand);border-radius:12px;padding:6px 8px;font-size:11.5px;color:var(--muted)}
+  .today .facts b{display:block;font-size:15px;color:var(--ink)}
+  .tabbar{display:grid;grid-template-columns:repeat(3,1fr);background:#fff;border-top:1px solid var(--line);padding:8px 6px 16px}
+  .tabbar div{text-align:center;font-size:11.5px;font-weight:800;color:var(--muted)}
+  .tabbar div span{display:block;font-size:22px}
+  .tabbar div.on{color:var(--deep)}
+  .tabbar div.on span{background:#E6F4F7;border-radius:99px;margin:0 18px}
+  .phonecap{text-align:center;font-size:12.5px;color:var(--muted);margin-top:10px}
+
+  /* 카드 예시 */
+  .card{border-radius:18px;padding:12px 14px;background:#fff;border:1.5px solid var(--line)}
+  .cards{display:grid;gap:10px}
+  .card.spot{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center}
+  .card.spot .num{width:34px;height:34px;border-radius:12px;background:#E6F4F7;color:var(--sea);display:grid;place-items:center;font-weight:900}
+  .card.spot b{display:block;font-size:15.5px}
+  .card.spot small{color:var(--muted);font-size:12.5px}
+  .card.cost{background:#F3FAFB;border-color:#CFE3EA}
+  .card.cost .row{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}
+  .card.cost .sum{font-size:24px;font-weight:900;color:var(--deep)}
+  .card.cost .row + .row{margin-top:4px}
+
+  /* 문구 */
+  .lines{display:grid;gap:10px}
+  .line{display:grid;grid-template-columns:86px 1fr;gap:10px;align-items:start;font-size:14.5px}
+  .line .when{font-size:11.5px;font-weight:800;color:var(--muted);background:#F3EFE6;border-radius:8px;padding:4px 6px;text-align:center;margin-top:2px}
+  .line q{quotes:none;font-weight:700;display:block}
+  .line q small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:2px}
+  .dodont{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+  .dodont div{border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.55}
+  .dodont .do{background:#EAF6EE} .dodont .dont{background:#FDECEA}
+  .dodont b{display:block;font-size:12px;margin-bottom:4px}
+  .dodont .do b{color:#1E7A4E} .dodont .dont b{color:#A33B37}
+  .dodont s{color:#8A5B58}
+
+  .avoid{display:flex;flex-wrap:wrap;gap:6px}
+  .avoid span{font-size:12.5px;font-weight:700;background:#FDECEA;color:#A33B37;border-radius:99px;padding:5px 10px}
+  footer{margin-top:18px;font-size:12px;color:var(--muted);text-align:center}
+</style>
+</head>
+<body>
+<div class="board">
+
+<header class="hero">
+  <div>
+    <small>📱 모바일 앱 · 콘셉트 보드</small>
+    <h1>🌊 오늘의 한 바다</h1>
+    <p>바람이 바뀌어도 고민은 1분, 숨비 삼촌이 오늘 우리 일행이 갈 바다를 <b>딱 하나</b>로 정해 줘요.</p>
+  </div>
+  <div class="kw"><span>든든한</span><span>시원한</span><span>다정한</span></div>
+</header>
+
+<div class="grid">
+
+<!-- 왼쪽: 색 + 버튼 -->
+<div>
+  <section class="box">
+    <h2>🎨 어울리는 색 <i>4가지</i></h2>
+    <div class="swatches">
+      <div class="sw"><div class="chip" style="background:#0B3954;color:#fff">깊은 바다</div><div class="info"><b>바다 남색</b><code>#0B3954</code><br>글자·탭·제목. 앱의 무게중심</div></div>
+      <div class="sw"><div class="chip" style="background:linear-gradient(135deg,#1479A3,#3FC1C9);color:#fff">물빛</div><div class="info"><b>물빛 파랑</b><code>#1479A3 → #3FC1C9</code><br>배경 그라데이션·바다 그림</div></div>
+      <div class="sw"><div class="chip" style="background:#F7F1E6;color:#0B3954">모래</div><div class="info"><b>모래 베이지</b><code>#F7F1E6</code><br>화면 바탕. 하얀색보다 따뜻하게</div></div>
+      <div class="sw"><div class="chip" style="background:#F08A24;color:#10273A">테왁</div><div class="info"><b>테왁 주황</b><code>#F08A24</code><br>‘오늘의 한 곳’과 주요 버튼에만</div></div>
+    </div>
+    <div class="ratio" title="화면에서 쓰는 비율">
+      <span style="flex:50;background:#F7F1E6;border:1px solid var(--line)"></span>
+      <span style="flex:25;background:#1479A3"></span>
+      <span style="flex:17;background:#0B3954"></span>
+      <span style="flex:8;background:#F08A24"></span>
+    </div>
+    <p>화면 속 비율 · 모래 50 : 물빛 25 : 남색 17 : <b>주황 8</b> (주황이 적어야 ‘딱 하나’가 눈에 띄어요)</p>
+    <div class="lights"><span class="lt best">추천</span><span class="lt ok">가능</span><span class="lt care">주의</span><span class="lt stop">쉬어요</span></div>
+    <p class="note">신호등 색은 상태 전용이에요. 항상 <b>글자와 함께</b> 써요.</p>
+  </section>
+
+  <section class="box">
+    <h2>👆 버튼 예시 <i>높이 52px · 엄지 닿는 아래쪽</i></h2>
+    <div class="btns">
+      <button class="btn primary">📤 일행에게 보내기</button>
+      <p class="note"><b>주요 버튼</b> · 테왁 주황 + 진한 글자. 한 화면에 하나만.</p>
+      <div class="btnrow">
+        <button class="btn secondary">🤿 미리 다이빙</button>
+        <button class="btn ghost">다른 바다 보기</button>
+      </div>
+      <p class="note"><b>보조 버튼</b> · 남색 / 테두리만. 주요 버튼보다 조용하게.</p>
+      <button class="btn danger">오늘은 쉬어요 · 대안 보기</button>
+      <p class="note"><b>거친 날 버튼</b> · 막는 대신 대안으로 이끌어요.</p>
+    </div>
+  </section>
+</div>
+
+<!-- 가운데: 휴대폰 -->
+<div class="phonecol">
+  <div class="phone"><div class="screen">
+    <div class="status"><span>13:02</span><span>📶 🔋</span></div>
+    <div class="apphead">
+      <div class="set"><span class="on">오늘</span><span>여럿 (4명)</span><span>🚗 차</span><span>성산에서</span></div>
+    </div>
+    <div class="scroll">
+      <div class="alert"><span class="ic">💨</span><div><b>성산 쪽 파도 1.5m</b>바람 등진 서귀포는 잔잔해요</div></div>
+      <div class="bubble"><div class="face">🤿</div><p>오늘은 섶섬이우다!<br>북동풍을 섬이 딱 막아 줘요.</p></div>
+      <div class="today">
+        <div class="pic"><span class="tag">⭐ 오늘의 한 곳</span><div class="isl"></div><div class="wave"></div></div>
+        <div class="body">
+          <h3>섶섬 <span class="lt best">추천</span></h3>
+          <p class="why">바람을 섬이 막아 줘서 물이 잔잔해요.</p>
+          <div class="facts"><div>파도<b>0.6m</b></div><div>시야<b>약 12m</b></div><div>4명 합계<b>약 32만</b></div></div>
+          <button class="btn primary">📤 일행에게 보내기</button>
+        </div>
+      </div>
+    </div>
+    <div class="tabbar"><div class="on"><span>🌊</span>오늘 바다</div><div><span>🤿</span>미리 다이빙</div><div><span>💬</span>숨비에게 묻기</div></div>
+  </div></div>
+  <p class="phonecap">첫 화면 예시 · 최영숙, 성산 식당에서 오후 1시<br><small>(가격·파도는 보여 주기용 예시 값이에요)</small></p>
+</div>
+
+<!-- 오른쪽: 카드 + 문구 -->
+<div>
+  <section class="box">
+    <h2>🃏 카드 예시</h2>
+    <div class="cards">
+      <div class="card spot"><span class="num">2</span><div><b>문섬 새끼섬</b><small>서귀포 · 보트 · 연산호</small></div><span class="lt ok">가능</span></div>
+      <div class="card spot"><span class="num">3</span><div><b>협재·비양도</b><small>제주 서쪽 · 북풍이 바로 들이쳐요</small></div><span class="lt stop">쉬어요</span></div>
+      <p class="note"><b>대안 목록 카드</b> · ‘다른 바다 보기’를 눌렀을 때만 보여요.</p>
+      <div class="card cost">
+        <div class="row"><span>체험다이빙 1인</span><span>약 8만 원</span></div>
+        <div class="row"><span><b>우리 일행 4명 합계</b></span><span class="sum">약 32만 원</span></div>
+      </div>
+      <p class="note"><b>비용 카드</b> · 1인과 합계를 나눠 쓰고, 합계를 크게.</p>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>💬 안내 문구 예시 <i>숨비 삼촌</i></h2>
+    <div class="lines">
+      <div class="line"><span class="when">앱 열 때</span><q>혼저옵서예~! 오늘 바당 같이 볼까요?<small>혼저옵서예 = 어서 오세요 · 바당 = 바다</small></q></div>
+      <div class="line"><span class="when">추천할 때</span><q>오늘은 섶섬이우다! 바람을 섬이 막아 줘요.</q></div>
+      <div class="line"><span class="when">거친 날</span><q>오늘은 안 돼마씸! 대신 바람 등진 서귀포로 가요.</q></div>
+      <div class="line"><span class="when">안전 안내</span><q>할망이 그랬수다, 처음엔 꼭 강사 손 잡고 들어가라고.</q></div>
+      <div class="line"><span class="when">걱정할 때</span><q>수영 못해도 괜찮아요. 숨 한 번 크게! 후~</q></div>
+      <div class="line"><span class="when">다녀온 뒤</span><q>폭삭 속았수다! 쓰레기는 몬딱 들고 나오기 약속!<small>폭삭 속았수다 = 수고 많으셨어요 · 몬딱 = 모두</small></q></div>
+    </div>
+    <div class="dodont">
+      <div class="do"><b>✅ 이렇게</b>“오늘은 섶섬! 바람을 섬이 막아 줘요.”<br>짧게 정하고 이유는 한 줄</div>
+      <div class="dont"><b>❌ 이렇게 말고</b><s>“파고 0.6m, 풍속 7m/s, 수온 18℃, 시정 12m인 포인트 7곳 중…”</s><br>숫자만 늘어놓기</div>
+    </div>
+  </section>
+
+  <section class="box">
+    <h2>🚫 피해야 할 것</h2>
+    <div class="avoid"><span>첫 화면에 여러 곳 나열</span><span>숫자만 잔뜩</span><span>위험한 날 입수 권유</span><span>제주어 남발</span><span>1인·합계 헷갈리는 비용</span><span>작은 글자·작은 버튼</span><span>광고 같은 화려함</span></div>
+  </section>
+</div>
+
+</div>
+<footer>근거: docs/콘셉트.md · 숨비 삼촌 설정서 · 페르소나(가상 응답 50건 기준). 휴대폰 화면의 가격·파도 값은 보여 주기용 예시예요.</footer>
+</div>
+</body>
+</html>
