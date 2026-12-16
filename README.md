@@ -20,7 +20,7 @@
 | [survey.html](survey.html) · [survey-qr.png](survey-qr.png) | 휴대폰용 설문 사이트와 QR 코드 |
 | [docs/구글폼_문항생성.gs](docs/구글폼_문항생성.gs) | 구글 폼 문항을 만드는 Apps Script |
 | [docs/설문결과.xlsx](docs/설문결과.xlsx) | 설문 응답 엑셀 (지금은 테스트용 가상 응답 50건) |
-| [report.html](report.html) | 설문 결과 웹 리포트 (PDF로 저장 가능) |
+| [report.html](report.html) | 설문 결과 웹 리포트 (PDF로 저장 가능) · 공개 주소: https://a034243-source.github.io/jeju-survey/report/ |
 | [report.xlsx](report.xlsx) | 문항별 집계 엑셀 (문항마다 시트, 표와 연결된 차트) |
 | [report.docx](report.docx) | 설문 결과 보고서 Word (분석·인사이트·대표 그룹·페르소나, 숫자는 표로) |
 | [tools/](tools/) | 폼 구조 읽기 · 테스트 응답 제출 · 리포트 생성 스크립트 |
