@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E6E8C">
+<title>제주 여행 경험 조사</title>
+<style>
+  :root{
+    --sea:#0E6E8C; --sea-d:#0A4F66; --sea-l:#EAF6F8; --teal:#2BB3C0;
+    --tang:#FF8A1F; --tang-d:#E5730A; --tang-l:#FFEBD6;
+    --basalt:#2E3338; --ink:#1F2A30; --muted:#5E6E76; --line:#D3E3E7; --card:#fff;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html,body{min-height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    color:var(--ink);
+    background:linear-gradient(180deg,#CDEEF2 0%,#E8F6F7 40%,#F6FBFB 100%) fixed;
+    -webkit-tap-highlight-color:transparent;
+    word-break:keep-all;
+  }
+  .app{max-width:480px; margin:0 auto; min-height:100vh; min-height:100dvh; display:flex; flex-direction:column; position:relative}
+
+  /* 바다 물결 (배경) */
+  .waves{position:fixed; left:0; right:0; bottom:0; height:110px; pointer-events:none; z-index:0}
+  .waves svg{width:100%; height:100%; display:block}
+
+  /* 상단: 진행 바 */
+  header{
+    position:sticky; top:0; z-index:5;
+    padding:calc(14px + env(safe-area-inset-top)) 20px 12px;
+    background:rgba(229,245,247,.88); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  }
+  .top{display:flex; align-items:center; justify-content:space-between; font-size:13px; color:var(--muted); margin-bottom:9px}
+  .brand{display:flex; align-items:center; gap:6px; font-weight:800; color:var(--sea-d); letter-spacing:-.2px}
+  .count b{color:var(--sea-d)}
+  .bar{position:relative; height:10px; border-radius:99px; background:#fff; box-shadow:inset 0 0 0 1px var(--line)}
+  .bar .fill{position:absolute; left:0; top:0; bottom:0; width:0; border-radius:99px; background:linear-gradient(90deg,var(--sea),var(--teal)); transition:width .4s ease}
+  .bar .fill::after{ /* 진행 바 끝의 감귤 */
+    content:""; position:absolute; right:-7px; top:50%; width:16px; height:16px; margin-top:-8px; border-radius:50%;
+    background:radial-gradient(circle at 35% 35%,#FFB15C,var(--tang) 60%,var(--tang-d));
+    box-shadow:0 1px 3px rgba(0,0,0,.2);
+  }
+  .bar .fill.zero::after{display:none}
+
+  main{flex:1; position:relative; z-index:1; padding:8px 20px 150px}
+  .screen{animation:slideIn .32s ease}
+  .screen.back{animation:slideBack .32s ease}
+  @keyframes slideIn{from{opacity:0; transform:translateX(18px)} to{opacity:1; transform:none}}
+  @keyframes slideBack{from{opacity:0; transform:translateX(-18px)} to{opacity:1; transform:none}}
+
+  .sec{display:inline-block; font-size:12.5px; font-weight:700; color:var(--tang-d); background:var(--tang-l); padding:5px 11px; border-radius:99px; margin:14px 0 12px}
+  .q{font-size:21px; line-height:1.45; font-weight:800; letter-spacing:-.4px}
+  .q .no{color:var(--sea); margin-right:4px}
+  .hint{font-size:14px; color:var(--muted); margin:8px 0 18px; line-height:1.5}
+
+  .opts{display:flex; flex-direction:column; gap:10px}
+  .opt{
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    padding:15px 16px; min-height:56px; border-radius:16px; border:1.5px solid var(--line);
+    background:var(--card); color:var(--ink); font:inherit; font-size:16px; line-height:1.4; cursor:pointer;
+    transition:border-color .15s, background .15s, box-shadow .15s, opacity .15s;
+  }
+  .opt:active{transform:scale(.99)}
+  .opt .mark{flex:none; width:22px; height:22px; border-radius:50%; border:2px solid #B5CAD0; display:grid; place-items:center; transition:.15s}
+  .opt.multi .mark{border-radius:7px}
+  .opt.on{border-color:var(--sea); background:var(--sea-l); box-shadow:0 0 0 3px rgba(14,110,140,.12); font-weight:600}
+  .opt.on .mark{background:var(--sea); border-color:var(--sea)}
+  .opt.on .mark::after{content:""; width:10px; height:5px; border:2.5px solid #fff; border-top:0; border-right:0; transform:translateY(-1px) rotate(-45deg)}
+  .opt.none{border-style:dashed}
+  .opt.full:not(.on){opacity:.45}
+
+  .etc{display:none; width:100%; margin-top:-2px; padding:14px 15px; border-radius:14px; border:1.5px solid var(--sea); background:#fff; font:inherit; font-size:16px; color:var(--ink); outline:none}
+  .etc.show{display:block}
+  .etc:focus, textarea:focus{box-shadow:0 0 0 3px rgba(14,110,140,.15)}
+
+  textarea{width:100%; min-height:180px; padding:16px; border-radius:16px; border:1.5px solid var(--line); background:#fff; font:inherit; font-size:16px; line-height:1.6; color:var(--ink); resize:vertical; outline:none}
+  textarea:focus{border-color:var(--sea)}
+  .len{text-align:right; font-size:12.5px; color:var(--muted); margin-top:6px}
+
+  /* 하단 버튼 */
+  .nav{
+    position:fixed; left:0; right:0; bottom:0; z-index:6;
+    padding:22px 20px calc(16px + env(safe-area-inset-bottom));
+    background:linear-gradient(180deg,rgba(246,251,251,0),rgba(246,251,251,.96) 35%);
+  }
+  .nav-in{max-width:440px; margin:0 auto; display:flex; gap:10px}
+  .btn{flex:1; height:56px; border-radius:16px; border:0; font:inherit; font-size:17px; font-weight:800; cursor:pointer; transition:background .15s, box-shadow .15s, transform .1s}
+  .btn:active:not(:disabled){transform:scale(.98)}
+  .btn.pri{background:var(--sea); color:#fff; box-shadow:0 6px 16px rgba(14,110,140,.28)}
+  .btn.pri:disabled{background:#A9C4CB; box-shadow:none; cursor:default}
+  .btn.submit{background:var(--tang); box-shadow:0 6px 18px rgba(255,138,31,.38)}
+  .btn.submit:disabled{background:#F3C9A2}
+  .btn.ghost{flex:0 0 92px; background:#fff; color:var(--sea-d); border:1.5px solid var(--line)}
+
+  /* 시작·감사 화면 */
+  .hero{margin:calc(14px + env(safe-area-inset-top)) -4px 0}
+  .hero svg{width:100%; height:auto; display:block}
+  .title{font-size:27px; line-height:1.35; font-weight:900; letter-spacing:-.6px; margin-top:14px}
+  .title em{font-style:normal; color:var(--sea)}
+  .lead{font-size:15.5px; line-height:1.7; color:#3C4B52; margin-top:12px}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:18px}
+  .chip{font-size:13.5px; padding:8px 12px; border-radius:99px; background:#fff; border:1px solid var(--line); color:var(--sea-d)}
+  .chip b{color:var(--tang-d)}
+
+  .done{text-align:center; padding-top:12px}
+  .done .title{font-size:30px; margin-top:8px}
+  .done .lead{margin-top:10px}
+  .done .note{margin:26px auto 0; max-width:340px; font-size:13px; color:var(--muted); line-height:1.6; background:rgba(255,255,255,.7); border:1px solid var(--line); border-radius:14px; padding:12px 14px}
+
+  .toast{
+    position:fixed; left:50%; bottom:calc(100px + env(safe-area-inset-bottom)); transform:translate(-50%,10px);
+    background:var(--basalt); color:#fff; font-size:14px; padding:11px 16px; border-radius:12px;
+    opacity:0; pointer-events:none; transition:.2s; z-index:9; white-space:nowrap;
+  }
+  .toast.show{opacity:1; transform:translate(-50%,0)}
+
+  @media (prefers-reduced-motion:reduce){ .screen,.screen.back{animation:none} .bar .fill{transition:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <header id="head" hidden>
+    <div class="top">
+      <span class="brand">제주 여행 설문</span>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" id="bar"><div class="fill zero" id="fill"></div></div>
+  </header>
+
+  <main id="main"></main>
+
+  <div class="nav" id="nav">
+    <div class="nav-in">
+      <button class="btn ghost" id="prev" type="button">이전</button>
+      <button class="btn pri" id="next" type="button">다음</button>
+    </div>
+  </div>
+
+  <div class="waves" aria-hidden="true">
+    <svg viewBox="0 0 480 110" preserveAspectRatio="none">
+      <path d="M0 52 C60 36 120 36 180 50 S300 68 360 52 S450 36 480 44 V110 H0Z" fill="#9BDCE3" opacity=".45"/>
+      <path d="M0 70 C70 56 130 58 200 70 S320 86 390 70 S460 58 480 64 V110 H0Z" fill="#4FB9C7" opacity=".35"/>
+      <path d="M0 88 C80 78 150 80 230 90 S360 100 430 88 S470 82 480 84 V110 H0Z" fill="#0E6E8C" opacity=".22"/>
+    </svg>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+/* ───────── 문항 (docs/설문지.md 기준) ───────── */
+const ETC  = {t:'기타', etc:true};
+const QUESTIONS = [
+  {sec:'기본 정보', q:'연령대를 골라 주세요.', type:'single',
+   opts:['10대','20대','30대','40대','50대','60대 이상']},
+  {sec:'기본 정보', q:'이번 제주 여행은 누구와 함께하나요?', hint:'가장 가까운 것 1개를 골라 주세요.', type:'single',
+   opts:['혼자','친구·연인','가족 (아이 동반)','가족 (아이 없이)','단체·모임',ETC]},
+  {sec:'여행 경험', q:'제주 여행은 이번이 몇 번째인가요?', type:'single',
+   opts:['처음','2~3번째','4번째 이상','제주에 살고 있어요']},
+  {sec:'여행 경험', q:'여행 중 불편했던 점이 있다면 골라 주세요.', hint:'최대 3개까지 고를 수 있어요.', type:'multi', max:3,
+   opts:['이동 (렌터카·버스·택시 등)','날씨 때문에 바뀐 일정','여행지 정보 찾기','식당 이용 (대기·예약 등)','숙소 (위치·예약 등)','비용 (물가·입장료 등)','관광지 혼잡',ETC,{t:'특별히 불편한 점은 없었어요', none:true}]},
+  {sec:'여행 경험', q:'날씨(비·바람·높은 파도 등) 때문에 여행 계획을 바꾼 적이 있나요?', hint:'일정을 취소한 경우도 포함해요.', type:'single',
+   opts:['여러 번 있었어요','한 번 있었어요','없었어요','잘 모르겠어요']},
+  {sec:'여행 경험', q:'계획을 바꿔야 했을 때, 대신 할 거리를 찾는 일은 얼마나 쉬웠나요?', type:'single',
+   opts:['매우 어려웠어요','어려웠어요','보통이었어요','쉬웠어요','매우 쉬웠어요','해당 없어요'],
+   // 5번에서 '없었어요'·'잘 모르겠어요'를 고르면 건너뛰고 '해당 없어요'로 기록
+   skipIf: a => a[4] && ['없었어요','잘 모르겠어요'].includes(a[4].v), skipValue:'해당 없어요'},
+  {sec:'여행 경험', q:'여행 정보는 주로 어디서 찾나요?', hint:'해당하는 것을 모두 골라 주세요.', type:'multi',
+   opts:['포털 검색 (네이버·구글 등)','블로그','SNS (인스타그램·유튜브 등)','지도 앱 (네이버지도·카카오맵 등)','여행 플랫폼 앱 (숙소·투어 예약 앱 등)','지인 추천',ETC]},
+  {sec:'여행 경험', q:'제주 바다에서 해 보고 싶은 활동을 모두 골라 주세요.', hint:'해당하는 것을 모두 골라 주세요.', type:'multi',
+   opts:['해수욕·물놀이','스노클링','체험다이빙·스쿠버다이빙','수상 레저 (서핑·카약·패들보드 등)','해안 산책','해안 드라이브',{t:'해 보고 싶은 바다 활동은 없어요', none:true}]},
+  {sec:'여행 경험', q:'제주 여행 앱이 있다면 어떤 기능을 쓰고 싶나요?', hint:'최대 2개까지 고를 수 있어요.', type:'multi', max:2, shuffle:true,
+   opts:['이동 안내 (교통·길찾기)','현지인 추천 장소','일정 자동 짜기','날씨에 맞는 장소 추천','실시간 혼잡도 (관광지·식당 대기 등)','제주 이야기·문화 해설',ETC,{t:'특별히 쓰고 싶은 기능은 없어요', none:true}]},
+  {sec:'자유 의견', q:'제주 여행 중 "이런 게 있었으면 좋겠다" 싶었던 순간이 있다면 자유롭게 적어 주세요.', hint:'선택 문항이에요. 비워 두고 제출해도 괜찮아요.', type:'text'}
+];
+const TOTAL = QUESTIONS.length;
+
+/* 보기 정리: 문자열 → 객체, 9번은 보기 순서를 섞기 (기타·없음은 맨 끝 고정) */
+function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
+QUESTIONS.forEach(q => {
+  if(!q.opts) return;
+  q.opts = q.opts.map(o => typeof o === 'string' ? {t:o} : {...o});
+  if(q.shuffle){
+    const fixed = q.opts.filter(o => o.etc || o.none);
+    q.opts = shuffle(q.opts.filter(o => !o.etc && !o.none)).concat(fixed);
+  }
+});
+
+/* ───────── 상태 ───────── */
+const answers = {};     // index → {v, etc} (single) | {v:[], etc} (multi) | string (text)
+let step = -1;          // -1 시작 화면, 0~9 문항, 10 감사 화면
+const $ = id => document.getElementById(id);
+const main = $('main'), nav = $('nav'), prevBtn = $('prev'), nextBtn = $('next');
+
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function toast(msg){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+/* ───────── 화면 그리기 ───────── */
+const HERO_SVG = `
+<svg viewBox="0 0 440 200" role="img" aria-label="한라산과 제주 바다, 감귤">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#BFEAF0"/><stop offset="1" stop-color="#EAF8F9"/></linearGradient>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2BB3C0"/><stop offset="1" stop-color="#0E6E8C"/></linearGradient>
+  </defs>
+  <rect width="440" height="200" rx="26" fill="url(#sky)"/>
+  <circle cx="350" cy="52" r="24" fill="#FFD9A8"/>
+  <circle cx="350" cy="52" r="16" fill="#FFB866"/>
+  <path d="M40 130 C110 70 160 52 210 50 C262 52 312 78 400 130Z" fill="#6F8F7E"/>
+  <path d="M176 58 C192 50 228 50 244 58 L236 66 C222 61 198 61 184 66Z" fill="#E9F2EE"/>
+  <path d="M330 130 C338 106 352 98 366 98 C380 98 392 108 398 130Z" fill="#4E6B5E"/>
+  <path d="M0 126 C70 116 140 118 220 126 S370 136 440 124 V200 H0Z" fill="url(#sea)"/>
+  <path d="M0 150 C60 142 120 144 180 150 S300 160 360 150 S420 142 440 146" stroke="#BDEFF4" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"/>
+  <path d="M30 176 C90 168 150 170 210 176 S330 186 400 176" stroke="#BDEFF4" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"/>
+  <path d="M0 200 V150 C14 142 26 146 34 138 C44 132 56 140 64 136 C76 132 84 146 96 150 C108 156 112 170 122 176 C132 184 134 200 134 200Z" fill="#3A4046"/>
+  <circle cx="30" cy="160" r="2.2" fill="#22272B"/><circle cx="58" cy="152" r="2.6" fill="#22272B"/><circle cx="84" cy="166" r="2" fill="#22272B"/><circle cx="46" cy="178" r="2.4" fill="#22272B"/><circle cx="104" cy="182" r="2" fill="#22272B"/>
+  <g transform="translate(372 160)">
+    <circle r="20" fill="#FF8A1F"/>
+    <circle cx="-6" cy="-6" r="6" fill="#FFB866" opacity=".8"/>
+    <path d="M0 -20 C4 -28 12 -30 18 -28 C14 -22 8 -20 0 -20Z" fill="#3E8E4E"/>
+  </g>
+</svg>`;
+
+const DONE_SVG = `
+<svg viewBox="0 0 220 160" width="220" height="160" aria-hidden="true">
+  <circle cx="110" cy="80" r="70" fill="#FFEBD6"/>
+  <path d="M40 98 C70 86 90 88 110 96 S160 108 180 96 V130 C150 150 70 150 40 130Z" fill="#2BB3C0" opacity=".55"/>
+  <path d="M40 110 C70 100 90 102 110 108 S160 120 180 110 V130 C150 150 70 150 40 130Z" fill="#0E6E8C" opacity=".6"/>
+  <g transform="translate(110 66)">
+    <circle r="32" fill="#FF8A1F"/>
+    <circle cx="-10" cy="-10" r="10" fill="#FFB866" opacity=".8"/>
+    <path d="M0 -32 C6 -46 20 -50 30 -46 C24 -36 14 -32 0 -32Z" fill="#3E8E4E"/>
+    <path d="M-11 4 Q0 14 11 4" stroke="#7A3A00" stroke-width="3" fill="none" stroke-linecap="round"/>
+    <circle cx="-10" cy="-4" r="2.6" fill="#7A3A00"/><circle cx="10" cy="-4" r="2.6" fill="#7A3A00"/>
+  </g>
+</svg>`;
+
+function setProgress(){
+  const head = $('head');
+  head.hidden = step < 0;
+  const done = step >= TOTAL;
+  const n = done ? TOTAL : step + 1;
+  const pct = done ? 100 : Math.round((step) / TOTAL * 100);
+  $('fill').style.width = pct + '%';
+  $('fill').classList.toggle('zero', pct === 0);
+  $('bar').setAttribute('aria-valuenow', done ? TOTAL : step);
+  $('count').innerHTML = done ? '<b>완료</b>' : `<b>${n}</b> / ${TOTAL}`;
+}
+
+function render(dir){
+  setProgress();
+  window.scrollTo(0, 0);
+  const cls = 'screen' + (dir === 'back' ? ' back' : '');
+
+  if(step < 0){
+    main.innerHTML = `<div class="${cls}">
+      <div class="hero">${HERO_SVG}</div>
+      <h1 class="title">제주 여행,<br><em>어떠셨나요?</em></h1>
+      <p class="lead">제주 여행자에게 도움이 되는 앱을 만들기 위해 여러분의 여행 경험을 여쭙고 있어요. 응답은 앱 기획에만 쓰이고, 이름이나 연락처는 묻지 않아요.</p>
+      <div class="chips"><span class="chip">📝 총 <b>10</b>문항</span><span class="chip">⏱️ 약 <b>3</b>분</span><span class="chip">🔒 익명 응답</span></div>
+    </div>`;
+    nav.hidden = false; prevBtn.hidden = true;
+    nextBtn.textContent = '시작하기'; nextBtn.className = 'btn pri'; nextBtn.disabled = false;
+    return;
+  }
+
+  if(step >= TOTAL){
+    main.innerHTML = `<div class="${cls} done">
+      ${DONE_SVG}
+      <h1 class="title">폭삭 속았수다!</h1>
+      <p class="lead">응답해 주셔서 고맙습니다.<br>들려주신 이야기로 제주 여행이<br>조금 더 편해지는 앱을 만들게요. 🌊</p>
+      <p class="note">'폭삭 속았수다'는 제주어로<br>"수고 많으셨습니다"라는 뜻이에요.</p>
+    </div>`;
+    nav.hidden = true;
+    return;
+  }
+
+  const q = QUESTIONS[step];
+  let body = '';
+  if(q.type === 'text'){
+    const val = answers[step] || '';
+    body = `<textarea id="free" maxlength="500" placeholder="예: 비 오는 날 갈 만한 곳을 바로 알려 주면 좋겠어요.">${esc(val)}</textarea>
+            <div class="len"><span id="len">${val.length}</span> / 500</div>`;
+  } else {
+    const multi = q.type === 'multi';
+    body = `<div class="opts" role="${multi ? 'group' : 'radiogroup'}">` + q.opts.map((o,i) =>
+      `<button type="button" class="opt${multi ? ' multi' : ''}${o.none ? ' none' : ''}" data-i="${i}" role="${multi ? 'checkbox' : 'radio'}" aria-checked="false">
+         <span class="mark"></span><span>${esc(o.t)}</span></button>` +
+      (o.etc ? `<input class="etc" id="etc" type="text" maxlength="60" placeholder="직접 적어 주세요" autocomplete="off">` : '')
+    ).join('') + `</div>`;
+  }
+
+  main.innerHTML = `<div class="${cls}">
+    <span class="sec">${esc(q.sec)}</span>
+    <h1 class="q"><span class="no">Q${step + 1}.</span>${esc(q.q)}</h1>
+    ${q.hint ? `<p class="hint">${esc(q.hint)}</p>` : '<div style="height:18px"></div>'}
+    ${body}
+  </div>`;
+
+  nav.hidden = false; prevBtn.hidden = false;
+  const last = step === TOTAL - 1;
+  nextBtn.textContent = last ? '제출하기' : '다음';
+  nextBtn.className = 'btn pri' + (last ? ' submit' : '');
+
+  if(q.type === 'text'){
+    const ta = $('free');
+    ta.addEventListener('input', () => { answers[step] = ta.value; $('len').textContent = ta.value.length; });
+  } else {
+    main.querySelectorAll('.opt').forEach(b => b.addEventListener('click', () => choose(+b.dataset.i)));
+    const etc = $('etc');
+    if(etc){
+      const a = answers[step];
+      if(a && a.etc) etc.value = a.etc;
+      etc.addEventListener('input', () => { ensure(q).etc = etc.value; refresh(); });
+    }
+  }
+  refresh();
+}
+
+function ensure(q){
+  if(!answers[step]) answers[step] = q.type === 'multi' ? {v:[], etc:''} : {v:null, etc:''};
+  return answers[step];
+}
+
+function choose(i){
+  const q = QUESTIONS[step], o = q.opts[i], a = ensure(q);
+  if(q.type === 'single'){
+    a.v = o.t;
+    refresh();
+    if(o.etc){ $('etc').focus(); return; }
+    // 하나만 고르는 문항은 고르면 잠깐 뒤 다음 문항으로
+    clearTimeout(choose.timer);
+    choose.timer = setTimeout(() => { if(answers[step] === a && a.v === o.t) go(1); }, 320);
+    return;
+  }
+  // 여러 개 고르는 문항
+  const has = a.v.includes(o.t);
+  if(has){
+    a.v = a.v.filter(x => x !== o.t);
+  } else if(o.none){
+    a.v = [o.t]; a.etc = '';                            // '없어요'는 다른 보기와 같이 고를 수 없음
+  } else {
+    a.v = a.v.filter(x => !q.opts.find(p => p.t === x && p.none));
+    if(q.max && a.v.length >= q.max){ toast(`최대 ${q.max}개까지 고를 수 있어요`); return; }
+    a.v.push(o.t);
+  }
+  refresh();
+  if(o.etc && !has) $('etc').focus();
+}
+
+function selected(a, t){ return !!a && (Array.isArray(a.v) ? a.v.includes(t) : a.v === t); }
+
+function valid(q, a){
+  if(q.type === 'text') return true;
+  if(!a) return false;
+  const vals = Array.isArray(a.v) ? a.v : (a.v ? [a.v] : []);
+  if(!vals.length) return false;
+  if(vals.includes(ETC.t) && !(a.etc || '').trim()) return false;
+  return true;
+}
+
+function refresh(){
+  const q = QUESTIONS[step]; if(!q) return;
+  const a = answers[step];
+  if(q.opts){
+    const count = a && Array.isArray(a.v) ? a.v.filter(x => !q.opts.find(p => p.t === x && p.none)).length : 0;
+    main.querySelectorAll('.opt').forEach(b => {
+      const o = q.opts[+b.dataset.i], on = selected(a, o.t);
+      b.classList.toggle('on', on);
+      b.setAttribute('aria-checked', on);
+      b.classList.toggle('full', !!(q.max && count >= q.max && !o.none));
+    });
+    const etc = $('etc');
+    if(etc) etc.classList.toggle('show', selected(a, ETC.t));
+  }
+  nextBtn.disabled = !valid(q, a);
+}
+
+/* ───────── 이동 ───────── */
+function go(d){
+  clearTimeout(choose.timer);
+  if(d > 0){
+    if(step >= 0 && step < TOTAL && !valid(QUESTIONS[step], answers[step])) return;
+    if(step === TOTAL - 1){ submit(); return; }
+    let n = step + 1;
+    const q = QUESTIONS[n];
+    if(q && q.skipIf){
+      if(q.skipIf(answers)){ answers[n] = {v:q.skipValue, etc:'', auto:true}; n++; }
+      else if(answers[n] && answers[n].auto){ delete answers[n]; }
+    }
+    step = n; render('next');
+  } else {
+    let p = step - 1;
+    const q = QUESTIONS[p];
+    if(q && q.skipIf && q.skipIf(answers)) p--;
+    step = Math.max(p, -1); render('back');
+  }
+}
+
+function submit(){
+  const record = {submittedAt: new Date().toISOString()};
+  QUESTIONS.forEach((q, i) => {
+    const a = answers[i], key = 'Q' + (i + 1);
+    if(q.type === 'text'){ record[key] = (a || '').trim(); return; }
+    const vals = !a ? [] : (Array.isArray(a.v) ? a.v : [a.v]);
+    record[key] = vals.map(v => v === ETC.t ? `기타: ${(a.etc || '').trim()}` : v).join(' | ');
+  });
+  // 서버가 없어서 응답은 이 기기(브라우저)에만 저장돼요
+  try{
+    const all = JSON.parse(localStorage.getItem('jejuSurveyResponses') || '[]');
+    all.push(record);
+    localStorage.setItem('jejuSurveyResponses', JSON.stringify(all));
+  }catch(e){}
+  step = TOTAL; render('next');
+}
+
+nextBtn.addEventListener('click', () => go(1));
+prevBtn.addEventListener('click', () => go(-1));
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 여행 경험 조사 결과 리포트</title>
+<style>
+  :root{
+    color-scheme:light;
+    --page:#F3F8F9; --surface:#FFFFFF; --ink:#1F2A30; --ink-2:#5E6E76; --line:#E3ECEE; --grid:#E7E7E7; --axis:#C2C2C2;
+    --series:#0E6E8C; --muted:#B4C1C6; --accent:#E5730A;
+    --warn-bg:#FFF4D6; --warn-ink:#6B4A00; --warn-line:#F1D48A;
+    --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17;
+    --neg2:#c93536; --neg1:#ee8a8a; --mid:#d9d9d9; --pos1:#84b9f3; --pos2:#1b64be;
+    --on-dark:#FFFFFF; --on-light:#0B0B0B;
+  }
+  @media (prefers-color-scheme:dark){
+    :root{
+      color-scheme:dark;
+      --page:#0F1214; --surface:#16191B; --ink:#E8EEF0; --ink-2:#9AA8AE; --line:#262C30; --grid:#303030; --axis:#474747;
+      --series:#3FB4C6; --muted:#4A5559; --accent:#FFA24C;
+      --warn-bg:#2B2410; --warn-ink:#F3D58A; --warn-line:#5A4A1C;
+      --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23;
+      --neg2:#f07c7c; --neg1:#a83536; --mid:#383838; --pos1:#1d5fb3; --pos2:#6aabf1;
+    }
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  body{font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--page); color:var(--ink); line-height:1.55; word-break:keep-all}
+  .wrap{max-width:860px; margin:0 auto; padding:28px 18px 60px}
+  header .eyebrow{font-size:13px; font-weight:700; color:var(--accent)}
+  header h1{font-size:28px; line-height:1.3; margin:6px 0 8px; letter-spacing:-.5px}
+  header .meta{font-size:14px; color:var(--ink-2)}
+  .banner{margin:18px 0 0; padding:14px 16px; border-radius:14px; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink); font-size:14.5px; display:flex; gap:10px}
+  .banner b{display:block; font-size:15px; margin-bottom:2px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; margin-top:16px}
+  .hero{display:grid; grid-template-columns:1fr; gap:16px; margin-top:18px}
+  @media (min-width:640px){ .hero{grid-template-columns:1.1fr 2fr} }
+  .hero .card{margin-top:0}
+  .hero-num .label{font-size:14px; color:var(--ink-2)}
+  .hero-num .value{font-size:56px; font-weight:700; line-height:1.1; margin-top:4px}
+  .hero-num .value small{font-size:20px; font-weight:600; margin-left:4px}
+  .tiles{display:grid; grid-template-columns:1fr; gap:10px}
+  @media (min-width:520px){ .tiles{grid-template-columns:repeat(3,1fr)} }
+  .tile{padding:14px; border-radius:14px; background:var(--page); border:1px solid var(--line)}
+  .tile .label{font-size:13px; color:var(--ink-2); min-height:2.6em}
+  .tile .value{font-size:28px; font-weight:700; margin-top:4px}
+  .tile .sub{font-size:12.5px; color:var(--ink-2)}
+  .sec-title{margin:34px 0 4px; font-size:13px; font-weight:700; color:var(--ink-2); letter-spacing:.04em}
+  .q h3{font-size:17px; line-height:1.45; letter-spacing:-.2px}
+  .q h3 .no{color:var(--series); margin-right:6px}
+  .q .base{font-size:13px; color:var(--ink-2); margin:4px 0 16px}
+  .chart-kind{display:inline-block; font-size:11.5px; font-weight:700; color:var(--ink-2); border:1px solid var(--line); border-radius:99px; padding:1px 8px; margin-left:6px; vertical-align:2px}
+
+  /* 분석 문장 */
+  .analysis{margin-top:16px; padding:12px 14px 12px 16px; border-radius:12px; background:var(--page); border-left:3px solid var(--accent); font-size:14.5px}
+  .analysis b{display:block; font-size:12.5px; color:var(--ink-2); margin-bottom:4px}
+  .analysis p + p{margin-top:4px}
+
+  /* 공통: 마우스·키보드로 값 보기 */
+  .hit{cursor:default; outline:none}
+  .hit:focus-visible{outline:2px solid var(--series); outline-offset:2px; border-radius:4px}
+
+  /* 세로 막대 */
+  .cols{position:relative; height:200px; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:end; border-bottom:1px solid var(--axis); padding-top:22px}
+  .cols .grid{position:absolute; left:0; right:0; border-top:1px solid var(--grid); pointer-events:none}
+  .col{position:relative; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center}
+  .col .cap{font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; margin-bottom:4px}
+  .col .bar{width:24px; background:var(--series); border-radius:4px 4px 0 0}
+  .col-labels{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; margin-top:6px}
+  .col-labels span{font-size:12.5px; color:var(--ink-2); text-align:center}
+
+  /* 분할 막대 */
+  .seg{display:flex; gap:2px; height:28px}
+  .seg .part{position:relative; height:100%; border-radius:4px; display:flex; align-items:center; padding-left:6px; font-size:12.5px; font-weight:700; white-space:nowrap; overflow:visible}
+  .seg .part span{pointer-events:none}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px; font-size:13px; color:var(--ink-2)}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+
+  /* 가운데 기준 막대 */
+  .div-wrap{position:relative; margin-top:8px}
+  .div-axis{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-2); margin-bottom:6px}
+  .div{position:relative; height:28px}
+  .div .part{position:absolute; top:0; bottom:0; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:700}
+  .div .center{position:absolute; top:-6px; bottom:-6px; width:1.5px; background:var(--ink-2); left:50%}
+  .div-sum{display:flex; justify-content:space-between; font-size:13.5px; margin-top:10px}
+  .div-sum b{font-size:18px}
+
+  /* 순위 가로 막대 */
+  .rank{display:flex; flex-direction:column; gap:12px}
+  .rank .row .name{font-size:14px; display:flex; justify-content:space-between; gap:12px}
+  .rank .row .val{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
+  .rank .row .val span{font-weight:400; color:var(--ink-2); margin-left:4px}
+  .rank .track{position:relative; height:14px; margin-top:5px}
+  .rank .fill{position:absolute; left:0; top:0; bottom:0; background:var(--series); border-radius:0 4px 4px 0}
+  .rank .row.muted .fill{background:var(--muted)}
+  .rank .track::before{content:""; position:absolute; left:0; top:-3px; bottom:-3px; border-left:1px solid var(--axis)}
+
+  /* 주관식 묶음 */
+  .theme{margin-top:14px}
+  .theme:first-child{margin-top:0}
+  .theme .comments{list-style:none; margin:8px 0 0 0}
+  .theme .comments li{padding:9px 12px; border-radius:10px; background:var(--page); border:1px solid var(--line); margin-top:6px; font-size:14px}
+  .cnt{display:inline-block; margin-left:6px; font-size:12px; font-weight:700; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:1px 8px; white-space:nowrap}
+
+  /* 인사이트 */
+  .insights ol{list-style:none}
+  .insights li{display:flex; gap:14px; padding:16px 0; border-top:1px solid var(--line)}
+  .insights li:first-child{border-top:0; padding-top:4px}
+  .insights li:last-child{padding-bottom:0}
+  .ins-no{flex:none; width:30px; height:30px; border-radius:50%; background:var(--series); color:var(--surface); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:15px}
+  .insights h3{font-size:16.5px; line-height:1.4; margin:3px 0 8px}
+  .ins-row{font-size:14px; color:var(--ink); display:flex; gap:8px; align-items:baseline}
+  .ins-row + .ins-row{margin-top:6px}
+  @media (max-width:480px){ .ins-row{flex-direction:column; align-items:flex-start; gap:3px} .insights li{gap:10px} }
+  .tag{flex:none; font-size:11.5px; font-weight:700; color:var(--ink-2); border:1px solid var(--line); background:var(--page); border-radius:6px; padding:1px 7px}
+  .tag.app{color:var(--ink); border-color:var(--accent); background:transparent}
+  .ins-note{font-size:13px; color:var(--warn-ink); background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:8px 12px; margin-bottom:10px}
+
+  /* 응답자 그룹 */
+  .seg-intro{font-size:14px; margin-bottom:14px}
+  .seg-grid{display:grid; grid-template-columns:1fr; gap:12px; margin-top:18px}
+  @media (min-width:640px){ .seg-grid{grid-template-columns:1fr 1fr} }
+  .seg-card{border:1px solid var(--line); border-radius:14px; padding:16px; background:var(--page)}
+  .seg-card h3{font-size:16px; display:flex; align-items:center; gap:8px}
+  .seg-card h3 i{flex:none; width:12px; height:12px; border-radius:3px}
+  .seg-size{font-size:13.5px; color:var(--ink-2); margin:2px 0 10px 20px}
+  .seg-size b{font-size:22px; color:var(--ink); margin-right:2px}
+  .seg-card dl{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13.5px}
+  .seg-card dt{color:var(--ink-2); white-space:nowrap}
+  .seg-card dt.key, .seg-card dd.key{font-weight:700; color:var(--ink)}
+  .seg-card dd.key{border-top:1px dashed var(--line)}
+  .seg-card dt.key{border-top:1px dashed var(--line)}
+  .muted-num{font-weight:400; color:var(--ink-2); white-space:nowrap}
+  .seg-foot{font-size:12.5px; color:var(--ink-2); margin-top:14px; line-height:1.7}
+
+  details{margin-top:12px; font-size:13.5px}
+  summary{cursor:pointer; color:var(--ink-2); width:max-content}
+  table{width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums}
+  th,td{padding:7px 8px; border-bottom:1px solid var(--line); text-align:left}
+  th:not(:first-child), td:not(:first-child){text-align:right; white-space:nowrap}
+  th{font-weight:600; color:var(--ink-2)}
+  .etc{font-size:13px; color:var(--ink-2); margin-top:8px}
+
+  .tip{position:fixed; z-index:9; pointer-events:none; background:var(--ink); color:var(--surface); font-size:13px; line-height:1.45; padding:8px 11px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.18); opacity:0; transition:opacity .12s; max-width:260px}
+  .tip.show{opacity:1}
+  .tip b{display:block}
+  footer{margin-top:36px; font-size:12.5px; color:var(--ink-2); line-height:1.7}
+  /* PDF로 저장 버튼 */
+  .head-row{display:flex; justify-content:space-between; align-items:center; gap:12px}
+  .pdf-btn{flex:none; display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:14px; font-weight:700; color:#fff; background:var(--series); border:0; border-radius:99px; padding:9px 16px; cursor:pointer; box-shadow:0 4px 12px rgba(14,110,140,.25)}
+  .pdf-btn:hover{filter:brightness(1.08)}
+  .pdf-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  @media (prefers-color-scheme:dark){ .pdf-btn{color:#0F1214} }
+  .head-row{flex-wrap:wrap}
+  .dl-group{display:flex; flex-wrap:wrap; gap:8px}
+  a.pdf-btn{text-decoration:none}
+  .pdf-btn.ghost{background:var(--surface); color:var(--series); box-shadow:none; border:1.5px solid var(--series); padding:7.5px 14px}
+  @media (prefers-color-scheme:dark){ .pdf-btn.ghost{color:var(--series)} }
+
+  /* ── 인쇄·PDF (A4) ── */
+  @page{size:A4 portrait; margin:12mm 11mm}
+  @media print{
+    :root{
+      color-scheme:light;
+      --page:#FFFFFF; --surface:#FFFFFF; --ink:#1F2A30; --ink-2:#5E6E76; --line:#DCE6E8; --grid:#E7E7E7; --axis:#C2C2C2;
+      --series:#0E6E8C; --muted:#B4C1C6; --accent:#E5730A;
+      --warn-bg:#FFF4D6; --warn-ink:#6B4A00; --warn-line:#F1D48A;
+      --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17;
+      --neg2:#c93536; --neg1:#ee8a8a; --mid:#d9d9d9; --pos1:#84b9f3; --pos2:#1b64be;
+    }
+    html, body{background:#fff}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact}   /* 막대 색이 빠지지 않게 */
+    .no-print, .tip, details{display:none !important}
+    .wrap{max-width:none; padding:0}
+    .card{box-shadow:none; margin-top:10px; padding:14px 16px}
+    /* 그래프가 페이지 중간에 잘리지 않게: 카드·그룹·인사이트 단위로 묶기 */
+    .card, .tile, .seg-card, .insights li, .theme, .analysis, .cols, .seg, .div-wrap, .rank .row, .banner{break-inside:avoid; page-break-inside:avoid}
+    .card.long{break-inside:auto; page-break-inside:auto}   /* 한 페이지보다 긴 주관식 카드는 주제 단위로 나눠요 */
+    .sec-title, .q h3, .q .base{break-after:avoid; page-break-after:avoid}
+    .q h3{break-inside:avoid}
+    .sec-title.before-long{break-before:page; page-break-before:always}   /* 긴 주관식은 새 페이지에서 시작 (제목만 남지 않게) */
+    .sec-title{margin-top:18px}
+    .hero{grid-template-columns:1fr 2fr}
+    .tiles{grid-template-columns:repeat(3,1fr)}
+    .seg-grid{grid-template-columns:1fr 1fr}
+    footer{margin-top:16px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script>
+const DATA = {"summary": {"n": 50, "period": ["2026-12-16 09:46", "2026-12-16 09:48"], "tiles": [{"label": "날씨 때문에 계획을 바꾼 적 있음", "value": "60%", "sub": "30명 / 50명"}, {"label": "대신 할 거리 찾기가 어려웠음", "value": "57%", "sub": "계획을 바꾼 30명 중 17명"}, {"label": "해 보고 싶은 바다 활동 있음", "value": "90%", "sub": "45명 / 50명"}], "simulated": true, "source": "설문결과.xlsx", "built": "2026-12-16 10:20"}, "questions": [{"no": 1, "disp": 1, "text": "연령대를 골라 주세요.", "chart": "column", "kind": "single", "base": 50, "bars": [{"label": "10대", "count": 2, "none": false}, {"label": "20대", "count": 16, "none": false}, {"label": "30대", "count": 16, "none": false}, {"label": "40대", "count": 3, "none": false}, {"label": "50대", "count": 10, "none": false}, {"label": "60대 이상", "count": 3, "none": false}], "etc": [], "skipped": 0, "picks": 0, "analysis": ["‘20대’, ‘30대’ 응답자가 가장 많아요. (각 16명, 32%)", "20~30대가 합쳐서 64%로 응답자의 중심이에요.", "‘10대’는 2명(4%)으로 가장 적어요."]}, {"no": 2, "disp": 2, "text": "이번 제주 여행은 누구와 함께하나요?", "chart": "segment", "kind": "single", "base": 50, "bars": [{"label": "혼자", "count": 9, "none": false}, {"label": "친구·연인", "count": 18, "none": false}, {"label": "가족 (아이 동반)", "count": 12, "none": false}, {"label": "가족 (아이 없이)", "count": 5, "none": false}, {"label": "단체·모임", "count": 6, "none": false}, {"label": "기타", "count": 0, "none": false}], "etc": [], "skipped": 0, "picks": 0, "analysis": ["‘친구·연인’과 함께 온 여행자가 36%로 가장 많아요.", "가족 여행은 아이 동반 여부를 합치면 34%로, 두 번째로 큰 무리예요.", "혼자 온 여행자는 18%예요."]}, {"no": 3, "disp": 3, "text": "제주 여행은 이번이 몇 번째인가요?", "chart": "segment", "kind": "single", "base": 50, "bars": [{"label": "처음", "count": 12, "none": false}, {"label": "2~3번째", "count": 24, "none": false}, {"label": "4번째 이상", "count": 14, "none": false}, {"label": "제주에 살고 있어요", "count": 0, "none": false}], "etc": [], "skipped": 0, "picks": 0, "analysis": ["다시 찾은 여행자(2번째 이상)가 76%로, 처음 온 여행자(24%)보다 훨씬 많아요.", "4번 이상 온 여행자도 28%나 돼요. 이미 아는 곳보다 새로운 선택지에 관심이 클 수 있어요."]}, {"no": 4, "disp": 4, "text": "여행 중 불편했던 점이 있다면 골라 주세요.", "chart": "rank", "kind": "multi", "base": 50, "bars": [{"label": "날씨 때문에 바뀐 일정", "count": 20, "none": false}, {"label": "비용 (물가·입장료 등)", "count": 20, "none": false}, {"label": "이동 (렌터카·버스·택시 등)", "count": 19, "none": false}, {"label": "식당 이용 (대기·예약 등)", "count": 14, "none": false}, {"label": "여행지 정보 찾기", "count": 10, "none": false}, {"label": "관광지 혼잡", "count": 10, "none": false}, {"label": "숙소 (위치·예약 등)", "count": 7, "none": false}, {"label": "특별히 불편한 점은 없었어요", "count": 2, "none": true}, {"label": "기타", "count": 0, "none": false}], "etc": [], "skipped": 0, "picks": 102, "analysis": ["가장 많이 고른 보기는 ‘날씨 때문에 바뀐 일정’, ‘비용 (물가·입장료 등)’이에요. (20명·20명)", "세 번째는 ‘이동 (렌터카·버스·택시 등)’(38%)이고, 불편한 점이 없었다는 응답은 4%뿐이에요.", "한 사람이 평균 2.0개를 골라, 여러 불편을 함께 겪는 경우가 많아요."]}, {"no": 5, "disp": 5, "text": "날씨(비·바람·높은 파도 등) 때문에 여행 계획을 바꾼 적이 있나요?", "chart": "segment", "kind": "single", "base": 50, "bars": [{"label": "여러 번 있었어요", "count": 15, "none": false}, {"label": "한 번 있었어요", "count": 15, "none": false}, {"label": "없었어요", "count": 16, "none": false}, {"label": "잘 모르겠어요", "count": 4, "none": false}], "etc": [], "skipped": 0, "picks": 0, "analysis": ["응답자의 60%(30명)가 날씨 때문에 계획을 바꾼 적이 있어요.", "그중 ‘여러 번’ 바꿨다는 사람이 15명으로, 한 번 이상 겪는 일이 드물지 않아요.", "바꾼 적이 없다는 응답은 32%예요."]}, {"no": 6, "disp": 6, "text": "계획을 바꿔야 했을 때, 대신 할 거리를 찾는 일은 얼마나 쉬웠나요?", "chart": "diverging", "kind": "single", "base": 30, "bars": [{"label": "매우 어려웠어요", "count": 5, "none": false}, {"label": "어려웠어요", "count": 12, "none": false}, {"label": "보통이었어요", "count": 10, "none": false}, {"label": "쉬웠어요", "count": 2, "none": false}, {"label": "매우 쉬웠어요", "count": 1, "none": false}, {"label": "해당 없어요", "count": 0, "none": false}], "etc": [], "skipped": 20, "picks": 0, "analysis": ["계획을 바꿔 본 30명 중 57%가 대신 할 거리를 찾기 ‘어려웠다’고 답했어요.", "‘쉬웠다’는 10%에 그쳐서, 어렵다는 쪽이 14명 더 많아요.", "‘보통’은 33%예요. 날씨가 바뀐 순간 대안을 알려 주는 기능이 필요하다는 신호로 볼 수 있어요."]}, {"no": 7, "disp": 7, "text": "여행 정보는 주로 어디서 찾나요?", "chart": "rank", "kind": "multi", "base": 50, "bars": [{"label": "지도 앱 (네이버지도·카카오맵 등)", "count": 37, "none": false}, {"label": "SNS (인스타그램·유튜브 등)", "count": 32, "none": false}, {"label": "포털 검색 (네이버·구글 등)", "count": 31, "none": false}, {"label": "블로그", "count": 30, "none": false}, {"label": "여행 플랫폼 앱 (숙소·투어 예약 앱 등)", "count": 17, "none": false}, {"label": "지인 추천", "count": 14, "none": false}, {"label": "기타", "count": 3, "none": false}], "etc": ["여행 카페", "여행 카페", "여행 카페"], "skipped": 0, "picks": 164, "analysis": ["가장 많이 고른 보기는 ‘지도 앱 (네이버지도·카카오맵 등)’, ‘SNS (인스타그램·유튜브 등)’이에요. (37명·32명)", "한 사람이 평균 3.3곳에서 정보를 찾아요. 정보가 여러 곳에 흩어져 있다는 뜻이기도 해요."]}, {"no": 8, "disp": 8, "text": "제주 바다에서 해 보고 싶은 활동을 모두 골라 주세요.", "chart": "rank", "kind": "multi", "base": 50, "bars": [{"label": "해수욕·물놀이", "count": 25, "none": false}, {"label": "해안 산책", "count": 25, "none": false}, {"label": "해안 드라이브", "count": 25, "none": false}, {"label": "체험다이빙·스쿠버다이빙", "count": 16, "none": false}, {"label": "수상 레저 (서핑·카약·패들보드 등)", "count": 16, "none": false}, {"label": "스노클링", "count": 15, "none": false}, {"label": "해 보고 싶은 바다 활동은 없어요", "count": 5, "none": true}], "etc": [], "skipped": 0, "picks": 127, "analysis": ["가장 많이 고른 보기는 ‘해수욕·물놀이’, ‘해안 산책’이에요. (25명·25명)", "스노클링이나 체험다이빙처럼 물속에 들어가는 활동을 하나 이상 고른 사람은 24명(48%)이에요.", "바다 활동에 관심이 없다는 응답은 10%예요."]}, {"no": 9, "disp": 9, "text": "제주 여행 앱이 있다면 어떤 기능을 쓰고 싶나요?", "chart": "rank", "kind": "multi", "base": 50, "bars": [{"label": "날씨에 맞는 장소 추천", "count": 18, "none": false}, {"label": "현지인 추천 장소", "count": 16, "none": false}, {"label": "실시간 혼잡도 (관광지·식당 대기 등)", "count": 13, "none": false}, {"label": "이동 안내 (교통·길찾기)", "count": 12, "none": false}, {"label": "일정 자동 짜기", "count": 8, "none": false}, {"label": "제주 이야기·문화 해설", "count": 4, "none": false}, {"label": "특별히 쓰고 싶은 기능은 없어요", "count": 4, "none": true}, {"label": "기타", "count": 1, "none": false}], "etc": ["주차 정보"], "skipped": 0, "picks": 76, "analysis": ["가장 많이 고른 보기는 ‘날씨에 맞는 장소 추천’, ‘현지인 추천 장소’예요. (18명·16명)", "‘날씨에 맞는 장소 추천’은 1위(36%)로, 「오늘의 제주 바다」가 다루려는 기능과 맞닿아 있어요.", "쓰고 싶은 기능이 없다는 응답은 8%예요."]}, {"no": 10, "disp": 10, "text": "제주 여행 중 \"이런 게 있었으면 좋겠다\" 싶었던 순간이 있다면 자유롭게 적어 주세요.", "chart": "themes", "kind": "text", "answers": ["바람 때문에 배가 안 떠서 우도를 못 갔는데, 대신 갈 곳을 바로 추천해 주면 좋겠어요.", "혼자 여행하는 사람을 위한 코스 추천이 있었으면 해요.", "현지인이 가는 식당을 알려 주는 서비스가 있었으면 좋겠어요.", "혼자 여행하는 사람을 위한 코스 추천이 있었으면 해요.", "오름 정보가 흩어져 있어서 난이도별로 정리돼 있으면 좋겠어요.", "해변마다 물놀이 가능 여부를 한눈에 보고 싶어요.", "제주 사투리나 지명 유래 같은 이야기를 들으면서 다니면 재밌을 것 같아요.", "제주 사투리나 지명 유래 같은 이야기를 들으면서 다니면 재밌을 것 같아요.", "바람 때문에 배가 안 떠서 우도를 못 갔는데, 대신 갈 곳을 바로 추천해 주면 좋겠어요.", "바람 때문에 배가 안 떠서 우도를 못 갔는데, 대신 갈 곳을 바로 추천해 주면 좋겠어요.", "바다 수영을 하고 싶은데 오늘 파도가 괜찮은지 알기 어려웠어요.", "해변마다 물놀이 가능 여부를 한눈에 보고 싶어요.", "제주 사투리나 지명 유래 같은 이야기를 들으면서 다니면 재밌을 것 같아요.", "현지인이 가는 식당을 알려 주는 서비스가 있었으면 좋겠어요.", "주차장이 어디 있는지 미리 알 수 있으면 좋겠어요.", "오름 정보가 흩어져 있어서 난이도별로 정리돼 있으면 좋겠어요.", "체험다이빙 업체를 비교해 볼 수 있으면 좋겠어요.", "버스 배차 간격이 길어서 실시간 도착 정보가 정확했으면 해요.", "오름 정보가 흩어져 있어서 난이도별로 정리돼 있으면 좋겠어요.", "해변마다 물놀이 가능 여부를 한눈에 보고 싶어요.", "바다 수영을 하고 싶은데 오늘 파도가 괜찮은지 알기 어려웠어요.", "현지인이 가는 식당을 알려 주는 서비스가 있었으면 좋겠어요.", "일정이 바뀌었을 때 숙소 근처에서 할 거리를 바로 찾고 싶었어요.", "오름 정보가 흩어져 있어서 난이도별로 정리돼 있으면 좋겠어요.", "주차장이 어디 있는지 미리 알 수 있으면 좋겠어요."], "base": 50, "themes": [{"name": "날씨·바다 상황에 맞춘 대안 추천", "count": 9, "items": [{"text": "바람 때문에 배가 안 떠서 우도를 못 갔는데, 대신 갈 곳을 바로 추천해 주면 좋겠어요.", "count": 3}, {"text": "해변마다 물놀이 가능 여부를 한눈에 보고 싶어요.", "count": 3}, {"text": "바다 수영을 하고 싶은데 오늘 파도가 괜찮은지 알기 어려웠어요.", "count": 2}, {"text": "일정이 바뀌었을 때 숙소 근처에서 할 거리를 바로 찾고 싶었어요.", "count": 1}]}, {"name": "나에게 맞는 코스·정보 정리", "count": 6, "items": [{"text": "오름 정보가 흩어져 있어서 난이도별로 정리돼 있으면 좋겠어요.", "count": 4}, {"text": "혼자 여행하는 사람을 위한 코스 추천이 있었으면 해요.", "count": 2}]}, {"name": "식당·맛집 정보", "count": 3, "items": [{"text": "현지인이 가는 식당을 알려 주는 서비스가 있었으면 좋겠어요.", "count": 3}]}, {"name": "제주 이야기·문화", "count": 3, "items": [{"text": "제주 사투리나 지명 유래 같은 이야기를 들으면서 다니면 재밌을 것 같아요.", "count": 3}]}, {"name": "교통·주차 정보", "count": 3, "items": [{"text": "주차장이 어디 있는지 미리 알 수 있으면 좋겠어요.", "count": 2}, {"text": "버스 배차 간격이 길어서 실시간 도착 정보가 정확했으면 해요.", "count": 1}]}, {"name": "체험 프로그램 비교", "count": 1, "items": [{"text": "체험다이빙 업체를 비교해 볼 수 있으면 좋겠어요.", "count": 1}]}], "analysis": ["50명 중 25명(50%)이 의견을 남겼어요.", "가장 많이 나온 이야기는 ‘날씨·바다 상황에 맞춘 대안 추천’으로, 9명이 비슷한 의견을 냈어요.", "이어서 ‘나에게 맞는 코스·정보 정리’(6명), ‘식당·맛집 정보’(3명) 순이에요."]}], "scale6": {"neg": ["매우 어려웠어요", "어려웠어요"], "mid": "보통이었어요", "pos": ["쉬웠어요", "매우 쉬웠어요"]}, "insights": [{"title": "날씨가 바뀌면 여행이 멈춰요", "evidence": "날씨 때문에 계획을 바꾼 사람 60%(30/50명), 그중 대신 할 거리를 찾기 어려웠던 사람 57%(17명) · 쉬웠다는 10%", "action": "비·바람·파도 특보가 뜨면 숨비 삼촌이 ‘지금 갈 수 있는 대안 장소’를 먼저 알려 주는 알림을 넣어요."}, {"title": "날씨를 겪어 본 사람일수록 날씨 맞춤 추천을 원해요", "evidence": "‘날씨에 맞는 장소 추천’ 1위(36%) · 계획을 바꿔 본 사람 47%(14/30명) vs 안 바꾼 사람 19%(3/16명) · 주관식 1위 주제도 날씨 대안(9/25명)", "action": "첫 화면 맨 위에 ‘오늘 이 날씨엔 여기’ 카드를 두고, 앱의 핵심 기능으로 가장 먼저 만들어요."}, {"title": "절반은 바다에 직접 들어가고 싶어 해요", "evidence": "해 보고 싶은 바다 활동이 있는 사람 90%(45/50명), 스노클링·체험다이빙을 고른 사람 48%(24명)", "action": "포인트마다 파도·수온·시야로 ‘오늘 입수 가능’ 신호등을 보여 주고, 가능한 날엔 체험 업체로 바로 연결해요."}, {"title": "정보를 여러 곳에서 따로 모으고 있어요", "evidence": "한 사람이 평균 3.3곳에서 정보를 찾고, 3곳 이상 쓰는 사람이 82%(41명) · 가장 많이 쓰는 곳은 지도 앱(74%)", "action": "바다 상태·장소·체험 정보를 한 화면에 모으고, 길 찾기는 지도 앱으로 바로 넘겨서 앱을 오가는 수고를 줄여요."}, {"title": "제주를 다시 찾은 여행자가 대부분이에요", "evidence": "2번째 이상 방문 76%(38/50명), 그중 4번 이상 방문도 전체의 28%(14명)", "action": "유명 해변보다 덜 알려진 바다·포인트를 추천하고, 가 본 곳을 기록해 ‘아직 안 가 본 바다’를 제안해요."}], "segments": [{"name": "혼자 온 자유 여행자", "n": 9, "pct": 18, "companion": "혼자 9명", "age": "30대 44% · 20대 22% (10~30대 67%)", "repeat": 89, "move": "이동이 불편했다 56% (전체 38%) · 이동 안내 기능 원함 33%", "has_move": false, "age_top": "30대", "young": 67, "move_pain": 56, "nav_want": 33, "pain": [{"label": "이동", "full": "이동 (렌터카·버스·택시 등)", "count": 5, "pct": 56}, {"label": "비용", "full": "비용 (물가·입장료 등)", "count": 5, "pct": 56}], "want": [{"label": "날씨에 맞는 장소 추천", "full": "날씨에 맞는 장소 추천", "count": 5, "pct": 56}], "standout": "‘날씨에 맞는 장소 추천’ 기능 56% (전체 36%보다 20%p 높음)", "water": 56}, {"name": "친구·연인과 온 여행자", "n": 18, "pct": 36, "companion": "친구·연인 18명", "age": "20대 39% · 30대 28% (10~30대 72%)", "repeat": 78, "move": "이동이 불편했다 33% (전체 38%) · 이동 안내 기능 원함 22%", "has_move": false, "age_top": "20대", "young": 72, "move_pain": 33, "nav_want": 22, "pain": [{"label": "날씨 때문에 바뀐 일정", "full": "날씨 때문에 바뀐 일정", "count": 8, "pct": 44}, {"label": "비용", "full": "비용 (물가·입장료 등)", "count": 8, "pct": 44}], "want": [{"label": "현지인 추천 장소", "full": "현지인 추천 장소", "count": 5, "pct": 28}, {"label": "날씨에 맞는 장소 추천", "full": "날씨에 맞는 장소 추천", "count": 5, "pct": 28}, {"label": "실시간 혼잡도", "full": "실시간 혼잡도 (관광지·식당 대기 등)", "count": 5, "pct": 28}], "standout": "‘비용’ 불편 44% (전체 40%보다 4%p 높음)", "water": 50}, {"name": "아이와 온 가족", "n": 12, "pct": 24, "companion": "가족 (아이 동반) 12명", "age": "20대 33% · 30대 33% (10~30대 67%)", "repeat": 58, "move": "이동이 불편했다 33% (전체 38%) · 이동 안내 기능 원함 25%", "has_move": false, "age_top": "20대", "young": 67, "move_pain": 33, "nav_want": 25, "pain": [{"label": "날씨 때문에 바뀐 일정", "full": "날씨 때문에 바뀐 일정", "count": 5, "pct": 42}], "want": [{"label": "현지인 추천 장소", "full": "현지인 추천 장소", "count": 5, "pct": 42}], "standout": "‘제주 이야기·문화 해설’ 기능 25% (전체 8%보다 17%p 높음)", "water": 33}, {"name": "어른끼리 온 가족·단체", "n": 11, "pct": 22, "companion": "가족 5명, 단체·모임 6명", "age": "50대 36% · 20대 27% (10~30대 64%)", "repeat": 82, "move": "이동이 불편했다 36% (전체 38%) · 이동 안내 기능 원함 18%", "has_move": false, "age_top": "50대", "young": 64, "move_pain": 36, "nav_want": 18, "pain": [{"label": "비용", "full": "비용 (물가·입장료 등)", "count": 6, "pct": 55}], "want": [{"label": "날씨에 맞는 장소 추천", "full": "날씨에 맞는 장소 추천", "count": 8, "pct": 73}], "standout": "‘날씨에 맞는 장소 추천’ 기능 73% (전체 36%보다 37%p 높음)", "water": 55}]};
+const S = DATA.summary, Q = DATA.questions, SC = DATA.scale6;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const pct = (c, b) => b ? Math.round(c * 100 / b) : 0;
+const SECTIONS = {1:'Ⅰ. 기본 정보', 3:'Ⅱ. 여행 경험', 10:'Ⅲ. 자유 의견'};
+const KIND = {column:'세로 막대', segment:'분할 막대', diverging:'가운데 기준 막대', rank:'순위 막대', themes:'주제별 묶음'};
+const CAT = ['--c1','--c2','--c3','--c4','--c5','--c6'];
+const DARK_TEXT_ON = new Set(['--c4']);      // 노랑 위 글자는 검정
+const hit = (label, count, base, extra = '') =>
+  `class="hit" tabindex="0" data-tip="${esc(label)}" data-count="${count}" data-pct="${pct(count, base)}" data-base="${base}" data-extra="${esc(extra)}" aria-label="${esc(label)}: ${count}명, ${pct(count, base)}%"`;
+const table = (rows, base) => `<details><summary>표로 보기</summary><table><thead><tr><th>보기</th><th>응답 수</th><th>비율</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r.label)}</td><td>${r.count}</td><td>${pct(r.count, base)}%</td></tr>`).join('')}</tbody></table></details>`;
+
+function column(q){
+  const max = Math.max(...q.bars.map(b => b.count), 1);
+  const top = Math.ceil(max / 5) * 5;
+  const grids = [0.5, 1].map(f => `<div class="grid" style="bottom:${f * (100 - 12)}%"></div>`).join('');
+  return `<div class="cols">${grids}${q.bars.map(b => `
+      <div class="col"><div class="cap">${pct(b.count, q.base)}%</div>
+        <div class="bar" ${hit(b.label, b.count, q.base)} style="height:${b.count / top * 88}%"></div></div>`).join('')}</div>
+    <div class="col-labels">${q.bars.map(b => `<span>${esc(b.label)}</span>`).join('')}</div>`;
+}
+
+function segment(q){
+  const parts = q.bars.filter(b => b.count > 0);
+  return `<div class="seg" role="img" aria-label="${esc(q.text)}">${parts.map(b => {
+      const i = q.bars.indexOf(b), v = CAT[i % CAT.length];
+      return `<div class="part" ${hit(b.label, b.count, q.base)} data-pctlabel="${pct(b.count, q.base)}%"
+        style="flex:${b.count} 1 0; background:var(${v}); color:var(${DARK_TEXT_ON.has(v) ? '--on-light' : '--on-dark'})"><span></span></div>`;
+    }).join('')}</div>
+    <div class="legend">${q.bars.map((b, i) => `<span><i style="background:var(${CAT[i % CAT.length]})"></i>${esc(b.label)} ${b.count}명</span>`).join('')}</div>`;
+}
+
+function diverging(q){
+  const by = Object.fromEntries(q.bars.map(b => [b.label, b.count]));
+  const neg = SC.neg.map(l => by[l] || 0), pos = SC.pos.map(l => by[l] || 0), mid = by[SC.mid] || 0;
+  const valid = neg[0] + neg[1] + mid + pos[0] + pos[1];
+  // 가운데(50%)를 기준으로: 보통은 반씩 양쪽에, 어려움은 왼쪽, 쉬움은 오른쪽
+  const W = c => valid ? c * 100 / valid / 2 : 0;   // 가운데 기준이라 한쪽 절반 폭이 100%
+  const parts = [];
+  // 왼쪽(음): 보통 왼쪽 절반 → 어려웠어요 → 매우 어려웠어요
+  const L = [['보통이었어요', mid / 2, '--mid'], [SC.neg[1], neg[1], '--neg1'], [SC.neg[0], neg[0], '--neg2']];
+  const R = [['보통이었어요', mid / 2, '--mid'], [SC.pos[0], pos[0], '--pos1'], [SC.pos[1], pos[1], '--pos2']];
+  let cur = 50;
+  L.forEach(([l, c, v]) => { const w = W(c); cur -= w; if (c) parts.push({l, c: l === '보통이었어요' ? mid : c, left: cur, w, v, half: l === '보통이었어요'}); });
+  cur = 50;
+  R.forEach(([l, c, v]) => { const w = W(c); if (c) parts.push({l, c: l === '보통이었어요' ? mid : c, left: cur, w, v, half: l === '보통이었어요'}); cur += w; });
+  const negSum = neg[0] + neg[1], posSum = pos[0] + pos[1];
+  const legendOrder = [[SC.neg[0], '--neg2'], [SC.neg[1], '--neg1'], [SC.mid, '--mid'], [SC.pos[0], '--pos1'], [SC.pos[1], '--pos2']];
+  return `<div class="div-wrap">
+      <div class="div-axis"><span>← 어려웠어요</span><span>쉬웠어요 →</span></div>
+      <div class="div">${parts.map(p => `<div class="part" ${hit(p.l, p.c, valid, p.half ? '보통 응답은 가운데를 기준으로 반씩 나눠 그렸어요' : '')}
+          data-pctlabel="${p.half ? '' : pct(p.c, valid) + '%'}"
+          style="left:calc(${p.left}% + 1px); width:calc(${p.w}% - 2px); background:var(${p.v}); color:var(${p.v === '--neg2' || p.v === '--pos2' ? '--on-dark' : '--on-light'})"><span></span></div>`).join('')}
+        <div class="center" aria-hidden="true"></div></div>
+      <div class="div-sum"><span>어려웠어요 <b>${pct(negSum, valid)}%</b></span><span>보통 ${pct(mid, valid)}%</span><span>쉬웠어요 <b>${pct(posSum, valid)}%</b></span></div>
+    </div>
+    <div class="legend">${legendOrder.map(([l, v]) => `<span><i style="background:var(${v})"></i>${esc(l)} ${by[l] || 0}명</span>`).join('')}</div>`;
+}
+
+function rank(q){
+  return `<div class="rank">${q.bars.map(b => `
+    <div class="row${b.none || b.label === '기타' ? ' muted' : ''}" ${hit(b.label, b.count, q.base)}>
+      <div class="name"><span>${esc(b.label)}</span><span class="val">${pct(b.count, q.base)}%<span>${b.count}명</span></span></div>
+      <div class="track"><div class="fill" style="width:${b.count / q.base * 100}%"></div></div>
+    </div>`).join('')}</div>`;
+}
+
+function themes(q){
+  const max = Math.max(...q.themes.map(t => t.count), 1);
+  return `<div class="rank">${q.themes.map(t => `
+    <div class="theme">
+      <div class="row${t.name === '기타 의견' ? ' muted' : ''}" ${hit(t.name, t.count, q.answers.length, '의견을 남긴 사람 기준')}>
+        <div class="name"><span><b>${esc(t.name)}</b></span><span class="val">${t.count}명</span></div>
+        <div class="track"><div class="fill" style="width:${t.count / q.answers.length * 100}%"></div></div>
+      </div>
+      <ul class="comments">${t.items.map(i => `<li>${esc(i.text)}${i.count > 1 ? `<span class="cnt">${i.count}명</span>` : ''}</li>`).join('')}</ul>
+    </div>`).join('')}</div>`;
+}
+
+const DL_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>';
+let html = `
+<header>
+  <div class="head-row">
+    <div class="eyebrow">제주 여행 경험 조사 · 결과 리포트</div>
+    <div class="dl-group no-print" role="group" aria-label="리포트 받기">
+      <a class="pdf-btn ghost" href="report.docx" download="제주여행설문_보고서.docx" aria-label="보고서를 Word 파일로 받기">${DL_ICON}Word로 받기</a>
+      <a class="pdf-btn ghost" href="report.xlsx" download="제주여행설문_집계.xlsx" aria-label="문항별 집계를 Excel 파일로 받기">${DL_ICON}Excel로 받기</a>
+      <button type="button" class="pdf-btn" id="pdfBtn" aria-label="리포트를 A4 PDF로 저장">${DL_ICON}PDF로 저장</button>
+    </div>
+  </div>
+  <h1>${S.simulated ? `테스트 응답 ${S.n}건` : `여행자 ${S.n}명의 응답`}을 정리했어요</h1>
+  <div class="meta">${S.period ? `수집 ${esc(S.period[0])} ~ ${esc(S.period[1])}` : ''} · 원본 ${esc(S.source)}</div>
+  ${S.simulated ? `<div class="banner" role="note"><div>⚠️</div><div><b>테스트용 가상 응답이에요</b>실제 여행자가 아니라 스크립트가 무작위로 만든 응답 ${S.n}건이에요. 리포트 구성을 확인하기 위한 데이터라서, 아래 숫자와 분석을 근거로 결론을 내리면 안 돼요.</div></div>` : ''}
+</header>
+<div class="hero">
+  <div class="card hero-num"><div class="label">총 응답</div><div class="value">${S.n}<small>명</small></div></div>
+  <div class="card"><div class="tiles">${S.tiles.map(t => `
+    <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}</div></div>
+</div>
+<div class="sec-title">핵심 인사이트 ${DATA.insights.length}가지</div>
+<section class="card insights long" id="insights" aria-label="핵심 인사이트">
+  ${S.simulated ? `<p class="ins-note">가상 응답으로 계산한 예시예요. 실제 응답을 받으면 같은 방법으로 다시 계산해 확인해야 해요.</p>` : ''}
+  <ol>${DATA.insights.map((it, i) => `
+    <li><div class="ins-no">${i + 1}</div><div>
+      <h3>${esc(it.title)}</h3>
+      <p class="ins-row"><span class="tag">근거</span>${esc(it.evidence)}</p>
+      <p class="ins-row"><span class="tag app">앱 반영</span>${esc(it.action)}</p>
+    </div></li>`).join('')}</ol>
+</section>`;
+
+const SEG = DATA.segments || [];
+if (SEG.length){
+  const list = xs => xs.map(x => `‘${esc(x.label)}’`).join(', ') + ` <span class="muted-num">${xs.length > 1 ? '각 ' : ''}${xs[0].pct}% · ${xs[0].count}명</span>`;
+  html += `<div class="sec-title">응답자 그룹 ${SEG.length}개</div>
+  <section class="card segs long" id="segments" aria-label="응답자 그룹">
+    <p class="seg-intro">불편과 원하는 기능이 가장 크게 갈리는 <b>동행</b>을 기준으로 응답자를 묶었어요. 수가 적은 ‘가족(아이 없이)’과 ‘단체·모임’은 한 그룹으로 합쳤어요.</p>
+    <div class="seg" role="img" aria-label="그룹별 비율">${SEG.map((g, i) => `<div class="part" ${hit(g.name, g.n, S.n)} data-pctlabel="${g.pct}%"
+        style="flex:${g.n} 1 0; background:var(${CAT[i]}); color:var(${DARK_TEXT_ON.has(CAT[i]) ? '--on-light' : '--on-dark'})"><span></span></div>`).join('')}</div>
+    <div class="legend">${SEG.map((g, i) => `<span><i style="background:var(${CAT[i]})"></i>${esc(g.name)} ${g.n}명</span>`).join('')}</div>
+    <div class="seg-grid">${SEG.map((g, i) => `
+      <article class="seg-card">
+        <h3><i style="background:var(${CAT[i]})"></i>${esc(g.name)}</h3>
+        <div class="seg-size"><b>${g.pct}%</b> ${g.n}명</div>
+        <dl>
+          <dt>동행</dt><dd>${esc(g.companion)}</dd>
+          <dt>연령</dt><dd>${esc(g.age)}</dd>
+          <dt>이동</dt><dd>${esc(g.move)}</dd>
+          <dt>재방문</dt><dd>2번째 이상 ${g.repeat}% · 물속 활동 관심 ${g.water}%</dd>
+          <dt class="key">가장 큰 불편</dt><dd class="key">${list(g.pain)}</dd>
+          <dt class="key">가장 원하는 기능</dt><dd class="key">${list(g.want)}</dd>
+          ${g.standout ? `<dt>눈에 띄는 점</dt><dd>${esc(g.standout)}</dd>` : ''}
+        </dl>
+      </article>`).join('')}</div>
+    <p class="seg-foot">${SEG[0].has_move ? '※ 이동은 가장 많이 이용하는 이동 수단 상위 2개와, 렌터카·자가용으로 직접 운전하는 비율이에요.'
+      : '※ 이 응답 파일은 ‘이동 수단’ 문항을 추가하기 전에 받은 거라, 이동은 ‘이동이 불편했다’와 ‘이동 안내 기능을 원한다’ 비율로 대신 보여 줘요. 이동 수단 문항이 들어간 응답을 받으면 실제 수단이 표시돼요.'}<br>
+    ※ 그룹마다 ${Math.min(...SEG.map(g => g.n))}~${Math.max(...SEG.map(g => g.n))}명이라 1~2명 차이로도 비율이 크게 바뀌어요. 경향을 보는 용도로만 써 주세요.</p>
+  </section>`;
+}
+
+Q.forEach(q => {
+  if (SECTIONS[q.no]) html += `<div class="sec-title${q.chart === 'themes' ? ' before-long' : ''}">${SECTIONS[q.no]}</div>`;
+  const multi = q.kind === 'multi';
+  let base = q.chart === 'themes'
+    ? `응답 ${q.answers.length}명 / 전체 ${q.base}명 (선택 문항) · 비슷한 의견끼리 묶어 많은 순으로 보여 줘요`
+    : `응답 ${q.base}명${multi ? ' · 복수 선택이라 합계가 100%를 넘을 수 있어요' : ''}${q.skipped ? ` · ${q.skipped}명은 이 문항을 건너뛰었어요` : ''}`;
+  const body = {column, segment, diverging, rank, themes}[q.chart](q);
+  html += `<section class="card q${q.chart === 'themes' ? ' long' : ''}" aria-labelledby="q${q.no}">
+    <h3 id="q${q.no}"><span class="no">Q${q.disp}</span>${esc(q.text)}<span class="chart-kind">${KIND[q.chart]}</span></h3>
+    <div class="base">${base}</div>
+    ${body}
+    ${q.etc && q.etc.length ? `<div class="etc">기타 응답: ${q.etc.map(esc).join(' · ')}</div>` : ''}
+    <div class="analysis"><b>분석</b>${q.analysis.map(l => `<p>${esc(l)}</p>`).join('')}</div>
+    ${q.bars ? table(q.bars, q.base) : table(q.themes.map(t => ({label: t.name, count: t.count})), q.answers.length)}
+  </section>`;
+});
+html += `<footer>
+  비율은 각 문항에 응답한 사람 수를 기준으로 계산했어요. 순위 막대는 막대 칸 전체가 100%예요.<br>
+  분석 문장은 응답 데이터로 자동 계산한 결과예요. 주관식은 미리 정한 키워드로 주제를 묶었어요.<br>
+  데이터: ${esc(S.source)} · 리포트 생성 ${esc(S.built)}
+</footer>`;
+document.getElementById('app').innerHTML = html;
+
+/* 분할 막대: 칸 안에 비율이 들어갈 때만 표시 (모자라면 툴팁·표로) */
+function fitLabels(){
+  document.querySelectorAll('[data-pctlabel]').forEach(el => {
+    const s = el.querySelector('span'); s.textContent = el.dataset.pctlabel;
+    if (!el.dataset.pctlabel || s.scrollWidth + 12 > el.clientWidth) s.textContent = '';
+  });
+}
+fitLabels(); addEventListener('resize', fitLabels);
+
+/* PDF로 저장: 인쇄 화면을 열어요 (대상에서 'PDF로 저장' 선택). 용지는 @page에서 A4로 지정 */
+document.getElementById('pdfBtn').addEventListener('click', () => { hide(); window.print(); });
+addEventListener('beforeprint', () => { hide(); fitLabels(); });
+addEventListener('afterprint', fitLabels);
+
+/* 툴팁 (마우스·키보드·터치) */
+const tip = document.getElementById('tip');
+function show(el, x, y){
+  const d = el.dataset;
+  tip.innerHTML = `<b>${esc(d.tip)}</b>${d.count}명 · ${d.pct}%<br>${d.base}명 기준${d.extra ? '<br>' + esc(d.extra) : ''}`;
+  tip.classList.add('show');
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(Math.max(8, x + 12), innerWidth - r.width - 8) + 'px';
+  let top = y - r.height - 12; if (top < 8) top = y + 16; tip.style.top = top + 'px';
+}
+const hide = () => tip.classList.remove('show');
+document.querySelectorAll('.hit').forEach(el => {
+  el.addEventListener('mousemove', e => show(el, e.clientX, e.clientY));
+  el.addEventListener('mouseleave', hide);
+  el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.left + 20, r.top); });
+  el.addEventListener('blur', hide);
+  el.addEventListener('click', e => show(el, e.clientX, e.clientY));
+});
+addEventListener('scroll', hide, {passive:true});
+</script>
+</body>
+</html>
