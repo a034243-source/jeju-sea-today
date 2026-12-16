@@ -209,7 +209,7 @@ const POINTS = [
      desc:'커다란 바위가 기차처럼 길게 이어져 있고, 바위마다 연산호가 가득 피어 있어요.',
      see:['연산호','전갱이','돌돔','쏠배감펭','갯민숭달팽이','청줄청소놀래기']},
     {id:'kotgumeong', name:'콧구멍', level:'중급', depth:20, terrain:'cave', only3d:true,
-     desc:'주상절리 절벽에 콧구멍처럼 구멍이 뚫려 있어요. 그늘진 안쪽에는 아주 작은 물고기들이 구름처럼 모여 있고, 틈으로 햇살이 비쳐요.',
+     desc:'절벽에 콧구멍처럼 큰 구멍 두 개가 나란히 있어요. 물속은 바위벽 사이 협곡이고, 몽돌 바닥 위로 햇살이 들어요. 아주 작은 물고기도 정말 많아요.',
      see:['줄도화돔','곰치','꼬마새우','성게','청줄청소놀래기','문어']},
    ]},
   {id:'seop', name:'섶섬', area:'서귀포', lat:33.2290, lon:126.5980, face:170, level:'입문', entry:'보트', maxDepth:15,
@@ -396,7 +396,7 @@ function groundY(x,z){
     const shelf=-Math.min(depthBase(z),9);
     return shelf + (-(MAXD)-shelf)*sstep(22,34,z) + n*.35;
   }
-  if(TER==='cave') return -depthBase(z)*.9 + n*.7;
+  if(TER==='cave'){ const g=-depthBase(z)*.9+n*.7, k=sstep(5,12,x); return g+(-8.2+Math.max(0,x-12)*.07+n*.18-g)*k; }   // 콧구멍 앞에서 얕아져요
   if(TER==='islet') return -(4+sstep(-55,-40,z)*(MAXD-4)) + n*.5;   // 섬 앞은 금방 깊어져요
   return -depthBase(z) + n;
 }
@@ -406,7 +406,8 @@ function groundY(x,z){
   const sand=new THREE.Color('#d8c79a'), dark=new THREE.Color('#9c8f6a');
   for(let i=0;i<pos.count;i++){
     const x=pos.getX(i), z=pos.getZ(i); pos.setY(i,groundY(x,z));
-    const c=sand.clone().lerp(dark, 0.5+0.5*Math.sin(x*0.7)*Math.sin(z*0.6)); col.push(c.r,c.g,c.b);
+    const c=sand.clone().lerp(dark, 0.5+0.5*Math.sin(x*0.7)*Math.sin(z*0.6)); if(TER==='cave') c.lerp(new THREE.Color('#3a3129'),sstep(5,10,x));
+    col.push(c.r,c.g,c.b);
   }
   g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals();
   // 가파른 곳(절벽·바위 비탈)은 모래가 못 쌓여요 → 검은 현무암 색
@@ -531,84 +532,122 @@ function onWall(obj, x, y, z, nx, nz, tilt=.9){
   h.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dir); return h;
 }
 if(TER==='cave'){
-  // 콧구멍: 주상절리(육각 기둥) 절벽에 콧구멍처럼 나란히 뚫린 해식동굴 두 개
-  const FX=12, X1=25, MID=9, RZ=3.5, H=6.4;
-  const caves=[-1,1].map(s=>{ const zc=MID+s*4.35; return {zc, s, f:groundY(FX+1,zc), rz:RZ, h:H, x1:X1-2.5}; });
-  // 높이 y에서 동굴이 얼마나 안쪽인지 (1보다 작으면 동굴 안). 위로 갈수록 두 구멍이 콧대 쪽으로 모여요
-  const inside=(c,y,z,m=0)=>{ const v=Math.max(0,(y-c.f)/(c.h-m)), z0=c.zc-c.s*v*.7; return ((z-z0)/(c.rz-m))**2+v*v; };
-  const cols=[];   // [x,z,아래,위,굵기,밝기]
-  const put=(x,z,r,fine)=>{
-    const gy=groundY(x,z), top=-1-rand()*1.5-(x-FX)*.05, deep=Math.min(1,Math.max(0,(x-FX)/9));
-    if(fine && x<X1-2) for(const c of caves){
-      const skyHole = x>19 && x<21.4 && Math.abs(z-c.zc)<1.1;      // 천장 틈
-      if(inside(c,c.f,z)<1){
-        let y=c.f; while(inside(c,y,z)<1) y+=.12;                  // 이 자리의 천장 높이
-        if(!skyHole) cols.push([x,z,y+rand()*.35,top,r,1-deep*.62]);
-        return;
-      } }
-    cols.push([x,z,gy-1,top,r,fine?1-deep*.62:1]);
-  };
-  for(let row=0;row<7;row++) for(let z=-40;z<60;z+=1.7) if(z<-.6||z>18.6) put(FX+row*1.5+(Math.floor((z+40)/1.7)%2)*.75,z,.97,false);
-  let n=0; for(let x=FX-.2;x<X1;x+=.86){ n++; for(let z=-1.4;z<19.6;z+=1) put(x,z+(n%2)*.5,.6,true); }
-  // 콧대: 두 구멍 사이가 앞으로 살짝 튀어나와요
-  for(const [x,w] of [[FX-1,1.1],[FX-1.8,.6]]) for(let z=MID-w;z<=MID+w;z+=.55) cols.push([x,z,groundY(x,z)-1,-1.6-rand()*.8,.5,1]);
-  // 안개(물빛)를 덜 받게 해서, 멀리서도 구멍 속이 까맣게 보이도록
-  const clearer=(m,k)=>{ m.onBeforeCompile=sh=>{ sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',
-    `float fogF = (1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth )) * ${k.toFixed(2)}; gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogF );`); }; m.customProgramCacheKey=()=>'clear'+k; return m; };
-  const o=new THREE.Object3D(), cc=new THREE.Color(), hexG=new THREE.CylinderGeometry(1,1,1,6);
-  const isIn=c=>c[0]>FX+1 && c[1]>MID-8.2 && c[1]<MID+8.2;
-  for(const inner of [false,true]){
-    const L=cols.filter(c=>isIn(c)===inner), mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:1,flatShading:true});
-    const IM=new THREE.InstancedMesh(hexG,clearer(mat,inner?.35:.8),L.length);
-    L.forEach(([x,z,a,b,r,k],i)=>{ const h=Math.max(.3,b-a); o.position.set(x,a+h/2,z); o.scale.set(r,h,r); o.rotation.y=rr(-.08,.08); o.updateMatrix(); IM.setMatrixAt(i,o.matrix);
-      IM.setColorAt(i,cc.set(inner?0x2b3836:0x565c55).multiplyScalar(k*rr(.8,1.15))); });
+  // 콧구멍: 절벽에 나란히 난 두 개의 구멍. 물속은 둥근 바위벽 사이의 좁은 협곡이고, 바닥엔 몽돌이 깔려 있어요 (다이버가 준 사진 기준)
+  const X0=12, X1=34, MID=9, PHONE=innerWidth<520;
+  const caves=[-1,1].map(s=>({ s, x1:X1, f:groundY(X0+7,MID+s*5), h:7.2,
+    zc:MID+s*5, z:x=>MID+s*5+.75*Math.sin(Math.max(0,x-X0)*.27+s), w:x=>2.75+1.5*Math.exp(-Math.max(0,x-X0)/2.4)-.5*sstep(23,31,x) }));
+  const inside=(c,x,z,m=0)=>Math.abs(z-c.z(x))/Math.max(.3,c.w(x)-m);   // 1보다 작으면 협곡 안
+  // 부드러운 3차원 노이즈
+  const hs=(x,y,z)=>{ const v=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453; return v-Math.floor(v); };
+  const vn=(x,y,z)=>{ const X=Math.floor(x),Y=Math.floor(y),Z=Math.floor(z), q=t=>t*t*(3-2*t), a=q(x-X),b=q(y-Y),c=q(z-Z), L=(p,r,t)=>p+(r-p)*t;
+    return L(L(L(hs(X,Y,Z),hs(X+1,Y,Z),a),L(hs(X,Y+1,Z),hs(X+1,Y+1,Z),a),b),L(L(hs(X,Y,Z+1),hs(X+1,Y,Z+1),a),L(hs(X,Y+1,Z+1),hs(X+1,Y+1,Z+1),a),b),c)*2-1; };
+  // 벽을 위에서 본 선 하나로 잇기: 절벽 → 왼쪽 구멍 → 콧대 → 오른쪽 구멍 → 절벽
+  let path=[[X0+1,-42],[X0+.4,-25],[X0-.6,-12],[X0,-3]];
+  for(const c of caves){
+    for(let x=X0;x<=X1;x+=1) path.push([x,c.z(x)-c.w(x)]);
+    for(let x=X1;x>=X0;x-=1) path.push([x,c.z(x)+c.w(x)]);
+    if(c.s<0) path.push([X0-.9,MID]);
+  }
+  path.push([X0,21],[X0-.7,30],[X0+.4,45],[X0+1,62]);
+  for(let k=0;k<2;k++){ const q=[path[0]]; for(let i=0;i<path.length-1;i++){ const [a,b]=path[i],[c,d]=path[i+1]; q.push([a*.75+c*.25,b*.75+d*.25],[a*.25+c*.75,b*.25+d*.75]); } q.push(path[path.length-1]); path=q; }
+  const pts=[path[0]]; let left=.36; for(let i=0;i<path.length-1;i++){ let [ax,az]=path[i]; const [bx,bz]=path[i+1]; let d=Math.hypot(bx-ax,bz-az); while(d>=left){ ax+=(bx-ax)/d*left; az+=(bz-az)/d*left; pts.push([ax,az]); d-=left; left=.36; } left-=d; }
+  const rockTex=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=512; const g=cv.getContext('2d'); g.fillStyle='#b4aca4'; g.fillRect(0,0,512,512);
+    const blot=(n,a,b,cs,al)=>{ for(let i=0;i<n;i++){ const x=rand()*512,y=rand()*512,r=rr(a,b); g.globalAlpha=al*rr(.4,1); g.fillStyle=cs[Math.floor(rand()*cs.length)]; for(const dx of[-512,0,512]) for(const dy of[-512,0,512]){ if(x+dx<-r||x+dx>512+r||y+dy<-r||y+dy>512+r) continue; g.beginPath(); g.ellipse(x+dx,y+dy,r,r*rr(.5,1),i,0,7); g.fill(); } } };
+    blot(90,20,60,['#8d7f76','#d0c5b6','#a58f80'],.3); blot(900,3,11,['#75665e','#d8cdbb','#c9a28f','#8a7266'],.35); blot(5200,.7,2.6,['#4f443e','#efe6d8','#e0b7b4','#6a5a50'],.5);
+    const t=new THREE.CanvasTexture(cv); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=4; return t; })();
+  // 물빛을 조금 덜 받고, 동굴 안쪽(x가 클수록)은 물빛도 어두워지는 재질
+  const clearer=(m,k)=>{ m.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\n varying float vWx;').replace('#include <fog_vertex>',`#include <fog_vertex>
+      vec4 wq=vec4(transformed,1.0);
+      #ifdef USE_INSTANCING
+        wq=instanceMatrix*wq;
+      #endif
+      vWx=(modelMatrix*wq).x;`);
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n varying float vWx;').replace('#include <fog_fragment>',
+    `float fogF = (1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth )) * ${k.toFixed(2)}; gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor*mix(1.0,.16,smoothstep(19.0,32.0,vWx)), fogF );`); }; m.customProgramCacheKey=()=>'clear'+k; return m; };
+  const o=new THREE.Object3D(), cc=new THREE.Color(), ochre=new THREE.Color('#e08548'), red=new THREE.Color('#b8452c'), pink=new THREE.Color('#d98f92'), olive=new THREE.Color('#9a5f3a');
+  const dim=x=>1-.72*sstep(21,30,x);   // 안쪽으로 갈수록 어두워요
+  const tint=(x,y,z,f)=>{ const n=vn(x*.35,y*.35,z*.35), u=Math.min(1,Math.max(0,(y-f)/7)); cc.copy(red).lerp(ochre,Math.min(1,Math.max(0,u*.75+n*.45+.12))); cc.lerp(olive,Math.max(0,vn(x*.6+9,y*.5,z*.6))*.55);
+    cc.lerp(pink,sstep(.35,.7,vn(x*1.3,y*1.3+5,z*1.3))*.6); return cc; };
+  { // 벽 만들기
+    const J=30, pos=[],uv=[],col=[],idx=[], N=pts.length;
+    for(let i=0;i<N;i++){ const a=pts[Math.max(0,i-1)], b=pts[Math.min(N-1,i+1)], [x,z]=pts[i]; let tx=b[0]-a[0], tz=b[1]-a[1]; const l=Math.hypot(tx,tz)||1; tx/=l; tz/=l;
+      const nx=-tz, nz=tx, g=groundY(x,z), y0=g-.8, crack=Math.pow(Math.max(0,1-Math.abs(vn(i*.36*.3,0,3.3))*6),2);
+      for(let j=0;j<=J;j++){ const v=j/J, y=y0+(1.2-y0)*v, s=i*.36;
+        const led=vn(s*.16,7,1)*1.2+y*.42, st=(led-Math.floor(led)), step=sstep(0,.22,st)-st;      // 층층이 깎인 턱
+        let d=.5*vn(x*.28,y*.3,z*.28)+.2*vn(x*.8,y*.85,z*.8)+.07*vn(x*2.2,y*2.2,z*2.2)+.3*step-.42*crack*(.5+.5*v)+.45*Math.pow(1-v,4)-.28*v*v;
+        d=Math.min(.5,Math.max(-.9,d));
+        pos.push(x+nx*d,y,z+nz*d); uv.push(s*.2,y*.2);
+        const k=dim(x)*(1-.5*crack)*(.62+.45*v)*(.9+.35*step); tint(x,y,z,g).multiplyScalar(k*1.6); col.push(cc.r,cc.g,cc.b); } }
+    for(let i=0;i<N-1;i++) for(let j=0;j<J;j++){ const a=i*(J+1)+j,b=a+J+1; idx.push(a,b,a+1,b,b+1,a+1); }
+    const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2)); G.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); G.setIndex(idx); G.computeVertexNormals();
+    const M=new THREE.Mesh(G,clearer(new THREE.MeshStandardMaterial({vertexColors:true,map:rockTex,bumpMap:rockTex,bumpScale:3,roughness:1,side:THREE.DoubleSide}),.6)); scene.add(M);
+  }
+  // 협곡 안 아무 데나 한 점
+  const spot=(c,xa,xb,e=.2)=>{ const x=rr(xa,xb), z=c.z(Math.max(X0,x))+rr(-1,1)*(x<X0?c.w(X0)+(X0-x)*.5:c.w(x)+e); return [x,z]; };
+  { // 몽돌 바닥
+    const n=PHONE?3200:5200, IM=new THREE.InstancedMesh(new THREE.SphereGeometry(1,9,6),clearer(new THREE.MeshStandardMaterial({color:0xffffff,map:rockTex,roughness:.9}),.66),n);
+    const cs=['#9a9884','#b8ae92','#857e6c','#a8705a','#9c5844','#c09a74','#7d7064'].map(h=>new THREE.Color(h));
+    for(let i=0;i<n;i++){ const c=caves[i%2], far=i%9===0, [x,z]=spot(c,far?5.5:X0-2,far?X0-1:X1), r=Math.pow(rand(),2.2)*.3+.13;
+      o.position.set(x,groundY(x,z)+r*rr(.05,.4),z); o.rotation.set(rr(-.3,.3),rand()*6.28,rr(-.3,.3)); o.scale.set(r*rr(1,1.5),r*rr(.5,.75),r*rr(.8,1.1)); o.updateMatrix(); IM.setMatrixAt(i,o.matrix);
+      IM.setColorAt(i,cc.copy(cs[Math.floor(rand()*cs.length)]).multiplyScalar(dim(x)*rr(.8,1.25))); }
     IM.frustumCulled=false; scene.add(IM);
   }
-  // 동굴 바닥 그늘: 안으로 갈수록 어두워져요
+  { // 큰 바위들: 벽 아래와 협곡 가운데
+    const bm=clearer(new THREE.MeshStandardMaterial({vertexColors:true,map:rockTex,bumpMap:rockTex,bumpScale:3,roughness:1}),.62);
+    const big=(x,z,r)=>{ const g=new THREE.SphereGeometry(1,22,16), p=g.attributes.position, col=[], sx=rr(1,1.35), sy=rr(.55,.8), sz=rr(.85,1.1), q=rand()*50, gy=groundY(x,z), cy=gy+r*.18;
+      for(let i=0;i<p.count;i++){ const a=p.getX(i),b=p.getY(i),c=p.getZ(i), n=1+.2*vn(a*1.4+q,b*1.4,c*1.4)+.05*vn(a*4+q,b*4,c*4); const X=a*n*r*sx,Y=b*n*r*sy,Z=c*n*r*sz; p.setXYZ(i,X,Y,Z); tint(x+X,cy+Y,z+Z,gy-1).multiplyScalar(dim(x)*(.8+.35*b)*1.55); col.push(cc.r,cc.g,cc.b); }
+      g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals(); const m=new THREE.Mesh(g,bm); m.position.set(x,cy,z); scene.add(m); rocks.push({x,z,r:r*.8,cy:cy-r*.1}); };
+    for(const c of caves){ for(let i=0;i<9;i++){ const x=X0+1.5+i*2.2+rr(-.6,.6), e=i%2?1:-1; big(x,c.z(x)+e*(c.w(x)-rr(.1,.7)),rr(.7,1.15)); }
+      big(X0+4,c.z(X0+4)+.5*c.s,.75); big(X0+9.5,c.z(X0+9.5)-.7*c.s,.65); }
+    for(const z of [-9,-4,9,23,28]) big(X0-1.2+rr(-.6,.3),z,rr(1,1.7));
+  }
+  // 동굴 천장 아래 수면은 어두워요
+  { const cv=document.createElement('canvas'); cv.width=128; cv.height=4; const g=cv.getContext('2d'), q=g.createLinearGradient(0,0,128,0); q.addColorStop(0,'rgba(4,20,28,0)'); q.addColorStop(.2,'rgba(4,20,28,.3)'); q.addColorStop(.6,'rgba(4,20,28,.95)'); q.addColorStop(1,'rgba(3,14,20,1)'); g.fillStyle=q; g.fillRect(0,0,128,4);
+    const t=new THREE.CanvasTexture(cv), p=new THREE.Mesh(new THREE.PlaneGeometry(X1-20+3,26).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false})); p.position.set((20+X1+3)/2,-.75,MID); p.renderOrder=1; scene.add(p); }
+  // 수면에서 쏟아지는 햇살
+  const sunT=(()=>{ const cv=document.createElement('canvas'); cv.width=cv.height=128; const g=cv.getContext('2d'), q=g.createRadialGradient(64,64,4,64,64,64); q.addColorStop(0,'#fff'); q.addColorStop(.3,'rgba(235,252,255,.75)'); q.addColorStop(1,'rgba(190,240,255,0)'); g.fillStyle=q; g.fillRect(0,0,128,128); return new THREE.CanvasTexture(cv); })();
   for(const c of caves){
-    const g=new THREE.PlaneGeometry(X1-FX+1,c.rz*2+1,16,10); g.rotateX(-Math.PI/2); const p=g.attributes.position, col=[];
-    for(let i=0;i<p.count;i++){ const x=p.getX(i)+(FX+X1)/2, z=p.getZ(i)+c.zc, k=Math.max(0,(x-FX)/(X1-FX)); p.setXYZ(i,x,groundY(x,z)+.09,z); cc.set(0x8f8a6c).multiplyScalar(1-k*.75); col.push(cc.r,cc.g,cc.b); }
-    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3)); g.computeVertexNormals();
-    scene.add(new THREE.Mesh(g,clearer(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),.5)));
-    // 천장 틈으로 내려오는 햇살
-    for(const [r,op,dz] of [[1.7,.3,0],[.8,.34,.35],[.5,.3,-.6]]){ const bh=-c.f-2.8;   // 가장자리와 아래쪽이 부드럽게 사라지는 빛
+    const sx=18.5, sz=c.z(sx), sp=new THREE.Mesh(new THREE.PlaneGeometry(9,6.5).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:sunT,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,fog:false})); sp.position.set(sx,-.7,sz); sp.renderOrder=2; scene.add(sp);
+    animated0.push(t=>{ sp.scale.set(1+.05*Math.sin(t*1.3+c.s),1,1+.06*Math.sin(t*1.7)); });
+    for(const [r,op,dx,dz] of [[2.6,.13,0,0],[.9,.15,-1.4,.5],[.6,.13,1.5,-.6],[.7,.12,.3,-.9]]){ const bh=-c.f-.2;
       const bm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{op:{value:op}},
         vertexShader:'varying vec3 n; varying vec3 e; varying float h; void main(){ h=uv.y; n=normalMatrix*normal; vec4 p=modelViewMatrix*vec4(position,1.); e=-p.xyz; gl_Position=projectionMatrix*p; }',
-        fragmentShader:'uniform float op; varying vec3 n; varying vec3 e; varying float h; void main(){ float f=pow(abs(dot(normalize(n),normalize(e))),2.2); gl_FragColor=vec4(vec3(.72,.95,1.)*op*f*smoothstep(0.,.45,h)*smoothstep(1.2,5.,length(e)),1.); }'});
-      const beam=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r,bh,24,1,true),bm); beam.position.set(20.1,c.f+bh/2,c.zc+dz); beam.rotation.z=.07; beam.rotation.x=dz*.08; scene.add(beam);
-      animated0.push(t=>{ bm.uniforms.op.value=op*(.75+.25*Math.sin(t*.9+c.zc+r*3)); }); }
-    const glow=new THREE.PointLight(0xbdf3ff,26,12,1.6); glow.position.set(19.5,c.f+3.2,c.zc); scene.add(glow);
+        fragmentShader:'uniform float op; varying vec3 n; varying vec3 e; varying float h; void main(){ float f=pow(abs(dot(normalize(n),normalize(e))),2.2); gl_FragColor=vec4(vec3(.72,.95,1.)*op*f*smoothstep(0.,.8,h)*smoothstep(1.2,5.,length(e)),1.); }'});
+      const beam=new THREE.Mesh(new THREE.CylinderGeometry(r*.5,r,bh,24,1,true),bm); beam.position.set(sx+dx,c.f+bh/2,sz+dz); beam.rotation.z=.12; beam.rotation.x=dz*.08; scene.add(beam);
+      animated0.push(t=>{ bm.uniforms.op.value=op*(.7+.3*Math.sin(t*.9+c.s+r*3)); }); }
+    const glow=new THREE.PointLight(0xd9f6ff,30,13,1.5); glow.position.set(sx,-1.6,sz); scene.add(glow);
   }
-  window.__cave={x0:FX-.8, x1:X1, z0:MID-9, z1:MID+9, caves, inside, now:null};
+  window.__cave={x0:X0-1.3, x1:X1, z0:MID-9, z1:MID+9, caves, inside, now:null};
   const lo=caves[0], hi=caves[1];
-  landmarks.push({name:'콧구멍', pos:()=>new THREE.Vector3(FX-1.5,lo.f+3.4,MID), r:11, line:'저기 봐요, 바위에 구멍 두 개! 그래서 이름이 콧구멍이우다. 들어갈 땐 꼭 가이드를 따라가요.'});
-  landmarks.push({name:'작은 물고기 떼', done:'를 만났어요!', pos:()=>new THREE.Vector3(FX+2,lo.f+2.6,lo.zc), r:5.5, line:'우와, 요 작은 물고기들 좀 봐요! 구름 같지요? 천천히 다가가면 길을 열어 줘요.'});
-  landmarks.push({name:'천장 틈 햇살', pos:()=>new THREE.Vector3(19,hi.f+2.6,hi.zc), r:5.5, line:'천장 틈으로 햇살이 쏟아져요. 들어온 입구가 늘 보이는 곳까지만! 더 깊이는 안 돼마씸.'});
-  landmarks.push({name:'주상절리', pos:()=>new THREE.Vector3(11,groundY(11,-6)+4,-6), r:8, line:'육각형 돌기둥, 주상절리! 땅 위 범섬 절벽이 바닷속까지 이어진 거예요.'});
+  landmarks.push({name:'콧구멍', pos:()=>new THREE.Vector3(X0-1.5,lo.f+3.4,MID), r:11, line:'절벽에 큰 구멍이 나란히 두 개! 그래서 콧구멍이우다. 들어갈 땐 꼭 가이드를 따라가요.'});
+  landmarks.push({name:'햇살 협곡', pos:()=>new THREE.Vector3(18,hi.f+2.4,hi.z(18)), r:5, line:'양옆은 바위벽, 위로는 햇살! 벽에 부딪히지 않게 가운데로 천천히 가요.'});
+  landmarks.push({name:'몽돌 바닥', pos:()=>new THREE.Vector3(16,lo.f+1,lo.z(16)), r:4.5, line:'바닥에 동글동글한 몽돌이 가득하지요? 파도가 오래오래 굴려서 둥글어진 돌이우다.'});
+  landmarks.push({name:'작은 물고기 떼', done:'를 만났어요!', pos:()=>new THREE.Vector3(22,lo.f+2.6,lo.z(22)), r:6, line:'우와, 요 작은 물고기들 좀 봐요! 구름 같지요? 천천히 다가가면 길을 열어 줘요.'});
 
-  // 작은 물고기 떼: 동굴마다 수백 마리가 같은 방향으로 천천히 돌고, 숨비가 다가가면 갈라져요
-  const PER=innerWidth<520?1100:1700, fg=(()=>{ // 몸통+꼬리를 하나로 합친 아주 가벼운 물고기
+  // 작은 물고기 떼: 구멍마다 수백 마리가 같은 방향으로 천천히 돌고, 숨비가 다가가면 갈라져요
+  const PER=PHONE?1100:1700, fg=(()=>{ // 몸통+꼬리를 하나로 합친 아주 가벼운 물고기
     const v=[[.5,0,0],[.12,.17,0],[.12,-.17,0],[.12,0,.07],[.12,0,-.07],[-.32,0,0],[-.52,.15,0],[-.52,-.15,0]];
     const f=[0,1,3, 0,3,2, 0,4,1, 0,2,4, 5,3,1, 5,2,3, 5,1,4, 5,4,2, 5,6,7, 5,7,6], g=new THREE.BufferGeometry();
     g.setAttribute('position',new THREE.Float32BufferAttribute(f.flatMap(i=>v[i]),3)); g.computeVertexNormals(); return g; })();
   const fm=clearer(new THREE.MeshStandardMaterial({color:0xffffff,metalness:.2,roughness:.35,emissive:0xa8dedb,emissiveIntensity:.62,side:THREE.DoubleSide}),.45);
+  const CX=22, RX=8.5;
   for(const c of caves){
     const M=new THREE.InstancedMesh(fg,fm,PER), F=[]; M.frustumCulled=false;
-    for(let i=0;i<PER;i++){ const v=rr(.08,.86); const band=i%5; F.push({a:band<4?band*1.57+(rand()+rand()+rand()-1.5)*.85:rand()*6.283, k:Math.sqrt(rr(.04,1)), v, sp:rr(.2,.206), ph:rand()*6.283, s:rr(.07,.13), ox:0, oy:0, oz:0});
+    for(let i=0;i<PER;i++){ const band=i%5; F.push({a:band<4?band*1.57+(rand()+rand()+rand()-1.5)*.95:rand()*6.283, k:Math.sqrt(rr(.04,1)), v:rr(.1,.8), sp:rr(.12,.124), ph:rand()*6.283, s:rr(.07,.13), ox:0, oy:0, oz:0});
       M.setColorAt(i,cc.set(rand()<.25?0xd9b98a:0xcfe4e2).multiplyScalar(rr(.75,1.15))); }
     scene.add(M);
     animated0.push((t,dt,pl)=>{
-      if(Math.abs(pl.x-15)+Math.abs(pl.z-c.zc)>45) return;      // 멀리 있으면 쉬어요
-      const ease=1-Math.exp(-dt*3.2), dir=c.s;
+      if(Math.abs(pl.x-CX)+Math.abs(pl.z-c.zc)>45) return;      // 멀리 있으면 쉬어요
+      const ease=1-Math.exp(-dt*3.2), dir=c.s, e=camera.position;
       for(let i=0;i<PER;i++){ const q=F[i], a=q.a+dir*t*q.sp;
-        const vv=Math.min(.88,Math.max(.06,q.v+.05*Math.sin(t*.6+a*2))), w=(c.rz-.55)*Math.sqrt(1-vv*vv), z0=c.zc-c.s*vv*.7;
-        const bx=14.3+Math.cos(a)*4.7*q.k, bz=z0+Math.sin(a)*w*q.k, by=c.f+vv*c.h+.12*Math.sin(t*1.7+q.ph);
+        const bx=CX+Math.cos(a)*RX*q.k, w=c.w(bx)-.75, bz=c.z(bx)+Math.sin(a)*w*q.k, by=c.f+(q.v+.04*Math.sin(t*.6+a*2))*c.h+.12*Math.sin(t*1.7+q.ph);
         // 다가오면 비켜요
-        let dx=bx-pl.x, dy=by-pl.y, dz=bz-pl.z; const d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1, push=d<2.3?(2.3-d)*.95:0;
-        q.ox+=(dx/d*push-q.ox)*ease; q.oy+=(dy/d*push*.7-q.oy)*ease; q.oz+=(dz/d*push-q.oz)*ease;
-        let z=bz+q.oz, y=Math.max(by+q.oy,c.f+.25); const x=bx+q.ox;
-        if(x>FX-.6){ const lim=(c.rz-.3)*Math.sqrt(Math.max(.02,1-Math.min(.97,(y-c.f)/c.h)**2)); z=Math.max(z0-lim,Math.min(z0+lim,z)); }
-        o.position.set(x,y,z); o.rotation.set(0,Math.atan2(-dir*Math.cos(a)*w,-dir*Math.sin(a)*4.7)+.18*Math.sin(t*9+q.ph),.12*Math.sin(t*1.3+q.ph),'YXZ'); { const e=camera.position, n=Math.hypot(x-e.x,y-e.y,z-e.z); o.scale.setScalar(q.s*Math.min(1,Math.max(0,n-.7))); }   // 카메라 코앞의 물고기가 크게 가리지 않게
+        const dx=bx-pl.x, dy=by-pl.y, dz=bz-pl.z, d=Math.sqrt(dx*dx+dy*dy+dz*dz)||1, push=d<2.3?(2.3-d)*.95:0;
+        q.ox+=(dx/d*push-q.ox)*ease; q.oy+=(dy/d*push*.9-q.oy)*ease; q.oz+=(dz/d*push-q.oz)*ease;
+        const x=bx+q.ox, y=Math.min(-.5,Math.max(by+q.oy,c.f+.5)), zc=c.z(x), lim=c.w(x)-.6, z=Math.max(zc-lim,Math.min(zc+lim,bz+q.oz));
+        o.position.set(x,y,z); o.rotation.set(0,Math.atan2(-dir*Math.cos(a)*w,-dir*Math.sin(a)*RX)+.18*Math.sin(t*9+q.ph),.12*Math.sin(t*1.3+q.ph),'YXZ');
+        o.scale.setScalar(q.s*Math.min(1,Math.max(0,Math.hypot(x-e.x,y-e.y,z-e.z)-.7)));   // 카메라 코앞의 물고기가 크게 가리지 않게
         o.updateMatrix(); M.setMatrixAt(i,o.matrix); }
       M.instanceMatrix.needsUpdate=true;
     });
@@ -911,11 +950,9 @@ function placeTrash(type,x,z,y){
 const reefSpots=rocks.filter(r=>r.m).sort((a,b)=>a.z-b.z);
 // 집에 붙어 사는 친구들의 '집' (난파선 · 동굴 입구)
 const HOME = window.__wreck ? new THREE.Vector3(window.__wreck.x, window.__wreck.y-1.2, window.__wreck.z)
-           : window.__cave ? window.__cave.caves.map(c=>new THREE.Vector3(10.6, c.f+.4, c.zc)) : null;   // 콧구멍마다 한 무리씩
+           : window.__cave ? window.__cave.caves.map(c=>new THREE.Vector3(9.6, c.f-.2, c.zc)) : null;   // 콧구멍마다 한 무리씩
 if(window.__wreck){ const w=window.__wreck; for(let i=0;i<7;i++){ const g=coralCluster(w.x+rr(-5,5), w.z+rr(-2,2)); g.position.y=w.y-.3+rr(-.6,.3); } }
 landmarks.forEach(l=>POIS.push({...l, lm:true}));
-// 콧구멍 둘레를 장식하는 연산호
-if(window.__cave) for(const c of window.__cave.caves) for(let i=0;i<9;i++){ const e=i%2?1:-1, g=coralCluster(rr(9.4,11.4), c.zc+e*rr(2.6,4)); g.scale.setScalar(rr(1,1.6)); }
 // 해송(검은 산호): 나무처럼 가지를 뻗고, 가지 끝에 하얀 폴립
 function blackCoral(size=1){
   const g=new THREE.Group(), bark=std(0x3a2a1e,{roughness:.9}), polyp=std(0xeee6c0,{emissive:0x8a7a40,emissiveIntensity:.25});
@@ -1241,20 +1278,18 @@ function startDive(){
 const fwd=new THREE.Vector3(), right=new THREE.Vector3(), up=new THREE.Vector3(0,1,0), tmp=new THREE.Vector3();
 let lastY=player.pos.y, ascTimer=0;
 
-// 콧구멍 절벽: 구멍으로만 드나들고, 안에서는 벽과 천장을 뚫지 않게
+// 콧구멍 절벽: 구멍으로만 드나들고, 안에서는 바위벽을 뚫지 않게
 function caveFit(v,m,isMe){
   const cv=window.__cave; if(v.x<=cv.x0){ if(isMe) cv.now=null; return; }
-  let c = cv.now;
-  if(isMe && !c){ c=cv.caves.find(k=>cv.inside(k,v.y,v.z,m)<1)||null; if(c) cv.now=c; }
+  let c=cv.now;
+  if(isMe && !c){ c=cv.caves.find(k=>cv.inside(k,v.x,v.z,m)<1)||null; if(c) cv.now=c; }
   if(!c){ v.x=cv.x0;
     if(isMe){ // 입구 언저리에 닿으면 막히지 않고 구멍 쪽으로 슬쩍 미끄러져 들어가요
-      const k=cv.caves.find(k=>Math.abs(v.z-k.zc)<k.rz+.3 && v.y<k.f+k.h+1.5);
-      if(k && player.vel.x>.05){ v.y+=(Math.min(v.y,k.f+k.h*.45)-v.y)*.03; v.z+=(k.zc-v.z)*.03; }
-      else player.vel.x=Math.min(0,player.vel.x); }
+      const k=cv.caves.find(k=>cv.inside(k,v.x,v.z,-.4)<1);
+      if(k && player.vel.x>.05) v.z+=(k.z(v.x)-v.z)*.03; else player.vel.x=Math.min(0,player.vel.x); }
     return; }
-  v.x=Math.min(v.x,c.x1-m);
-  const q=cv.inside(c,v.y,v.z,m);
-  if(q>1){ const k=1/Math.sqrt(q); v.y=c.f+(v.y-c.f)*(v.y>c.f?k:1); const u=Math.max(0,(v.y-c.f)/(c.h-m)), z0=c.zc-c.s*u*.7, lim=(c.rz-m)*Math.sqrt(Math.max(0,1-u*u)); v.z=Math.max(z0-lim,Math.min(z0+lim,v.z)); }
+  v.x=Math.min(v.x,c.x1-m-.6); if(v.x>14) v.y=Math.min(v.y,-1.1);   // 구멍 안에서는 천장에 닿지 않게
+  const z0=c.z(v.x), lim=c.w(v.x)-m; v.z=Math.max(z0-lim,Math.min(z0+lim,v.z));
 }
 function nextTarget(){
   // 버디가 안내할 곳: 공기가 부족하면 상승, 아니면 가장 가까운 미발견 생물
@@ -1310,8 +1345,8 @@ function step(dt, auto){
   if(player.pos.y<gy){ player.pos.y=gy; player.vel.y=Math.max(0,player.vel.y); }
   if(player.pos.y>-.25){ player.pos.y=-.25; player.vel.y=Math.min(0,player.vel.y); }
   player.pos.x=Math.max(-65,Math.min(65,player.pos.x)); player.pos.z=Math.max(-62,Math.min(65,player.pos.z));
-  // 주상절리 벽: 동굴 입구로만 들어갈 수 있어요
-  if(window.__cave) caveFit(player.pos,.75,true);
+  // 콧구멍: 구멍으로만 들어갈 수 있어요
+  if(window.__cave) caveFit(player.pos,1.15,true);
   // 새끼섬 직벽: 벽을 뚫고 들어가지 않게
   if(window.__islet){ const I=window.__islet, dx=player.pos.x-I.cx, dz=player.pos.z-I.cz, d=Math.hypot(dx,dz), lim=I.R+.5; if(d<lim){ player.pos.x=I.cx+dx/d*lim; player.pos.z=I.cz+dz/d*lim; } }
 
@@ -1455,7 +1490,7 @@ function render(){
   const back=2.5, lift=.7;
   const want=player.pos.clone().addScaledVector(fwd,-back).add(new THREE.Vector3(0,lift,0));
   want.y=Math.max(want.y, floorAt(want.x,want.z)+.35); want.y=Math.min(want.y,-.12);
-  if(window.__cave) caveFit(want,.35,false);
+  if(window.__cave) caveFit(want,.75,false);
   camPos.lerp(want, Q.has('shot')?1:.18);
   const bob = depth<2.5 ? (2.5-depth)/2.5*C.wave : 0;   // 수면 가까우면 파도에 흔들림
   camera.position.copy(camPos); camera.position.y += Math.sin(t*1.5)*bob*.12;
