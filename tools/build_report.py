@@ -747,7 +747,7 @@ let html = `
     <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}</div></div>
 </div>
 <div class="sec-title">핵심 인사이트 ${DATA.insights.length}가지</div>
-<section class="card insights long" aria-label="핵심 인사이트">
+<section class="card insights long" id="insights" aria-label="핵심 인사이트">
   ${S.simulated ? `<p class="ins-note">가상 응답으로 계산한 예시예요. 실제 응답을 받으면 같은 방법으로 다시 계산해 확인해야 해요.</p>` : ''}
   <ol>${DATA.insights.map((it, i) => `
     <li><div class="ins-no">${i + 1}</div><div>
@@ -761,7 +761,7 @@ const SEG = DATA.segments || [];
 if (SEG.length){
   const list = xs => xs.map(x => `‘${esc(x.label)}’`).join(', ') + ` <span class="muted-num">${xs.length > 1 ? '각 ' : ''}${xs[0].pct}% · ${xs[0].count}명</span>`;
   html += `<div class="sec-title">응답자 그룹 ${SEG.length}개</div>
-  <section class="card segs long" aria-label="응답자 그룹">
+  <section class="card segs long" id="segments" aria-label="응답자 그룹">
     <p class="seg-intro">불편과 원하는 기능이 가장 크게 갈리는 <b>동행</b>을 기준으로 응답자를 묶었어요. 수가 적은 ‘가족(아이 없이)’과 ‘단체·모임’은 한 그룹으로 합쳤어요.</p>
     <div class="seg" role="img" aria-label="그룹별 비율">${SEG.map((g, i) => `<div class="part" ${hit(g.name, g.n, S.n)} data-pctlabel="${g.pct}%"
         style="flex:${g.n} 1 0; background:var(${CAT[i]}); color:var(${DARK_TEXT_ON.has(CAT[i]) ? '--on-light' : '--on-dark'})"><span></span></div>`).join('')}</div>
