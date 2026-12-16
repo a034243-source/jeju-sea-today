@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 제주 바다 — 발표자료</title>
+<meta name="description" content="숨비 삼촌이 오늘 갈 제주 바다를 딱 하나로 골라 주는 모바일 앱, 기획부터 프로토타입까지의 발표자료">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>
+:root{--deep:#0B3954;--sea:#1479A3;--aqua:#3FC1C9;--sand:#F7F1E6;--tewak:#F08A24;--ink:#10273A;--muted:#526675;--line:#DDD2BC}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#072536;word-break:keep-all;line-height:1.5;font-size:21px}
+img,svg{display:block;max-width:100%}
+ul,ol{list-style:none}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:3px solid var(--tewak);outline-offset:3px}
+
+.s{position:relative;padding:56px 110px 44px 72px;display:flex;flex-direction:column;background:var(--sand);overflow:hidden}
+.s.water,.s.photo{color:#fff;background:linear-gradient(180deg,#10597C 0%,var(--deep) 62%,#072A40 100%)}
+h1{font-size:84px;font-weight:900;letter-spacing:-.04em;line-height:1.12}
+h2{font-size:42px;font-weight:800;letter-spacing:-.03em;line-height:1.25;margin-bottom:34px}
+h3{font-size:25px;font-weight:800;letter-spacing:-.02em}
+h3 small{font-size:18px;font-weight:500;opacity:.8}
+.kick{font-size:20px;font-weight:600;opacity:.9;margin-bottom:14px}
+.big{font-size:34px;font-weight:700;line-height:1.4;margin-top:20px;letter-spacing:-.02em}
+.big em{font-style:normal;color:#FFC27A}
+.sub{font-size:21px;margin-top:22px;max-width:600px;opacity:.92}
+.src{margin-top:auto;padding-top:14px;font-size:15.5px;color:var(--muted)}
+.water .src{color:#BFD8E4}
+.take{margin-top:28px;font-size:23px}
+.dim{color:var(--muted);font-size:18px;margin-top:16px}
+.lab{font-size:19px;font-weight:600;margin-bottom:16px}
+.h3{margin-bottom:14px}
+.btn{display:inline-block;margin-top:26px;background:var(--tewak);color:var(--ink);font-weight:800;font-size:22px;padding:14px 28px;border-radius:16px;text-decoration:none}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.two.wideL{grid-template-columns:1.65fr 1fr}
+.two.mid{align-items:center;margin-top:30px}
+
+.cover{flex-direction:row;align-items:center;gap:50px}
+.cover .cv{flex:1.6}
+.cover .cvart{flex:1}
+.cvart svg{width:300px;margin:auto}
+.say{background:#fff;color:var(--ink);font-weight:700;font-size:20px;line-height:1.4;padding:14px 18px;border-radius:18px;margin-top:16px}
+.say small{display:block;font-weight:500;font-size:15px;color:var(--muted);margin-top:4px}
+.cvart.end{display:flex;flex-direction:column;align-items:center}
+.qr{background:#fff;padding:14px;border-radius:20px;width:280px}
+.qr svg{width:100%}
+.cvart.end>svg{width:190px;margin-top:10px}
+.center{justify-content:center;align-items:center;text-align:center}
+.center h1{font-size:104px}
+
+.story p{padding:16px 0;border-bottom:1px solid var(--line);font-size:22px}
+.story p b{display:block;font-size:25px}
+.story p:last-child{border:0}
+.quote{background:var(--deep);color:#fff;border-radius:28px;padding:36px}
+.quote span{font-size:56px;line-height:1}
+.quote p{font-size:34px;font-weight:800;line-height:1.35;margin:16px 0 22px;letter-spacing:-.02em}
+.quote small{display:block;font-size:17px;color:#CFE3EC}
+
+.hero-n b{font-size:210px;font-weight:900;line-height:.95;letter-spacing:-.06em;color:var(--deep)}
+.hero-n i{font-style:normal;font-size:90px}
+.hero-n p{font-size:24px;font-weight:700;margin-top:14px}
+.hero-n span{display:block;font-size:18px;font-weight:500;color:var(--muted)}
+.split{display:flex;gap:3px}
+.split div{background:#CFE0E6;padding:14px 10px;font-size:16px;min-width:88px}
+.split div:first-child{border-radius:12px 0 0 12px}
+.split div:last-child{border-radius:0 12px 12px 0}
+.split b{display:block;font-size:28px;line-height:1.2}
+.split .hot{background:var(--tewak)}
+
+.bars>div{display:grid;grid-template-columns:230px 1fr 62px;gap:14px;align-items:center;height:54px;font-size:20px}
+.bars.tall>div{height:74px}
+.bars i{display:block;height:24px;width:calc(var(--v)*1%/var(--max,.4));min-width:3px;background:#7FB2C6;border-radius:0 4px 4px 0}
+.bars.tall i{--max:.73;height:30px}
+.bars .on i{background:var(--tewak)}
+.bars .on span{font-weight:800}
+.bars b{font-size:22px}
+.side{font-size:22px;border-left:4px solid var(--aqua);padding-left:26px}
+.side p+p,.side ul+p{margin-top:18px}
+.side li{padding:5px 0}
+
+.t{width:100%;border-collapse:collapse;font-size:20px}
+.t th{text-align:left;font-size:17px;font-weight:600;color:var(--muted);padding:0 14px 10px 0}
+.t td{padding:13px 14px 13px 0;border-top:1px solid var(--line);vertical-align:top}
+.t td:first-child{font-weight:800}
+.t.sm{font-size:19px}
+.t.sm td:first-child{font-weight:500}
+.t.sm td:last-child{font-weight:800;width:44%}
+.st{white-space:nowrap;font-weight:800}
+.st::before{content:"";display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:8px;border:2.5px solid #7A8B97;vertical-align:-1px}
+.st.ok::before{background:#1E9E6A;border-color:#1E9E6A}
+.st.part::before{border-color:#D99A00;background:linear-gradient(90deg,#D99A00 50%,transparent 50%)}
+
+.four{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;flex:1;max-height:430px}
+.four article{background:#fff;border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;font-size:21px}
+.four .core{background:var(--deep);color:#fff}
+.em{font-size:52px;line-height:1.1;margin-bottom:12px}
+.tagline{font-size:17px;margin-bottom:18px;opacity:.85}
+.four p:not([class]){font-weight:700}
+.when{margin-top:auto;padding-top:16px;font-size:17px;opacity:.9}
+
+.facebox{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.facebox svg{height:260px;margin:auto}
+.dl{font-size:21px}
+.dl dt{font-weight:800;color:#FFC27A;font-size:18px}
+.dl dd{padding:2px 0 16px;margin-bottom:14px;border-bottom:1px solid rgba(255,255,255,.2)}
+.dl dd:last-child{border:0}
+
+.sw{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sw div{border-radius:18px;padding:20px;font-size:17px;min-height:112px}
+.sw b{display:block;font-size:21px}
+.mock{background:#fff;border-radius:30px;padding:32px;box-shadow:0 20px 44px rgba(11,57,84,.16)}
+.mock>small{font-size:17px;font-weight:700}
+.mock h3{font-size:46px;margin:4px 0}
+.mock h3 span{font-size:19px;background:#DDF3E9;color:#116A46;border-radius:99px;padding:5px 14px;vertical-align:10px;letter-spacing:0}
+.mock div{display:flex;gap:26px;margin:20px 0;font-size:16px;color:var(--muted)}
+.mock div b{display:block;font-size:23px;color:var(--ink);white-space:nowrap}
+.mock strong{display:block;background:var(--tewak);border-radius:16px;text-align:center;padding:14px}
+
+.tree{flex:1;display:flex;flex-direction:column;gap:10px}
+.lv{display:grid;grid-template-columns:86px 1.35fr 1fr 1fr;gap:12px;flex:1}
+.lv>span{font-size:16px;color:#BFD8E4;align-self:center;line-height:1.35}
+.lv>b,.lv>p{border-radius:16px;padding:12px 18px;display:flex;align-items:center;font-size:20px}
+.lv>b{background:var(--tewak);color:var(--ink);font-size:24px}
+.lv>p{background:rgba(255,255,255,.12)}
+.lv>.nil{background:none}
+
+.flow{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;counter-reset:f;margin-top:40px}
+.flow li{counter-increment:f;position:relative;border-top:6px solid var(--sea);padding:26px 10px 0 0;font-size:21px}
+.flow li::before{content:counter(f);display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--sea);color:#fff;font-weight:800;position:absolute;top:-26px;left:0}
+.flow b{font-size:26px;display:block;margin:10px 0 6px}
+.detour{margin-top:56px;background:#fff;border-radius:20px;padding:24px 28px;font-size:22px}
+.detour b{margin-right:8px}
+
+.phones figure{display:grid;grid-template-columns:250px 1fr;gap:24px;align-items:center}
+.phones img{border-radius:24px;border:5px solid #04131D}
+figcaption{font-size:20px}
+figcaption b{display:block;font-size:26px;margin-bottom:8px}
+.ph{align-self:center}
+.ph img{height:490px;margin:auto;border-radius:26px;border:6px solid #04131D}
+
+.lights{display:grid;gap:8px}
+.lights span{display:flex;justify-content:space-between;background:#fff;border-radius:10px;padding:11px 18px;font-size:20px}
+.lights span::before{content:"";width:20px;height:20px;border-radius:50%;margin:5px 12px 0 0;background:var(--c)}
+.lights b{margin-left:auto}
+.lights .g{--c:#1E9E6A}.lights .b{--c:#2E86C1}.lights .y{--c:#D99A00}.lights .r{--c:#D9534F}
+
+.photo .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo .over{position:absolute;left:0;right:0;bottom:0;padding:130px 72px 46px;background:linear-gradient(180deg,transparent,rgba(5,26,40,.94) 55%)}
+.photo h2{font-size:50px;margin-bottom:8px}
+.photo p{font-size:24px}
+
+.pts{display:grid;grid-template-columns:1fr 1fr;gap:26px 36px;align-self:center}
+.pts div{border-top:2px solid rgba(255,255,255,.35);padding-top:14px}
+.pts b{font-size:25px;color:#FFC27A}
+.pts p{font-size:20px;margin-top:4px}
+
+.arch{display:grid;grid-template-columns:repeat(4,1fr);gap:34px}
+.arch div{position:relative;background:#fff;border-radius:20px;padding:24px;font-size:19px}
+.arch h3{margin-bottom:8px}
+.arch div+div::before{content:"→";position:absolute;left:-29px;top:20px;font-size:24px;font-weight:800;color:var(--sea)}
+.two.ai{margin-top:44px;font-size:21px}
+.two.ai b{font-size:24px}
+
+.days{display:grid;grid-template-columns:1fr 1fr 1.15fr;gap:34px}
+.days>div{border-top:6px solid var(--sea);padding-top:20px}
+.days h3{font-size:29px;margin-bottom:12px}
+.days li{padding:8px 0;font-size:20px}
+
+.links{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;flex:1;max-height:420px}
+.links a{background:#fff;border-radius:22px;padding:28px;text-decoration:none;font-size:19px;display:flex;flex-direction:column;justify-content:center}
+.links b{font-size:25px;margin-bottom:6px}
+.links a:hover{background:var(--deep);color:#fff}
+.num li{padding:11px 0;border-top:1px solid var(--line);font-size:21px}
+ol.num{counter-reset:n}
+ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:var(--sea);margin-right:14px}
+
+/* 발표 화면에서는 뒤에서도 보이게 글자를 키워요 */
+@media print,screen and (min-width:900px){
+  .t{font-size:24px}
+  .t th{font-size:18px}
+  .t td{padding:18px 16px 18px 0}
+  .wideL .t{font-size:22px}
+  .t.tight td{padding:13px 14px 13px 0}
+  .t.five{font-size:21px}
+  .t.five td{padding:22px 12px 22px 0}
+  .photo .bg{top:-110px;height:850px}
+  .t.sm{font-size:21px}
+  .t.sm td{padding:17px 14px 17px 0}
+  .story p{font-size:24px;padding:22px 0}
+  .story p b{font-size:29px}
+  .quote{padding:46px}
+  .quote p{font-size:40px}
+  .bars>div{height:64px;font-size:22px}
+  .bars i{height:30px}
+  .bars.tall>div{height:94px}
+  .bars.tall i{height:42px}
+  .bars b{font-size:26px}
+  .side{font-size:25px}
+  .side .dim,.dim{font-size:20px}
+  .take{font-size:26px}
+  .split b{font-size:36px}
+  .split div{font-size:18px;padding:22px 12px}
+  .four{max-height:470px}
+  .four article{font-size:24px}
+  .tagline,.when{font-size:18px}
+  .em{font-size:66px}
+  .dl{font-size:23px}
+  .dl dt{font-size:20px}
+  .facebox svg{height:300px}
+  .lights span{font-size:23px;padding:14px 20px}
+  .flow{margin-top:64px}
+  .flow li{font-size:24px}
+  .flow b{font-size:30px;margin-top:18px}
+  .detour{font-size:26px;padding:34px}
+  .arch div{font-size:21px}
+  .two.ai{font-size:24px}
+  .two.ai b{font-size:28px}
+  .days li{font-size:23px;padding:10px 0}
+  .num li{font-size:24px;padding:13px 0}
+  .h3{font-size:28px}
+}
+
+.ui{display:none}
+
+/* 발표 모드: 1280×720 무대를 화면에 맞춰 키워요 */
+@media screen and (min-width:900px){
+  html,body{height:100%;overflow:hidden}
+  #deck{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform-origin:0 0}
+  .s{position:absolute;inset:0;visibility:hidden}
+  .s.now{visibility:visible}
+  .ui{display:block}
+  .gauge{position:absolute;right:30px;top:60px;bottom:110px;width:44px;color:var(--ink);pointer-events:none;z-index:5}
+  .gauge::before{content:"";position:absolute;right:6px;top:0;bottom:0;width:2px;background:currentColor;opacity:.3}
+  .gauge i{position:absolute;right:0;width:14px;height:14px;border-radius:50%;background:var(--tewak);transition:top .5s ease;margin-top:-7px}
+  .gauge b{position:absolute;right:22px;font-size:15px;transform:translateY(-50%);transition:top .5s ease;white-space:nowrap}
+  .ui.nav{position:absolute;right:24px;bottom:24px;z-index:6;display:flex;gap:6px;align-items:center;color:var(--ink);font-size:15px}
+  .nav button{width:38px;height:38px;border:0;border-radius:50%;background:rgba(127,160,178,.28);color:inherit;font-size:19px;cursor:pointer}
+  .nav span{min-width:56px;text-align:center}
+  .dark .gauge,.dark .nav{color:#fff}
+  .src{padding-right:120px}
+}
+@media (prefers-reduced-motion:reduce){.gauge i,.gauge b{transition:none!important}}
+
+/* 휴대폰: 위아래로 읽어요 */
+@media screen and (max-width:899px){
+  body{font-size:17px}
+  .s{padding:44px 22px}
+  h1,.center h1{font-size:46px}
+  h2,.photo h2{font-size:28px;margin-bottom:22px}
+  .big{font-size:23px}
+  .sub,.take,.side,.story p,.detour,.two.ai{font-size:17px}
+  .two,.two.wideL,.four,.flow,.arch,.days,.links{grid-template-columns:minmax(0,1fr);gap:24px;max-height:none}
+  .cover{flex-direction:column;align-items:stretch}
+  .cvart svg{width:190px}
+  .hero-n b{font-size:130px}
+  .hero-n i{font-size:60px}
+  .bars>div{grid-template-columns:116px 1fr 46px;font-size:15px;gap:10px}
+  .bars b{font-size:17px}
+  .split div{min-width:74px;font-size:14px}
+  .split b{font-size:21px}
+  .t,.t.sm{font-size:15.5px}
+  .t td{padding:11px 8px 11px 0}
+  .quote p{font-size:25px}
+  .facebox svg{height:150px}
+  .say{font-size:16px}
+  .mock{padding:24px}
+  .mock div{gap:16px}
+  .mock div b{font-size:17px}
+  .lv{grid-template-columns:1fr;gap:8px}
+  .lv>.nil{display:none}
+  .lv>b,.lv>p{font-size:16px}
+  .tree{gap:20px}
+  .flow{gap:52px;margin-top:26px}
+  .phones figure{grid-template-columns:130px 1fr;gap:16px}
+  figcaption{font-size:16px}
+  figcaption b{font-size:20px}
+  .ph img{height:auto;width:230px}
+  .arch{gap:14px}
+  .arch div+div::before{display:none}
+  .pts{gap:18px}
+  .pts b{font-size:19px}
+  .pts p{font-size:16px}
+  .photo{min-height:560px}
+  .photo .bg{height:350px}
+  .photo .over{padding:70px 22px 36px}
+  .photo p{font-size:17px}
+  .links a{padding:20px}
+  .num li,.days li,.lights span,.dl{font-size:17px}
+}
+@page{size:1280px 720px;margin:0}
+@media print{
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .s{width:1280px;height:720px;break-after:page;break-inside:avoid}
+}
+</style>
+</head>
+<body>
+<main id="deck">
+<section class="s water cover" data-d="0">
+  <div class="cv">
+    <p class="kick">제주 콘텐츠 AI 부트캠프 3기 · 자율주제</p>
+    <h1>오늘의 제주 바다</h1>
+    <p class="big">오늘 갈 바다, 숨비가 <em>딱 하나!</em></p>
+    <p class="sub">바람이 바뀌어도 고민은 1분. 숨비 삼촌이 오늘 바다를 읽고 우리 일행이 갈 곳을 하나로 골라 주는 모바일 앱이에요.</p>
+  </div>
+  <div class="cvart"><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="숨비 삼촌">
+    <rect x="77" y="66" width="17" height="34" rx="8" fill="#FFC83D" stroke="#C78F0E" stroke-width="2"></rect>
+    <path d="M31 88 q29 -15 58 0 l4 20 q-33 10 -66 0 z" fill="#25272E"></path>
+    <path d="M34 93 q26 -11 52 0" stroke="#F07A1E" stroke-width="3" fill="none"></path>
+    <path d="M60 84 v26" stroke="#F07A1E" stroke-width="2.4"></path>
+    <ellipse cx="33" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(25 33 99)"></ellipse>
+    <ellipse cx="87" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(-25 87 99)"></ellipse>
+    <circle cx="60" cy="56" r="34" fill="#25272E"></circle>
+    <path d="M35 42 q6 -15 22 -19" stroke="#5B606C" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"></path>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="#F6CFA8"></ellipse>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="none" stroke="#F07A1E" stroke-width="2.6"></ellipse>
+    <path d="M41 36 L27 46 M79 36 L93 46" stroke="#F07A1E" stroke-width="4" stroke-linecap="round"></path>
+    <ellipse cx="60" cy="34" rx="20" ry="12" fill="#BFEFF7" stroke="#F07A1E" stroke-width="5"></ellipse>
+    <path d="M48 31 q5 -4 11 -3.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"></path>
+    <path d="M47 61 q4 -5 8 0 M65 61 q4 -5 8 0" stroke="#2A1D15" stroke-width="2.8" fill="none" stroke-linecap="round"></path>
+    <ellipse cx="44" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <ellipse cx="76" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <path d="M54 69 q6 7 12 0 z" fill="#C2483A"></path><path d="M56.5 71.5 q3.5 2.6 7 0" fill="#FF9C8C"></path>
+    <path d="M12 100 q10 22 20 0 z" fill="#C9B48A" opacity=".55"></path>
+    <path d="M12 100 q10 22 20 0 M15 101 l12 11 M29 101 l-12 11 M19 101 l9 14 M25 101 l-9 14" stroke="#8C6E4A" stroke-width="1.2" fill="none"></path>
+    <ellipse cx="22" cy="96" rx="13" ry="11" fill="#FF8A1F" stroke="#C25E0C" stroke-width="2"></ellipse>
+    <ellipse cx="17" cy="91" rx="4.5" ry="2.6" fill="#fff" opacity=".55"></ellipse>
+  </svg><p class="say">혼저옵서예~! 오늘 바당 같이 볼까요?<small>혼저옵서예 = 어서 오세요 · 바당 = 바다</small></p></div>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>바람이 바뀌자, 넷의 오후가 멈췄어요</h2>
+  <div class="two">
+    <div class="story">
+      <p><b>오후 1시, 성산의 식당</b>동창 넷이 점심을 먹는 사이 바람이 세졌어요. 가려던 바다가 출렁여요.</p>
+      <p><b>길가에 선 네 사람</b>각자 휴대폰으로 “어디 가지?”를 검색하다 의견이 갈렸어요.</p>
+      <p><b>비싼 카페에서 두 시간</b>총무 최영숙 씨는 미안하고 아까웠어요.</p>
+    </div>
+    <div class="quote"><span>👵</span><p>“오늘 갈 곳을 하나로 딱 정해 주면 좋겠어요.”</p><small>최영숙, 56세 · 동창 모임 총무<br>설문 그룹을 바탕으로 만든 가상 인물이에요</small></div>
+  </div>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>여행자 10명 중 6명이 날씨 때문에 계획을 바꿨어요</h2>
+  <div class="two mid">
+    <div class="hero-n"><b>60<i>%</i></b><p>날씨 때문에 계획을 바꾼 적이 있어요 <span>50명 중 30명</span></p></div>
+    <div>
+      <p class="lab">그 30명에게 물었어요. 대신 할 거리 찾기는 어땠나요?</p>
+      <div class="split"><div style="flex:57" class="hot"><b>57%</b>어려웠어요</div><div style="flex:33"><b>33%</b>보통</div><div style="flex:10"><b>10%</b>쉬웠어요</div></div>
+      <p class="take">쉬웠다는 사람은 10명 중 1명뿐이에요. <b>계획이 바뀐 다음 갈 곳을 찾는 순간</b>을 도와야 해요.</p>
+    </div>
+  </div>
+  <p class="src">제주 여행 경험 설문 · AI로 만든 가상 응답 50건 기준이라 실제 응답으로 다시 확인해야 해요</p>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>가장 많이 꼽은 불편은 날씨와 비용이에요</h2>
+  <div class="two wideL">
+    <div class="bars">
+      <div class="on"><span>날씨 때문에 바뀐 일정</span><i style="--v:40"></i><b>40%</b></div>
+      <div class="on"><span>비용 (물가·입장료 등)</span><i style="--v:40"></i><b>40%</b></div>
+      <div><span>이동</span><i style="--v:38"></i><b>38%</b></div>
+      <div><span>식당 이용</span><i style="--v:28"></i><b>28%</b></div>
+      <div><span>여행지 정보 찾기</span><i style="--v:20"></i><b>20%</b></div>
+      <div><span>관광지 혼잡</span><i style="--v:20"></i><b>20%</b></div>
+      <div><span>숙소</span><i style="--v:14"></i><b>14%</b></div>
+    </div>
+    <div class="side">
+      <p>그래서 <b>갈 곳</b>만 알려 주지 않고, <b>얼마가 드는지</b>도 같은 화면에서 보여 주기로 했어요.</p>
+      <p class="dim">비용 불편은 혼자 온 여행자 56%, 어른끼리 온 그룹 55%에서 더 높았어요.</p>
+    </div>
+  </div>
+  <p class="src">여러 개 고르기 · 가상 응답 50건 기준</p>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>설문에서 찾은 다섯 가지를 기능으로 옮겼어요</h2>
+  <table class="t five">
+    <tr><th>알게 된 것</th><th>근거</th><th>만들 기능</th></tr>
+    <tr><td>날씨가 바뀌면 여행이 멈춰요</td><td>계획 변경 60%, 그중 57%가 대안 찾기 어려움</td><td>날씨 대안 알림</td></tr>
+    <tr><td>겪어 본 사람일수록 날씨 추천을 원해요</td><td>바꿔 본 사람 47%, 안 바꾼 사람 19%</td><td>오늘의 한 곳 카드</td></tr>
+    <tr><td>절반은 바다에 직접 들어가고 싶어요</td><td>스노클링·체험다이빙 48%</td><td>입수 신호등, 3D 미리 다이빙</td></tr>
+    <tr><td>정보를 여러 곳에서 모아요</td><td>평균 3.3곳, 3곳 이상 82%</td><td>포인트 상세 한 화면</td></tr>
+    <tr><td>대부분 제주를 다시 찾았어요</td><td>2번째 이상 방문 76%</td><td>현지인 숨은 바다 (다음 단계)</td></tr>
+  </table>
+  <p class="src">가상 응답 50건 기준</p>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>날씨 추천을 가장 원한 건 어른끼리 온 그룹이에요</h2>
+  <div class="two wideL">
+    <div>
+      <p class="lab">‘날씨에 맞는 장소 추천’ 기능을 원한 비율</p>
+      <div class="bars tall">
+        <div class="on"><span>어른끼리 온 가족·단체</span><i style="--v:73"></i><b>73%</b></div>
+        <div><span>혼자 온 여행자</span><i style="--v:56"></i><b>56%</b></div>
+        <div><span>친구·연인</span><i style="--v:28"></i><b>28%</b></div>
+        <div><span>아이와 온 가족</span><i style="--v:0"></i><b>0%</b></div>
+      </div>
+    </div>
+    <div class="side">
+      <p>날씨 추천과 물속 활동을 <b>둘 다</b> 원한 8명 중 4명도 이 그룹이에요. 그래서 <b>핵심 대상</b>으로 정했어요.</p>
+      <p>아이와 온 가족은 현지인 추천 장소(42%)를 원해서 따로 챙겨요.</p>
+    </div>
+  </div>
+  <p class="src">가상 응답 50건 · 그룹마다 9~18명이라 1~2명 차이로도 비율이 크게 바뀌어요</p>
+</section>
+
+<section class="s shore" data-d="0">
+  <h2>네 사람이 앱을 켜는 순간은 서로 달라요</h2>
+  <div class="four">
+    <article class="core"><span class="em">👵</span><h3>최영숙 <small>56세</small></h3><p class="tagline">핵심 페르소나 · 동창 넷의 총무</p><p>여럿이 갈 곳을 빨리 정해야 해요.</p><p class="when">점심 먹고 식당에서</p></article>
+    <article><span class="em">👫</span><h3>이도현 <small>28세</small></h3><p class="tagline">연인과 첫 체험다이빙</p><p>비싼 여행이라 실패하기 싫어요.</p><p class="when">전날 밤 11시, 숙소에서</p></article>
+    <article><span class="em">🎒</span><h3>한서윤 <small>34세</small></h3><p class="tagline">차 없이 혼자 여행</p><p>출발 전에 들어갈 수 있는지 알고 싶어요.</p><p class="when">아침 7시 반, 게스트하우스에서</p></article>
+    <article><span class="em">👩‍👧‍👦</span><h3>박지은 <small>29세</small></h3><p class="tagline">6살·3살 아이와</p><p>현지인이 아이와 가는 곳이 궁금해요.</p><p class="when">아침 8시, 숙소 식탁에서</p></article>
+  </div>
+  <p class="src">설문의 대표 그룹 4개에서 한 명씩 만든 가상 인물이에요</p>
+</section>
+
+<section class="s water center" data-d="3">
+  <p class="kick">콘셉트</p>
+  <h1>오늘의 한 바다</h1>
+  <p class="big">“바람이 바뀌어도 고민은 1분,<br>숨비 삼촌이 오늘 우리 일행이 갈 바다를 <em>딱 하나로</em> 정해 줘요.”</p>
+  <p class="sub">든든하게, 시원하게, 다정하게</p>
+</section>
+
+<section class="s water" data-d="4">
+  <h2>숨비 삼촌: 몸은 애기, 바다 경력은 할망급</h2>
+  <div class="two">
+    <div class="facebox">
+      <div><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="숨비 삼촌">
+    <rect x="77" y="66" width="17" height="34" rx="8" fill="#FFC83D" stroke="#C78F0E" stroke-width="2"></rect>
+    <path d="M31 88 q29 -15 58 0 l4 20 q-33 10 -66 0 z" fill="#25272E"></path>
+    <path d="M34 93 q26 -11 52 0" stroke="#F07A1E" stroke-width="3" fill="none"></path>
+    <path d="M60 84 v26" stroke="#F07A1E" stroke-width="2.4"></path>
+    <ellipse cx="33" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(25 33 99)"></ellipse>
+    <ellipse cx="87" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(-25 87 99)"></ellipse>
+    <circle cx="60" cy="56" r="34" fill="#25272E"></circle>
+    <path d="M35 42 q6 -15 22 -19" stroke="#5B606C" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"></path>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="#F6CFA8"></ellipse>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="none" stroke="#F07A1E" stroke-width="2.6"></ellipse>
+    <path d="M41 36 L27 46 M79 36 L93 46" stroke="#F07A1E" stroke-width="4" stroke-linecap="round"></path>
+    <ellipse cx="60" cy="34" rx="20" ry="12" fill="#BFEFF7" stroke="#F07A1E" stroke-width="5"></ellipse>
+    <path d="M48 31 q5 -4 11 -3.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"></path>
+    <path d="M47 61 q4 -5 8 0 M65 61 q4 -5 8 0" stroke="#2A1D15" stroke-width="2.8" fill="none" stroke-linecap="round"></path>
+    <ellipse cx="44" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <ellipse cx="76" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <path d="M54 69 q6 7 12 0 z" fill="#C2483A"></path><path d="M56.5 71.5 q3.5 2.6 7 0" fill="#FF9C8C"></path>
+    <path d="M12 100 q10 22 20 0 z" fill="#C9B48A" opacity=".55"></path>
+    <path d="M12 100 q10 22 20 0 M15 101 l12 11 M29 101 l-12 11 M19 101 l9 14 M25 101 l-9 14" stroke="#8C6E4A" stroke-width="1.2" fill="none"></path>
+    <ellipse cx="22" cy="96" rx="13" ry="11" fill="#FF8A1F" stroke="#C25E0C" stroke-width="2"></ellipse>
+    <ellipse cx="17" cy="91" rx="4.5" ry="2.6" fill="#fff" opacity=".55"></ellipse>
+  </svg><p class="say">오늘은 섶섬이우다! 바람을 섬이 막아 줘요.</p></div>
+      <div><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="숨비 삼촌">
+    <rect x="77" y="66" width="17" height="34" rx="8" fill="#FFC83D" stroke="#C78F0E" stroke-width="2"></rect>
+    <path d="M31 88 q29 -15 58 0 l4 20 q-33 10 -66 0 z" fill="#25272E"></path>
+    <path d="M34 93 q26 -11 52 0" stroke="#F07A1E" stroke-width="3" fill="none"></path>
+    <path d="M60 84 v26" stroke="#F07A1E" stroke-width="2.4"></path>
+    <ellipse cx="33" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(25 33 99)"></ellipse>
+    <ellipse cx="87" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(-25 87 99)"></ellipse>
+    <circle cx="60" cy="56" r="34" fill="#25272E"></circle>
+    <path d="M35 42 q6 -15 22 -19" stroke="#5B606C" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"></path>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="#F6CFA8"></ellipse>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="none" stroke="#F07A1E" stroke-width="2.6"></ellipse>
+    <path d="M41 36 L27 46 M79 36 L93 46" stroke="#F07A1E" stroke-width="4" stroke-linecap="round"></path>
+    <ellipse cx="60" cy="34" rx="20" ry="12" fill="#BFEFF7" stroke="#F07A1E" stroke-width="5"></ellipse>
+    <path d="M48 31 q5 -4 11 -3.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"></path>
+    <path d="M46 52 l9 3 M74 52 l-9 3" stroke="#2A1D15" stroke-width="2.6" stroke-linecap="round"></path><ellipse cx="51" cy="60" rx="3.2" ry="3.8" fill="#2A1D15"></ellipse><ellipse cx="69" cy="60" rx="3.2" ry="3.8" fill="#2A1D15"></ellipse><circle cx="52.2" cy="58.5" r="1.1" fill="#fff"></circle><circle cx="70.2" cy="58.5" r="1.1" fill="#fff"></circle>
+    <ellipse cx="44" cy="69" rx="6" ry="4.6" fill="#FF9F9F" opacity=".8"></ellipse>
+    <ellipse cx="76" cy="69" rx="6" ry="4.6" fill="#FF9F9F" opacity=".8"></ellipse>
+    <path d="M55 72 h10" stroke="#8A3B2B" stroke-width="2.4" stroke-linecap="round"></path>
+    <path d="M12 100 q10 22 20 0 z" fill="#C9B48A" opacity=".55"></path>
+    <path d="M12 100 q10 22 20 0 M15 101 l12 11 M29 101 l-12 11 M19 101 l9 14 M25 101 l-9 14" stroke="#8C6E4A" stroke-width="1.2" fill="none"></path>
+    <ellipse cx="22" cy="96" rx="13" ry="11" fill="#FF8A1F" stroke="#C25E0C" stroke-width="2"></ellipse>
+    <ellipse cx="17" cy="91" rx="4.5" ry="2.6" fill="#fff" opacity=".55"></ellipse>
+  </svg><p class="say">오늘은 안 돼마씸! 대신 바람 등진 서귀포로 가요.</p></div>
+    </div>
+    <dl class="dl">
+      <dt>이름</dt><dd>해녀가 물 위로 올라와 내쉬는 ‘숨비소리’에서 따왔어요</dd>
+      <dt>역할</dt><dd>짧게 정해 주고 이유를 한 줄 붙이는 동네 바다 어른</dd>
+      <dt>말투</dt><dd>표준어 존댓말에 제주어는 한 번에 한두 마디만</dd>
+      <dt>믿음</dt><dd>안전 이야기는 “할망이 그랬수다”와 실제 바다 데이터로</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="s shore" data-d="5">
+  <h2>화면은 비우고, 카드 하나만 띄워요</h2>
+  <div class="two">
+    <div>
+      <div class="sw">
+        <div style="background:#0B3954;color:#fff"><b>바다 남색</b>글자와 탭</div>
+        <div style="background:#3FC1C9"><b>물빛 파랑</b>배경과 깊이</div>
+        <div style="background:#F7F1E6;border:1px solid #D9CDB4"><b>모래</b>화면 바탕</div>
+        <div style="background:#F08A24"><b>테왁 주황</b>오늘의 한 곳, 주요 버튼만</div>
+      </div>
+      <p class="take">테왁은 해녀가 바다에 띄우는 부표예요. 넓은 바다에서 <b>주황 하나</b>가 눈에 띄듯, 화면에서도 결정할 것 하나만 보이게 해요.</p>
+    </div>
+    <div class="mock">
+      <small>⭐ 오늘의 한 곳</small><h3>섶섬 <span>추천</span></h3>
+      <p>바람을 섬이 막아 줘서 물이 잔잔해요.</p>
+      <div><span>파도<b>0.6m</b></span><span>시야<b>약 12m</b></span><span>4명 합계<b>약 32만 원</b></span></div>
+      <strong>📤 일행에게 보내기</strong>
+    </div>
+  </div>
+  <p class="src">카드는 앞으로 만들 화면의 예시이고, 파도와 가격은 보여 주기용 값이에요</p>
+</section>
+
+<section class="s shore" data-d="6">
+  <h2>기능 10개 중 꼭 필요한 6개부터 만들어요</h2>
+  <div class="two wideL">
+    <table class="t">
+      <tr><th>꼭 필요</th><th>하는 일</th><th>지금</th></tr>
+      <tr><td>날씨 대안 알림</td><td>거친 날 갈 수 있는 곳을 먼저 알려 줘요</td><td class="st part">일부</td></tr>
+      <tr><td>오늘의 한 곳 카드</td><td>하나만 골라 일행에게 보내요</td><td class="st no">예정</td></tr>
+      <tr><td>비용 미리 보기</td><td>우리 일행 합계를 크게 보여 줘요</td><td class="st no">예정</td></tr>
+      <tr><td>입수 신호등, 반대편 제안</td><td>추천·가능·주의·쉬어요로 표시해요</td><td class="st part">일부</td></tr>
+      <tr><td>차 없이 가는 길</td><td>버스·시간·막차를 알려 줘요</td><td class="st no">예정</td></tr>
+      <tr><td>3D 미리 다이빙</td><td>오늘 바다에 미리 들어가 봐요</td><td class="st ok">완성</td></tr>
+    </table>
+    <div class="side"><p><b>있으면 좋음</b></p><ul><li>체험 업체 연결</li><li>현지인 숨은 바다</li><li>아이와 함께 모드</li><li>바다 정보 한 화면 모음</li></ul><p class="dim">처음엔 꼭 필요가 5개였어요. 한서윤의 흐름을 따라가 보고 ‘차 없이 가는 길’을 올렸어요.</p></div>
+  </div>
+</section>
+
+<section class="s water" data-d="9">
+  <h2>메뉴는 탭 3개, 자주 쓸수록 얕은 곳에 있어요</h2>
+  <div class="tree">
+    <div class="lv"><span>3m<br>탭</span><b>🌊 오늘 바다</b><b>🤿 미리 다이빙</b><b>💬 숨비에게 묻기</b></div>
+    <div class="lv"><span>6m<br>첫 화면</span><p>오늘 설정 · 날씨 대안 배너<br>오늘의 한 곳 카드 · 신호등 지도</p><p>3D 미리 다이빙<br>숨비 삼촌 바다 이야기</p><p>질문하기</p></div>
+    <div class="lv"><span>9m<br>상세</span><p>포인트 상세와 비용<br>대안 장소 목록</p><p>탐구 보고서<br>바다 도감</p><p>현지인 숨은 바다</p></div>
+    <div class="lv"><span>12m<br>더 깊이</span><p>가는 길 · 취소 가능성<br>이 바다 미리 다이빙</p><p class="nil"></p><p class="nil"></p></div>
+  </div>
+</section>
+
+<section class="s shore" data-d="10">
+  <h2>앱을 열고 3~5번 누르면 결정이 끝나게 설계했어요</h2>
+  <ol class="flow">
+    <li><b>앱 열기</b><p>“오늘은 섶섬이우다!” 한 곳과 이유를 봐요</p></li>
+    <li><b>포인트 상세</b><p>비용·실력·거리가 넷 다 괜찮은지 확인해요</p></li>
+    <li><b>일행에게 보내기</b><p>카드를 단톡방에 보내고 출발해요</p></li>
+    <li><b>가는 길</b><p>차 안에서 3D로 먼저 들어가 봐요</p></li>
+  </ol>
+  <div class="detour"><p><b>망설여지면</b> ‘다른 바다 보기’로 대안을 보거나, 그 자리에서 숨비에게 물어봐요.</p></div>
+  <p class="src">설계 목표예요. 사용 테스트로 아직 확인하지 않았어요</p>
+</section>
+
+<section class="s shore" data-d="11">
+  <h2>흐름을 미리 따라가 보며 막히는 곳을 찾았어요</h2>
+  <div class="two">
+    <div><h3 class="h3">최영숙이 헤맬 곳</h3>
+      <table class="t sm"><tr><td>첫 화면에 정보가 겹쳐요</td><td>카드 하나만 크게</td></tr><tr><td>1인 비용인지 합계인지 헷갈려요</td><td>인원을 고르면 합계로</td></tr><tr><td>대안 목록으로 못 돌아가요</td><td>‘다른 바다 보기’ 버튼</td></tr><tr><td>질문하면 보던 바다를 잃어요</td><td>‘이 바다로 돌아가기’</td></tr></table></div>
+    <div><h3 class="h3">다른 세 사람이 막힌 곳</h3>
+      <table class="t sm"><tr><td>이도현: 내일 바다를 볼 수 없어요</td><td>오늘·내일 전환, 취소 가능성</td></tr><tr><td>한서윤: 버스로 가는 길이 없어요</td><td>버스·시간·막차</td></tr><tr><td>박지은: 아이는 못 들어가는 곳이에요</td><td>‘아이와’ 설정, 바다 이야기</td></tr></table></div>
+  </div>
+  <p class="take">새 탭을 늘리지 않고, 첫 화면 맨 위 <b>오늘 설정 한 줄</b>(언제·누구와·어떻게)과 포인트 상세에 모으기로 했어요.</p>
+</section>
+
+<section class="s water" data-d="12">
+  <h2>바람이 바뀌면 추천도 바뀌어요</h2>
+  <div class="two phones">
+    <figure><img src="images/deck-nw.jpg" alt="북서풍 날 앱 화면. 문섬을 추천하고 서쪽 바다는 빨간색으로 표시"><figcaption><b>북서풍 날</b>서쪽 협재와 차귀도는 쉬어요. 섬이 바람을 막아 주는 서귀포 세 곳은 추천이에요.</figcaption></figure>
+    <figure><img src="images/deck-rough.jpg" alt="거친 날 앱 화면. 일곱 곳 모두 오늘은 쉬어요"><figcaption><b>거친 날</b>일곱 곳 모두 쉬어요. 숨비 삼촌이 단호하게 말리고 3D 다이빙을 권해요.</figcaption></figure>
+  </div>
+  <p class="src">실제 프로토타입 화면 · 시연용 날씨 버튼을 눌렀을 때</p>
+</section>
+
+<section class="s shore" data-d="13">
+  <h2>추천은 100점에서 위험한 만큼 빼서 정해요</h2>
+  <div class="two">
+    <table class="t">
+      <tr><th>조건</th><th>빼는 점수</th></tr>
+      <tr><td>파고</td><td>1m마다 28점</td></tr>
+      <tr><td>정면으로 부는 바람</td><td>초속 1m마다 3.5점</td></tr>
+      <tr><td>조류</td><td>초속 0.1m마다 4점</td></tr>
+      <tr><td>중급 포인트</td><td>12점</td></tr>
+      <tr><td>수온 17° 미만</td><td>6점</td></tr>
+    </table>
+    <div>
+      <div class="lights"><span class="g">추천 <b>70점 이상</b></span><span class="b">가능 <b>50~69점</b></span><span class="y">주의 <b>30~49점</b></span><span class="r">오늘은 쉬어요 <b>30점 미만</b></span></div>
+      <p class="take">파고 2.5m 이상이거나 바람이 초속 14m 이상이면 점수와 상관없이 <b>무조건 쉬어요</b>.</p>
+      <p class="dim">데이터는 Open-Meteo 실시간 예보예요. 시야는 계산한 추정치이고, 실제 입수는 다이빙센터와 강사의 판단을 따라요.</p>
+    </div>
+  </div>
+</section>
+
+<section class="s shore" data-d="14">
+  <h2>바다 7곳의 오늘 상태를 한 화면씩 볼 수 있어요</h2>
+  <div class="two wideL">
+    <table class="t tight">
+      <tr><th>포인트</th><th>지역</th><th>난이도</th><th>들어가는 방법</th></tr>
+      <tr><td>문섬</td><td>서귀포</td><td>입문</td><td>보트</td></tr>
+      <tr><td>범섬</td><td>서귀포</td><td>초급</td><td>보트</td></tr>
+      <tr><td>섶섬</td><td>서귀포</td><td>입문</td><td>보트</td></tr>
+      <tr><td>성산</td><td>동쪽</td><td>초급</td><td>비치·보트</td></tr>
+      <tr><td>우도</td><td>동쪽</td><td>초급</td><td>비치·보트</td></tr>
+      <tr><td>협재·비양도</td><td>서쪽</td><td>입문</td><td>비치</td></tr>
+      <tr><td>차귀도</td><td>서쪽</td><td>중급</td><td>보트</td></tr>
+    </table>
+    <figure class="ph"><img src="images/deck-detail.jpg" alt="문섬 상세 화면. 파고, 수온, 조류, 시야와 세부 포인트 세 곳"></figure>
+  </div>
+  <p class="src">포인트 정보는 기획용 예시예요. 세부 포인트 8곳 중 중급 4곳은 3D로만 볼 수 있게 잠갔어요</p>
+</section>
+
+<section class="s photo" data-d="18">
+  <img class="bg" src="images/deck-dive.jpg" alt="3D 바닷속을 헤엄치는 숨비 삼촌">
+  <div class="over"><h2>들어가기 전에, 3D로 먼저 만나는 바다</h2><p>숨비 삼촌이 되어 오늘의 시야·조류·수온 그대로 헤엄쳐요.</p><a class="btn" href="https://a034243-source.github.io/jeju-survey/app/" target="_blank" rel="noopener">앱에서 다이빙해 보기</a></div>
+</section>
+
+<section class="s water" data-d="15">
+  <h2>5분 안팎 놀면서 안전 수칙을 익혀요</h2>
+  <div class="two wideL">
+    <div class="pts">
+      <div><b>공기 관리</b><p>100bar가 남으면 올라갈 준비를 알려 줘요</p></div>
+      <div><b>안전정지</b><p>5m에서 멈춰야 다이빙이 완성돼요</p></div>
+      <div><b>상승 속도</b><p>너무 빨리 올라가면 다이브 컴퓨터가 경고해요</p></div>
+      <div><b>바다 보호</b><p>조심 친구와 거리 두기, 쓰레기와 폐그물 걷기</p></div>
+      <div><b>퀘스트 13~15개</b><p>테왁 구슬 찾기, 3초 관찰하기, 명소 탐사</p></div>
+      <div><b>바다 친구 25종</b><p>만난 친구는 나의 바다 도감에 모여요</p></div>
+    </div>
+    <figure class="ph"><img src="images/deck-dive-phone.jpg" alt="휴대폰에서 본 3D 다이빙. 퀘스트, 다이브 컴퓨터, 조작 버튼"></figure>
+  </div>
+</section>
+
+<section class="s shore" data-d="9">
+  <h2>설치 없이 브라우저에서 바로 열려요</h2>
+  <div class="arch">
+    <div><h3>바다 데이터</h3><p>Open-Meteo 해양·날씨 예보 API. 무료이고 인증키가 필요 없어요.</p></div>
+    <div><h3>추천 규칙</h3><p>일곱 곳의 점수를 계산해 신호등과 순위로 바꿔요.</p></div>
+    <div><h3>화면</h3><p>HTML·CSS·JavaScript. 연결이 끊기면 예시 데이터로 바꿔요.</p></div>
+    <div><h3>3D 바다</h3><p>Three.js로 지형과 생물을 그리고 오늘 조건을 넣어요.</p></div>
+  </div>
+  <div class="two ai">
+    <p><b>AI와 함께 만든 것</b><br>기획과 캐릭터 설정, 코드, 시험용 설문 응답 50건을 Claude와 함께 만들었어요.</p>
+    <p><b>아직 AI가 아닌 것</b><br>숨비 삼촌의 대답은 지금 준비된 문장이에요. AI 대화는 다음 단계에서 연결해요.</p>
+  </div>
+</section>
+
+<section class="s shore" data-d="5">
+  <h2>처음 만들 화면 5개 중 3D 다이빙이 먼저 끝났어요</h2>
+  <table class="t">
+    <tr><th>화면</th><th>지금 있는 것</th><th>남은 것</th><th>상태</th></tr>
+    <tr><td>오늘 바다</td><td>신호등 지도, 추천 순위</td><td>오늘 설정, 날씨 배너, 한 곳 카드</td><td class="st part">일부</td></tr>
+    <tr><td>포인트 상세</td><td>바다 상태, 세부 포인트, 3D 연결</td><td>비용, 가는 길, 취소 가능성</td><td class="st part">일부</td></tr>
+    <tr><td>일행에게 보내기</td><td>없음</td><td>보낼 카드, 링크 복사, 일정 저장</td><td class="st no">예정</td></tr>
+    <tr><td>3D 미리 다이빙</td><td>다이빙, 퀘스트, 보고서, 도감</td><td>숨비 삼촌 바다 이야기</td><td class="st ok">완성</td></tr>
+    <tr><td>숨비에게 묻기</td><td>질문 버튼과 준비된 답변</td><td>별도 탭, AI 대화</td><td class="st part">일부</td></tr>
+  </table>
+</section>
+
+<section class="s shore" data-d="3">
+  <h2>주제 하나가 앱과 기획서가 되기까지</h2>
+  <div class="days">
+    <div><h3>1일차 <small>주제와 기획</small></h3><ul><li>주제 확정, 바다 7곳 선정</li><li>숨비 삼촌 캐릭터 설정</li><li>메인 화면과 3D 다이빙 초안</li></ul></div>
+    <div><h3>2일차 <small>기록과 설문</small></h3><ul><li>Git·GitHub로 작업 관리</li><li>설문지와 휴대폰용 설문 사이트</li><li>QR 코드, 구글 폼 연결</li></ul></div>
+    <div><h3>3일차 <small>근거와 설계</small></h3><ul><li>설문 리포트, 인사이트 5가지</li><li>페르소나, 기능, 메뉴, 이용 흐름</li><li>콘셉트, 랜딩페이지, 3D 개선</li><li>새 결과에 맞춰 기획서 업데이트</li></ul></div>
+  </div>
+  <p class="take">가장 큰 변화는 <b>핵심 대상</b>이에요. 처음엔 아이와 온 가족을 1순위로 잡았지만, 설문 숫자를 보고 어른끼리 온 그룹으로 바꿨어요.</p>
+</section>
+
+<section class="s shore" data-d="2">
+  <h2>주요 결과물은 웹에서 바로 열어 볼 수 있어요</h2>
+  <div class="links">
+    <a href="https://a034243-source.github.io/jeju-survey/app/" target="_blank" rel="noopener"><b>📱 앱 프로토타입</b>추천 지도와 3D 다이빙</a>
+    <a href="https://a034243-source.github.io/jeju-survey/landing/" target="_blank" rel="noopener"><b>📣 랜딩페이지</b>앱을 소개하는 홍보 페이지</a>
+    <a href="https://a034243-source.github.io/jeju-survey/report/" target="_blank" rel="noopener"><b>📊 설문 리포트</b>문항별 결과와 인사이트</a>
+    <a href="https://a034243-source.github.io/jeju-survey/flow/" target="_blank" rel="noopener"><b>🗺️ 메뉴와 이용 흐름</b>구조도와 페르소나 점검</a>
+    <a href="https://a034243-source.github.io/jeju-survey/concept/" target="_blank" rel="noopener"><b>🎨 콘셉트 보드</b>색, 버튼, 카드, 안내 문구</a>
+    <a href="https://a034243-source.github.io/jeju-survey/" target="_blank" rel="noopener"><b>📝 설문 사이트</b>휴대폰으로 답하는 여행자 설문</a>
+  </div>
+</section>
+
+<section class="s shore" data-d="1">
+  <h2>이제 첫 화면을 완성하고 실제 여행자에게 확인해요</h2>
+  <div class="two">
+    <div><h3 class="h3">만들기</h3><ol class="num"><li>오늘의 한 곳 카드와 날씨 대안 목록</li><li>포인트별 비용과 가는 길</li><li>일행에게 보내기</li><li>숨비 삼촌 AI 대화</li><li>홈 화면 설치와 푸시 알림</li></ol></div>
+    <div><h3 class="h3">확인하기</h3><ul class="num"><li>실제 응답에서도 핵심 대상이 같은가요?</li><li>정말 3~5번 만에 결정하나요?</li><li>처음 들어가는 바다가 정말 무서운가요?</li><li>비용 불편에 바다 체험 비용도 들어 있나요?</li></ul></div>
+  </div>
+  <p class="take">설문 숫자는 아직 가상 응답이에요. <b>실제 응답과 3~5명 사용 테스트</b>로 기획을 다시 확인할 거예요.</p>
+</section>
+
+<section class="s water cover" data-d="0">
+  <div class="cv">
+    <h1>오늘 바다,<br>같이 볼까요?</h1>
+    <p class="big">QR을 찍으면 휴대폰에서 앱이 바로 열려요.</p>
+    <a class="btn" href="https://a034243-source.github.io/jeju-survey/app/" target="_blank" rel="noopener">앱 열기</a>
+    <p class="sub">폭삭 속았수다! (수고 많으셨어요)</p>
+  </div>
+  <div class="cvart end"><div class="qr"><svg viewBox="0 0 37 37" role="img" aria-label="앱을 여는 QR 코드" shape-rendering="crispEdges"><path d="M2 2h1v1h-1zM3 2h1v1h-1zM4 2h1v1h-1zM5 2h1v1h-1zM6 2h1v1h-1zM7 2h1v1h-1zM8 2h1v1h-1zM10 2h1v1h-1zM12 2h1v1h-1zM13 2h1v1h-1zM15 2h1v1h-1zM16 2h1v1h-1zM18 2h1v1h-1zM19 2h1v1h-1zM20 2h1v1h-1zM26 2h1v1h-1zM28 2h1v1h-1zM29 2h1v1h-1zM30 2h1v1h-1zM31 2h1v1h-1zM32 2h1v1h-1zM33 2h1v1h-1zM34 2h1v1h-1zM2 3h1v1h-1zM8 3h1v1h-1zM10 3h1v1h-1zM11 3h1v1h-1zM14 3h1v1h-1zM15 3h1v1h-1zM16 3h1v1h-1zM20 3h1v1h-1zM21 3h1v1h-1zM23 3h1v1h-1zM24 3h1v1h-1zM26 3h1v1h-1zM28 3h1v1h-1zM34 3h1v1h-1zM2 4h1v1h-1zM4 4h1v1h-1zM5 4h1v1h-1zM6 4h1v1h-1zM8 4h1v1h-1zM10 4h1v1h-1zM12 4h1v1h-1zM13 4h1v1h-1zM15 4h1v1h-1zM16 4h1v1h-1zM18 4h1v1h-1zM23 4h1v1h-1zM25 4h1v1h-1zM26 4h1v1h-1zM28 4h1v1h-1zM30 4h1v1h-1zM31 4h1v1h-1zM32 4h1v1h-1zM34 4h1v1h-1zM2 5h1v1h-1zM4 5h1v1h-1zM5 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM12 5h1v1h-1zM13 5h1v1h-1zM16 5h1v1h-1zM18 5h1v1h-1zM20 5h1v1h-1zM22 5h1v1h-1zM23 5h1v1h-1zM26 5h1v1h-1zM28 5h1v1h-1zM30 5h1v1h-1zM31 5h1v1h-1zM32 5h1v1h-1zM34 5h1v1h-1zM2 6h1v1h-1zM4 6h1v1h-1zM5 6h1v1h-1zM6 6h1v1h-1zM8 6h1v1h-1zM10 6h1v1h-1zM11 6h1v1h-1zM13 6h1v1h-1zM15 6h1v1h-1zM17 6h1v1h-1zM18 6h1v1h-1zM19 6h1v1h-1zM23 6h1v1h-1zM26 6h1v1h-1zM28 6h1v1h-1zM30 6h1v1h-1zM31 6h1v1h-1zM32 6h1v1h-1zM34 6h1v1h-1zM2 7h1v1h-1zM8 7h1v1h-1zM15 7h1v1h-1zM16 7h1v1h-1zM17 7h1v1h-1zM18 7h1v1h-1zM19 7h1v1h-1zM21 7h1v1h-1zM25 7h1v1h-1zM28 7h1v1h-1zM34 7h1v1h-1zM2 8h1v1h-1zM3 8h1v1h-1zM4 8h1v1h-1zM5 8h1v1h-1zM6 8h1v1h-1zM7 8h1v1h-1zM8 8h1v1h-1zM10 8h1v1h-1zM12 8h1v1h-1zM14 8h1v1h-1zM16 8h1v1h-1zM18 8h1v1h-1zM20 8h1v1h-1zM22 8h1v1h-1zM24 8h1v1h-1zM26 8h1v1h-1zM28 8h1v1h-1zM29 8h1v1h-1zM30 8h1v1h-1zM31 8h1v1h-1zM32 8h1v1h-1zM33 8h1v1h-1zM34 8h1v1h-1zM11 9h1v1h-1zM12 9h1v1h-1zM14 9h1v1h-1zM15 9h1v1h-1zM16 9h1v1h-1zM17 9h1v1h-1zM18 9h1v1h-1zM26 9h1v1h-1zM2 10h1v1h-1zM5 10h1v1h-1zM6 10h1v1h-1zM7 10h1v1h-1zM8 10h1v1h-1zM9 10h1v1h-1zM10 10h1v1h-1zM12 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM19 10h1v1h-1zM20 10h1v1h-1zM24 10h1v1h-1zM25 10h1v1h-1zM27 10h1v1h-1zM30 10h1v1h-1zM32 10h1v1h-1zM33 10h1v1h-1zM34 10h1v1h-1zM3 11h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM10 11h1v1h-1zM13 11h1v1h-1zM14 11h1v1h-1zM15 11h1v1h-1zM16 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM20 11h1v1h-1zM21 11h1v1h-1zM25 11h1v1h-1zM26 11h1v1h-1zM30 11h1v1h-1zM31 11h1v1h-1zM32 11h1v1h-1zM4 12h1v1h-1zM6 12h1v1h-1zM8 12h1v1h-1zM9 12h1v1h-1zM13 12h1v1h-1zM15 12h1v1h-1zM17 12h1v1h-1zM18 12h1v1h-1zM22 12h1v1h-1zM23 12h1v1h-1zM25 12h1v1h-1zM26 12h1v1h-1zM28 12h1v1h-1zM30 12h1v1h-1zM31 12h1v1h-1zM32 12h1v1h-1zM33 12h1v1h-1zM34 12h1v1h-1zM3 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM12 13h1v1h-1zM13 13h1v1h-1zM15 13h1v1h-1zM20 13h1v1h-1zM21 13h1v1h-1zM25 13h1v1h-1zM27 13h1v1h-1zM28 13h1v1h-1zM29 13h1v1h-1zM32 13h1v1h-1zM33 13h1v1h-1zM34 13h1v1h-1zM2 14h1v1h-1zM4 14h1v1h-1zM5 14h1v1h-1zM6 14h1v1h-1zM7 14h1v1h-1zM8 14h1v1h-1zM10 14h1v1h-1zM12 14h1v1h-1zM13 14h1v1h-1zM15 14h1v1h-1zM17 14h1v1h-1zM19 14h1v1h-1zM21 14h1v1h-1zM25 14h1v1h-1zM28 14h1v1h-1zM3 15h1v1h-1zM5 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM16 15h1v1h-1zM19 15h1v1h-1zM20 15h1v1h-1zM21 15h1v1h-1zM22 15h1v1h-1zM24 15h1v1h-1zM25 15h1v1h-1zM29 15h1v1h-1zM3 16h1v1h-1zM5 16h1v1h-1zM8 16h1v1h-1zM12 16h1v1h-1zM16 16h1v1h-1zM17 16h1v1h-1zM19 16h1v1h-1zM21 16h1v1h-1zM22 16h1v1h-1zM24 16h1v1h-1zM28 16h1v1h-1zM30 16h1v1h-1zM3 17h1v1h-1zM4 17h1v1h-1zM6 17h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM12 17h1v1h-1zM16 17h1v1h-1zM18 17h1v1h-1zM20 17h1v1h-1zM22 17h1v1h-1zM27 17h1v1h-1zM29 17h1v1h-1zM31 17h1v1h-1zM32 17h1v1h-1zM34 17h1v1h-1zM3 18h1v1h-1zM4 18h1v1h-1zM7 18h1v1h-1zM8 18h1v1h-1zM9 18h1v1h-1zM10 18h1v1h-1zM11 18h1v1h-1zM13 18h1v1h-1zM16 18h1v1h-1zM17 18h1v1h-1zM18 18h1v1h-1zM25 18h1v1h-1zM27 18h1v1h-1zM28 18h1v1h-1zM29 18h1v1h-1zM30 18h1v1h-1zM31 18h1v1h-1zM3 19h1v1h-1zM4 19h1v1h-1zM6 19h1v1h-1zM10 19h1v1h-1zM14 19h1v1h-1zM17 19h1v1h-1zM19 19h1v1h-1zM20 19h1v1h-1zM21 19h1v1h-1zM22 19h1v1h-1zM24 19h1v1h-1zM26 19h1v1h-1zM28 19h1v1h-1zM30 19h1v1h-1zM32 19h1v1h-1zM34 19h1v1h-1zM2 20h1v1h-1zM4 20h1v1h-1zM5 20h1v1h-1zM8 20h1v1h-1zM12 20h1v1h-1zM13 20h1v1h-1zM14 20h1v1h-1zM15 20h1v1h-1zM16 20h1v1h-1zM17 20h1v1h-1zM18 20h1v1h-1zM19 20h1v1h-1zM20 20h1v1h-1zM21 20h1v1h-1zM23 20h1v1h-1zM24 20h1v1h-1zM25 20h1v1h-1zM28 20h1v1h-1zM29 20h1v1h-1zM31 20h1v1h-1zM32 20h1v1h-1zM33 20h1v1h-1zM34 20h1v1h-1zM3 21h1v1h-1zM4 21h1v1h-1zM6 21h1v1h-1zM7 21h1v1h-1zM11 21h1v1h-1zM12 21h1v1h-1zM13 21h1v1h-1zM14 21h1v1h-1zM16 21h1v1h-1zM21 21h1v1h-1zM25 21h1v1h-1zM26 21h1v1h-1zM28 21h1v1h-1zM30 21h1v1h-1zM31 21h1v1h-1zM32 21h1v1h-1zM2 22h1v1h-1zM6 22h1v1h-1zM7 22h1v1h-1zM8 22h1v1h-1zM10 22h1v1h-1zM12 22h1v1h-1zM14 22h1v1h-1zM15 22h1v1h-1zM16 22h1v1h-1zM18 22h1v1h-1zM20 22h1v1h-1zM21 22h1v1h-1zM26 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM34 22h1v1h-1zM2 23h1v1h-1zM4 23h1v1h-1zM5 23h1v1h-1zM6 23h1v1h-1zM12 23h1v1h-1zM23 23h1v1h-1zM25 23h1v1h-1zM27 23h1v1h-1zM30 23h1v1h-1zM31 23h1v1h-1zM32 23h1v1h-1zM2 24h1v1h-1zM5 24h1v1h-1zM6 24h1v1h-1zM8 24h1v1h-1zM9 24h1v1h-1zM10 24h1v1h-1zM11 24h1v1h-1zM13 24h1v1h-1zM14 24h1v1h-1zM16 24h1v1h-1zM21 24h1v1h-1zM22 24h1v1h-1zM23 24h1v1h-1zM24 24h1v1h-1zM25 24h1v1h-1zM26 24h1v1h-1zM28 24h1v1h-1zM32 24h1v1h-1zM33 24h1v1h-1zM34 24h1v1h-1zM2 25h1v1h-1zM5 25h1v1h-1zM6 25h1v1h-1zM7 25h1v1h-1zM9 25h1v1h-1zM10 25h1v1h-1zM11 25h1v1h-1zM12 25h1v1h-1zM15 25h1v1h-1zM17 25h1v1h-1zM19 25h1v1h-1zM21 25h1v1h-1zM22 25h1v1h-1zM27 25h1v1h-1zM29 25h1v1h-1zM30 25h1v1h-1zM32 25h1v1h-1zM33 25h1v1h-1zM2 26h1v1h-1zM3 26h1v1h-1zM4 26h1v1h-1zM6 26h1v1h-1zM7 26h1v1h-1zM8 26h1v1h-1zM9 26h1v1h-1zM12 26h1v1h-1zM13 26h1v1h-1zM16 26h1v1h-1zM18 26h1v1h-1zM25 26h1v1h-1zM26 26h1v1h-1zM27 26h1v1h-1zM28 26h1v1h-1zM29 26h1v1h-1zM30 26h1v1h-1zM31 26h1v1h-1zM33 26h1v1h-1zM34 26h1v1h-1zM10 27h1v1h-1zM13 27h1v1h-1zM15 27h1v1h-1zM17 27h1v1h-1zM18 27h1v1h-1zM19 27h1v1h-1zM20 27h1v1h-1zM24 27h1v1h-1zM25 27h1v1h-1zM26 27h1v1h-1zM30 27h1v1h-1zM32 27h1v1h-1zM33 27h1v1h-1zM2 28h1v1h-1zM3 28h1v1h-1zM4 28h1v1h-1zM5 28h1v1h-1zM6 28h1v1h-1zM7 28h1v1h-1zM8 28h1v1h-1zM10 28h1v1h-1zM12 28h1v1h-1zM13 28h1v1h-1zM14 28h1v1h-1zM17 28h1v1h-1zM18 28h1v1h-1zM19 28h1v1h-1zM21 28h1v1h-1zM22 28h1v1h-1zM23 28h1v1h-1zM24 28h1v1h-1zM25 28h1v1h-1zM26 28h1v1h-1zM28 28h1v1h-1zM30 28h1v1h-1zM32 28h1v1h-1zM2 29h1v1h-1zM8 29h1v1h-1zM10 29h1v1h-1zM11 29h1v1h-1zM12 29h1v1h-1zM13 29h1v1h-1zM14 29h1v1h-1zM15 29h1v1h-1zM16 29h1v1h-1zM19 29h1v1h-1zM20 29h1v1h-1zM21 29h1v1h-1zM24 29h1v1h-1zM26 29h1v1h-1zM30 29h1v1h-1zM31 29h1v1h-1zM32 29h1v1h-1zM33 29h1v1h-1zM34 29h1v1h-1zM2 30h1v1h-1zM4 30h1v1h-1zM5 30h1v1h-1zM6 30h1v1h-1zM8 30h1v1h-1zM10 30h1v1h-1zM12 30h1v1h-1zM13 30h1v1h-1zM15 30h1v1h-1zM17 30h1v1h-1zM18 30h1v1h-1zM19 30h1v1h-1zM21 30h1v1h-1zM22 30h1v1h-1zM25 30h1v1h-1zM26 30h1v1h-1zM27 30h1v1h-1zM28 30h1v1h-1zM29 30h1v1h-1zM30 30h1v1h-1zM2 31h1v1h-1zM4 31h1v1h-1zM5 31h1v1h-1zM6 31h1v1h-1zM8 31h1v1h-1zM10 31h1v1h-1zM14 31h1v1h-1zM18 31h1v1h-1zM20 31h1v1h-1zM24 31h1v1h-1zM25 31h1v1h-1zM26 31h1v1h-1zM29 31h1v1h-1zM31 31h1v1h-1zM33 31h1v1h-1zM34 31h1v1h-1zM2 32h1v1h-1zM4 32h1v1h-1zM5 32h1v1h-1zM6 32h1v1h-1zM8 32h1v1h-1zM11 32h1v1h-1zM12 32h1v1h-1zM16 32h1v1h-1zM17 32h1v1h-1zM19 32h1v1h-1zM20 32h1v1h-1zM21 32h1v1h-1zM24 32h1v1h-1zM25 32h1v1h-1zM26 32h1v1h-1zM29 32h1v1h-1zM30 32h1v1h-1zM31 32h1v1h-1zM33 32h1v1h-1zM34 32h1v1h-1zM2 33h1v1h-1zM8 33h1v1h-1zM11 33h1v1h-1zM12 33h1v1h-1zM13 33h1v1h-1zM15 33h1v1h-1zM16 33h1v1h-1zM24 33h1v1h-1zM25 33h1v1h-1zM27 33h1v1h-1zM28 33h1v1h-1zM29 33h1v1h-1zM30 33h1v1h-1zM31 33h1v1h-1zM32 33h1v1h-1zM33 33h1v1h-1zM34 33h1v1h-1zM2 34h1v1h-1zM3 34h1v1h-1zM4 34h1v1h-1zM5 34h1v1h-1zM6 34h1v1h-1zM7 34h1v1h-1zM8 34h1v1h-1zM10 34h1v1h-1zM12 34h1v1h-1zM13 34h1v1h-1zM14 34h1v1h-1zM16 34h1v1h-1zM17 34h1v1h-1zM19 34h1v1h-1zM25 34h1v1h-1zM26 34h1v1h-1zM27 34h1v1h-1zM28 34h1v1h-1zM29 34h1v1h-1zM30 34h1v1h-1zM31 34h1v1h-1z" fill="#10273A"/></svg></div><svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" aria-label="숨비 삼촌">
+    <rect x="77" y="66" width="17" height="34" rx="8" fill="#FFC83D" stroke="#C78F0E" stroke-width="2"></rect>
+    <path d="M31 88 q29 -15 58 0 l4 20 q-33 10 -66 0 z" fill="#25272E"></path>
+    <path d="M34 93 q26 -11 52 0" stroke="#F07A1E" stroke-width="3" fill="none"></path>
+    <path d="M60 84 v26" stroke="#F07A1E" stroke-width="2.4"></path>
+    <ellipse cx="33" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(25 33 99)"></ellipse>
+    <ellipse cx="87" cy="99" rx="7" ry="10" fill="#25272E" transform="rotate(-25 87 99)"></ellipse>
+    <circle cx="60" cy="56" r="34" fill="#25272E"></circle>
+    <path d="M35 42 q6 -15 22 -19" stroke="#5B606C" stroke-width="3.4" fill="none" stroke-linecap="round" opacity=".8"></path>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="#F6CFA8"></ellipse>
+    <ellipse cx="60" cy="63" rx="24" ry="21" fill="none" stroke="#F07A1E" stroke-width="2.6"></ellipse>
+    <path d="M41 36 L27 46 M79 36 L93 46" stroke="#F07A1E" stroke-width="4" stroke-linecap="round"></path>
+    <ellipse cx="60" cy="34" rx="20" ry="12" fill="#BFEFF7" stroke="#F07A1E" stroke-width="5"></ellipse>
+    <path d="M48 31 q5 -4 11 -3.5" stroke="#fff" stroke-width="2.4" fill="none" stroke-linecap="round"></path>
+    <path d="M47 61 q4 -5 8 0 M65 61 q4 -5 8 0" stroke="#2A1D15" stroke-width="2.8" fill="none" stroke-linecap="round"></path>
+    <ellipse cx="44" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <ellipse cx="76" cy="69" rx="5" ry="3.4" fill="#FF9F9F" opacity=".8"></ellipse>
+    <path d="M54 69 q6 7 12 0 z" fill="#C2483A"></path><path d="M56.5 71.5 q3.5 2.6 7 0" fill="#FF9C8C"></path>
+    <path d="M12 100 q10 22 20 0 z" fill="#C9B48A" opacity=".55"></path>
+    <path d="M12 100 q10 22 20 0 M15 101 l12 11 M29 101 l-12 11 M19 101 l9 14 M25 101 l-9 14" stroke="#8C6E4A" stroke-width="1.2" fill="none"></path>
+    <ellipse cx="22" cy="96" rx="13" ry="11" fill="#FF8A1F" stroke="#C25E0C" stroke-width="2"></ellipse>
+    <ellipse cx="17" cy="91" rx="4.5" ry="2.6" fill="#fff" opacity=".55"></ellipse>
+  </svg></div>
+</section>
+<div class="ui gauge" aria-hidden="true"><i></i><b></b></div>
+<nav class="ui nav" aria-label="슬라이드 이동"><button id="prev" aria-label="이전 슬라이드">‹</button><span id="pos" aria-live="polite"></span><button id="next" aria-label="다음 슬라이드">›</button><button id="full" aria-label="전체 화면" title="전체 화면 (F)">⛶</button></nav>
+</main>
+<script>
+const deck=document.getElementById('deck'), S=[...document.querySelectorAll('.s')], wide=matchMedia('(min-width:900px)');
+const MAX=Math.max(...S.map(s=>+s.dataset.d)); let n=0;
+function fit(){
+  if(!wide.matches){ deck.style.transform=''; return; }
+  const k=Math.min(innerWidth/1280,innerHeight/720);
+  deck.style.transform=`scale(${k}) translate(-50%,-50%)`;
+}
+function show(i,push=true){
+  n=Math.max(0,Math.min(S.length-1,i));
+  S.forEach((s,k)=>s.classList.toggle('now',k===n));
+  const d=+S[n].dataset.d, y=d/MAX*100+'%';
+  document.querySelector('.gauge i').style.top=y;
+  const b=document.querySelector('.gauge b'); b.style.top=y; b.textContent=d?`${d}m`:'수면';
+  deck.classList.toggle('dark',!S[n].classList.contains('shore'));
+  document.getElementById('pos').textContent=`${n+1} / ${S.length}`;
+  if(push) history.replaceState(null,'','#'+(n+1));
+}
+const fromHash=()=>(parseInt(location.hash.slice(1))||1)-1;
+const full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen();
+document.getElementById('prev').onclick=()=>show(n-1);
+document.getElementById('next').onclick=()=>show(n+1);
+document.getElementById('full').onclick=full;
+addEventListener('keydown',e=>{
+  if(!wide.matches||e.ctrlKey||e.metaKey||e.altKey) return;
+  if(e.key===' '&&e.target.closest('button,a')) return;
+  const go={ArrowRight:n+1,ArrowDown:n+1,PageDown:n+1,' ':n+1,ArrowLeft:n-1,ArrowUp:n-1,PageUp:n-1,Home:0,End:S.length-1}[e.key];
+  if(go!==undefined){ e.preventDefault(); show(go); }
+  else if(e.key==='f'||e.key==='F') full();
+});
+let x0=null;
+addEventListener('touchstart',e=>x0=e.touches[0].clientX,{passive:true});
+addEventListener('touchend',e=>{ if(x0===null||!wide.matches) return; const dx=e.changedTouches[0].clientX-x0; if(Math.abs(dx)>60) show(n+(dx<0?1:-1)); x0=null; });
+addEventListener('resize',fit); addEventListener('hashchange',()=>show(fromHash(),false));
+fit(); show(fromHash(),false);
+</script>
+</body>
+</html>
