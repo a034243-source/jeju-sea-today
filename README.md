@@ -16,7 +16,7 @@
 | 오늘의 제주 바다_발표.pptx | 발표 자료 (1일차 초안) |
 | [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-survey/app/ |
 | [docs/소개글.md](docs/소개글.md) | 서비스 소개글 |
-| [site/](site/) | 공개 웹 페이지 묶음. 공개 저장소 `jeju-survey`의 내용을 같은 폴더 구조로 옮겨 온 것 (설문 첫 화면, app, landing, presentation, report, flow, concept, docs) |
+| [site/](site/) | 공개 웹 페이지 묶음. 공개 저장소 `jeju-survey`의 내용을 같은 폴더 구조로 옮겨 온 것. 이 저장소의 웹 주소: https://a034243-source.github.io/jeju-sea-today/site/app/ (끝의 `app`을 `landing`, `presentation`, `report`, `flow`, `concept`로 바꾸면 다른 페이지) (설문 첫 화면, app, landing, presentation, report, flow, concept, docs) |
 | [docs/기획서.md](docs/기획서.md) | 기획서 (체험다이빙·펀다이빙 하는 사람 중심: 만든 이유, 대상, 추천 기준, 기능, 화면, 안전 원칙. 바뀐 곳에 ‘업데이트’ 표시) · 공개 주소: https://github.com/a034243-source/jeju-survey/blob/main/docs/기획서.md |
 | [docs/페르소나.md](docs/페르소나.md) | 다이버 페르소나 3명 (체험다이빙·펀다이빙), 이전 여행객 페르소나 4명은 참고로 보관 |
 | [docs/기능목록.md](docs/기능목록.md) | 기능 후보 10개 (꼭 필요 5 · 있으면 좋음 5, 인사이트·페르소나 근거) |
