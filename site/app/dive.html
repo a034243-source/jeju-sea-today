@@ -106,24 +106,14 @@
   .cond.bonus b{font-size:12px;color:#B5590A;margin-right:4px;align-self:center}
   .log .fr span.qd{background:#FFF4D6;color:#8A5A00}
   .log .fr span.qn{background:#F1F4F6;color:#9AA7B0;font-weight:600}
-  @media (max-width:520px){
-    .mission{max-width:52vw;font-size:10.5px;line-height:1.55;padding:6px 9px}
-    .mission div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .toast{top:168px;max-width:88vw}
-  }
   /* ===== 모바일 앱: 휴대폰(터치·좁은 화면)이 기본 ===== */
   .mo{display:none}
   @media (max-width:600px), (pointer:coarse){
     .mo{display:list-item}.pc{display:none}
     .hint{display:none}
     .top{padding-top:calc(10px + env(safe-area-inset-top))}
-    .dc{left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:128px;padding:7px 10px;border-radius:14px}
-    .dc .depth{font-size:23px}.dc .row{font-size:11px;margin-top:2px}.dc .lbl{font-size:9px}
-    .ctrl{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));grid-template-columns:60px 60px}
-    .ctrl button{width:60px;height:60px}
-    /* 숨비 자막은 하단 계기판·버튼 위 한 줄로 */
-    .sub{left:10px;right:10px;transform:none;max-width:none;bottom:calc(150px + env(safe-area-inset-bottom));font-size:13.5px;padding:7px 12px 7px 7px}
-    .sub .av{width:38px;height:38px}
+    .ctrl{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));grid-template-columns:54px 54px}
+    .ctrl button{width:54px;height:54px;font-size:12px;background:rgba(0,20,32,.38);border-width:1px}
     /* 브리핑: 입수 버튼은 엄지 닿는 아래에 고정 */
     .ov{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
     .ov .cta{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;max-width:none}
@@ -131,6 +121,38 @@
   }
   .guide{position:fixed;left:50%;top:118px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,30,45,.55);backdrop-filter:blur(4px);color:#fff;font-size:12.5px;font-weight:700;padding:6px 12px 6px 8px;border-radius:999px;pointer-events:none;z-index:5}
   .guide .arr{display:inline-block;color:#FFB15C;font-size:16px;transition:transform .15s}
+  /* ===== 휴대폰 다이빙 화면: 선택과 집중 =====
+     늘 보이는 것: 깊이·공기(왼쪽 아래), 갈 방향(위). 나머지는 잠깐 나왔다 사라지거나 눌러야 펼쳐져요 */
+  .mission .ar{display:none}
+  @media (max-width:600px), (pointer:coarse){
+    .top .chip{display:none}
+    .top .nm{font-size:14px;white-space:nowrap}
+    .dc{left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:96px;padding:6px 10px 8px;border-radius:12px;border-width:0;background:rgba(4,18,26,.5)}
+    .dc .lbl,.dc .opt{display:none}
+    .dc .depth{font-size:20px}.dc .depth small{font-size:11px}
+    .dc .row{font-size:11px;margin-top:1px}.dc .bar{height:4px;margin-top:2px}
+    .dc .asc{font-size:10px;margin-top:3px;height:auto}.dc .asc:empty{display:none}
+    /* 위쪽 한 자리: 알림 > 지켜보기 > 길잡이 순서로 하나만 보여요 */
+    .guide,.toast,.watch{top:calc(54px + env(safe-area-inset-top));bottom:auto;font-size:12px;line-height:1.4;padding:4px 11px;border-radius:99px;max-width:76vw;white-space:nowrap}
+    .guide{background:rgba(4,18,26,.42);font-weight:600;padding-left:7px;gap:5px}.guide .arr{font-size:13px}
+    .toast{background:rgba(255,248,238,.92);box-shadow:none}.toast b{font-size:12px}
+    .watch{background:rgba(4,18,26,.5)}.watch i{width:44px;height:5px}
+    .toast.on ~ .watch,.toast.on ~ .guide,.watch.on ~ .guide{visibility:hidden}
+    .warn{top:calc(86px + env(safe-area-inset-top));font-size:12px;padding:5px 11px}
+    .stopring,.stopring svg{width:96px;height:96px}.stopring div{font-size:10px}.stopring b{font-size:20px}
+    /* 숨비 말풍선: 작고 비치게 */
+    .sub{left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:min(300px,calc(100vw - 40px));bottom:calc(138px + env(safe-area-inset-bottom));
+      font-size:12px;line-height:1.4;gap:6px;padding:5px 11px 5px 6px;border-radius:14px;background:rgba(4,18,26,.56);color:#fff;box-shadow:none}
+    .sub .av{width:24px;height:24px}.sub b.who{display:none}
+    .sub.alert{background:rgba(255,255,255,.94);color:#10273A}
+    /* 퀘스트: 평소엔 숫자만, 누르면 펼쳐져요 */
+    .mission{left:auto;right:106px;top:calc(10px + env(safe-area-inset-top));min-width:0;max-width:none;height:36px;padding:0 12px;border-radius:99px;display:flex;align-items:center;background:rgba(0,20,32,.55);pointer-events:auto;cursor:pointer;z-index:6}
+    .mission::after{content:"";position:absolute;inset:-5px 0}
+    .mission b{font-size:12px;letter-spacing:0}.mission .qt,.mission div{display:none}
+    .mission.open{display:block;height:auto;right:12px;top:calc(54px + env(safe-area-inset-top));width:min(270px,calc(100vw - 24px));padding:10px 13px;border-radius:14px;font-size:12.5px;line-height:1.75;background:rgba(4,18,26,.86)}
+    .mission.open .qt{display:inline}.mission.open div{display:block}.mission.open .ar{display:inline;float:right;color:#fff}
+    .mission.open ~ .guide,.mission.open ~ .toast,.mission.open ~ .watch{visibility:hidden}
+  }
 </style>
 <!-- 3D 엔진(Three.js)과 데이터를 이 파일 안에 넣어서, 파일 하나만으로 인터넷 없이도 열려요 -->
 <script>
@@ -298,14 +320,14 @@ function saveDogam(arr){ try{ localStorage.setItem('jejuSea.dogam',JSON.stringif
 <div class="dc">
   <div class="lbl">DEPTH</div>
   <div class="depth"><span id="dep">0.0</span><small> m</small></div>
-  <div class="row"><span>MAX <b id="mx">0.0</b>m</span><span id="tm">00:00</span></div>
-  <div class="row"><span>AIR</span><span><b id="air">200</b> bar</span></div>
+  <div class="row opt"><span>MAX <b id="mx">0.0</b>m</span><span id="tm">00:00</span></div>
+  <div class="row"><span class="lb">AIR</span><span><b id="air">200</b> bar</span></div>
   <div class="bar"><i id="airbar"></i></div>
-  <div class="row"><span>TEMP</span><span id="tp">19°C</span></div>
+  <div class="row opt"><span>TEMP</span><span id="tp">19°C</span></div>
   <div class="asc" id="asc"></div>
 </div>
 
-<div class="mission" id="mission"></div>
+<div class="mission" id="mission" role="button" tabindex="0" aria-label="퀘스트 보기"></div>
 <div class="sub" id="sub"><div class="av" id="subAv"></div><div><b class="who">숨비 삼촌 (나)</b><span id="subT"></span></div></div>
 <div class="toast" id="toast"></div>
 <div class="watch" id="watch"></div>
@@ -1073,7 +1095,7 @@ QUESTS.forEach((q,i)=>q.id=i);
 function checkQuests(){
   for(const q of QUESTS){ if(S.qDone.has(q.id) || !q.ok()) continue;
     S.qDone.add(q.id);
-    toast(`<b>🏅 퀘스트 완료! (${S.qDone.size}/${QUESTS.length})</b><br>${q.icon} ${q.t}`);
+    toast(`<b>🏅 퀘스트 완료! (${S.qDone.size}/${QUESTS.length})</b><br>${q.icon} ${q.t}`, `<b>🏅 ${q.t}</b> 완료!`);
     if(S.qDone.size===QUESTS.length) say('퀘스트를 전부 깼수다! 오늘의 바다 탐험왕 인정! 이제 천천히 올라가요~','happy',5200);
   } }
 
@@ -1188,13 +1210,15 @@ const S={phase:'intro', t:0, air:200, maxDepth:0, diveTime:0, found:new Set(), t
 const WATCH_NEED=3;
 const STOP_NEED=15;
 let subTimer=0, toastTimer=0;
-function say(txt,mood='happy',ms=4200){ $('subAv').innerHTML=sumbiSVG(mood); $('subT').innerHTML=txt; $('sub').classList.add('on'); clearTimeout(subTimer); subTimer=setTimeout(()=>$('sub').classList.remove('on'),ms); }
+const MB=matchMedia('(max-width:600px), (pointer:coarse)');   // 휴대폰: 안내는 짧게, 하나씩
+$('mission').onclick=()=>{ if(MB.matches) $('mission').classList.toggle('open'); };
+function say(txt,mood='happy',ms=4200){ if(MB.matches && mood==='happy') ms=Math.min(ms,1600+txt.length*55); $('sub').classList.toggle('alert',mood!=='happy'); $('subAv').innerHTML=sumbiSVG(mood); $('subT').innerHTML=txt; $('sub').classList.add('on'); clearTimeout(subTimer); subTimer=setTimeout(()=>$('sub').classList.remove('on'),ms); }
 function once(key,fn){ if(!S.said[key]){ S.said[key]=1; fn(); } }
 // 알림은 줄 세워서 하나씩 (발견·퀘스트가 겹쳐도 안 묻혀요)
 const TQ=[]; let tBusy=false;
-function toast(html){ TQ.push(html); if(TQ.length>4) TQ.shift(); if(!tBusy) nextToast(); }
+function toast(html,short){ if(MB.matches) html=short||html.split('<br>')[0].replace(' 도감에 기록했어요',''); TQ.push(html); if(TQ.length>(MB.matches?2:4)) TQ.shift(); if(!tBusy) nextToast(); }
 function nextToast(){ const h=TQ.shift(); if(h===undefined){ tBusy=false; $('toast').classList.remove('on'); return; }
-  tBusy=true; $('toast').innerHTML=h; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(nextToast, TQ.length?2300:3200); }
+  tBusy=true; $('toast').innerHTML=h; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(nextToast, MB.matches?1600:TQ.length?2300:3200); }
 
 /* ============ 소리 (호흡·거품) ============ */
 let AC=null, sound=true, noiseBuf=null, amb=null;
@@ -1415,7 +1439,7 @@ function step(dt, auto){
           toast(`<b>🔍 ${p.name} 관찰 완료!</b><br>${sp?sp.info:''}`); }
         break; } }
     const wb=$('watch');
-    if(watching){ const k=Math.min(1,S.watch[watching]/WATCH_NEED); wb.innerHTML=`🔍 <b>${watching}</b> 지켜보는 중 <i><u style="width:${k*100}%"></u></i>`; wb.classList.add('on'); }
+    if(watching){ const k=Math.min(1,S.watch[watching]/WATCH_NEED); wb.innerHTML=`🔍 <b>${watching}</b> ${MB.matches?'':'지켜보는 중'} <i><u style="width:${k*100}%"></u></i>`; wb.classList.add('on'); }
     else wb.classList.remove('on');
     once('watchTip',()=>{ if(S.found.size>=1 && S.t>8) say('친구를 만나면 바로 가지 말고 옆에서 3초만 지켜봐요. 자세히 관찰하면 퀘스트가 채워져요!','happy',5200); });
     // 할망의 테왁 구슬
@@ -1465,7 +1489,7 @@ function step(dt, auto){
     const fx=fwd.x, fz=fwd.z; const ang=Math.atan2(fx*dz-fz*dx, fx*dx+fz*dz);
     guideEl.style.display='flex';
     guideEl.querySelector('.arr').style.transform=`rotate(${ang*180/Math.PI-90}deg)`;
-    guideEl.querySelector('.gt').textContent = tg ? `${/^(테왁|쓰레기)/.test(tg.name)?'다음 목표':'다음 친구'}: ${tg.name} · ${dist.toFixed(0)}m` : (S.stopDone? `수면의 테왁으로 · ${dist.toFixed(0)}m` : '5m에서 안전정지 → 테왁으로');
+    guideEl.querySelector('.gt').textContent = tg ? `${MB.matches?'':/^(테왁|쓰레기)/.test(tg.name)?'다음 목표: ':'다음 친구: '}${tg.name} · ${dist.toFixed(0)}m` : (S.stopDone? `수면의 테왁으로 · ${dist.toFixed(0)}m` : (MB.matches?'5m에서 안전정지':'5m에서 안전정지 → 테왁으로'));
   } else guideEl.style.display='none';
 
   // 환경 애니메이션
@@ -1505,8 +1529,8 @@ function render(){
   $('tp').textContent=`${(C.sst - Math.min(3,depth*.12)).toFixed(0)}°C`;
   // 탐구 미션판
   if(!window.__mis) window.__mis={ sp:[...new Set(POIS.filter(p=>!p.lm).map(p=>p.name))], lm:[...new Set(POIS.filter(p=>p.lm).map(p=>p.name))] };
-  { const todo=QUESTS.filter(q=>!S.qDone.has(q.id)).slice(0,innerWidth<520?2:4);
-    const html=`<b>🏅 퀘스트 ${S.qDone.size}/${QUESTS.length}</b>
+  { const todo=QUESTS.filter(q=>!S.qDone.has(q.id)).slice(0,4);
+    const html=`<b>🏅 <span class="qt">퀘스트 </span>${S.qDone.size}/${QUESTS.length}<span class="ar">✕</span></b>
       ${todo.map(q=>`<div>${q.icon} ${q.t}${q.pg?` <em>${q.pg()}</em>`:''}</div>`).join('')}
       ${S.qDone.size?`<div class="done">✓ 완료 ${S.qDone.size}개</div>`:''}
       ${!todo.length?'<div class="done">전부 완료! 천천히 올라가요</div>':''}`;
