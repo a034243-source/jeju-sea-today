@@ -178,6 +178,7 @@ ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:v
 .four.three{grid-template-columns:repeat(3,1fr)}
 .pts.one{grid-template-columns:1fr}
 .h3.gap{margin-top:26px}
+.wideshot img{border-radius:20px;box-shadow:0 14px 34px rgba(11,57,84,.2)}
 
 /* 발표 화면에서는 뒤에서도 보이게 글자를 키워요 */
 @media print,screen and (min-width:900px){
@@ -358,6 +359,26 @@ ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:v
 </section>
 
 <section class="s shore" data-d="0">
+  <h2>처음엔 여행객 설문으로 불편을 찾아봤어요</h2>
+  <div class="two wideL">
+    <div>
+      <p class="lab">제주 여행에서 가장 불편했던 것 (여러 개 고르기)</p>
+      <div class="bars">
+        <div class="on"><span>날씨로 바뀐 일정</span><i style="--v:40"></i><b>40%</b></div>
+        <div><span>비용</span><i style="--v:40"></i><b>40%</b></div>
+        <div><span>이동</span><i style="--v:38"></i><b>38%</b></div>
+        <div><span>식당 이용</span><i style="--v:28"></i><b>28%</b></div>
+      </div>
+    </div>
+    <div class="side">
+      <p>날씨로 계획을 바꾼 사람은 60%, 그중 57%가 대신 할 거리를 찾기 어려웠어요.</p>
+      <p>여기서 얻은 <b>오늘 바다 상태로 추천하기</b>와 <b>거친 날 대안</b>은 지금 앱에도 남아 있어요.</p>
+    </div>
+  </div>
+  <p class="src">AI로 만든 가상 응답 50건이에요. 설문지, 설문 사이트, 웹 리포트, Word·Excel 보고서까지 만들어 봤어요</p>
+</section>
+
+<section class="s shore" data-d="0">
   <h2>대상을 여행객 전체에서 다이버로 좁혔어요</h2>
   <div class="two mid">
     <div class="hero-n"><b>32<i>%</i></b><p>제주에서 체험다이빙·스쿠버다이빙을 해 보고 싶어요 <span>50명 중 16명 · 스노클링까지 더하면 48%</span></p></div>
@@ -496,6 +517,19 @@ ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:v
   <p class="src">설계한 흐름이에요. 다이버가 실제로 써 보는 테스트는 아직 하지 않았어요</p>
 </section>
 
+<section class="s shore" data-d="9">
+  <h2>화면 5개 중 3개가 끝났고 2개를 다듬고 있어요</h2>
+  <table class="t">
+    <tr><th>화면</th><th>지금 있는 것</th><th>남은 것</th><th>상태</th></tr>
+    <tr><td>오늘 바다</td><td>경험 선택, 오늘·내일, 추천 카드, 신호등 지도</td><td>모레 이후 예보</td><td class="st ok">완성</td></tr>
+    <tr><td>포인트 안내</td><td>바다 상태, 슈트, 지형, 생물, 자격</td><td>실제 경험으로 설명 채우기</td><td class="st part">일부</td></tr>
+    <tr><td>강사에게 물어볼 것</td><td>질문 3개, 복사하기</td><td>저장하기, 버디에게 보내기</td><td class="st ok">완성</td></tr>
+    <tr><td>3D 미리 다이빙</td><td>다이빙, 퀘스트, 보고서, 도감</td><td>실제 지형과 비교</td><td class="st ok">완성</td></tr>
+    <tr><td>숨비에게 묻기</td><td>경험별 질문과 준비된 답변</td><td>AI 대화</td><td class="st part">일부</td></tr>
+  </table>
+  <p class="src">나중에 하단 탭 3개(오늘 바다 · 미리 다이빙 · 숨비에게 묻기)로 나눌 계획이에요</p>
+</section>
+
 <section class="s water" data-d="10">
   <h2>처음 열면 다이빙 경험부터 물어봐요</h2>
   <div class="two wideL">
@@ -603,6 +637,24 @@ ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:v
   </div>
 </section>
 
+<section class="s shore" data-d="7">
+  <h2>경험과 날씨를 바꿔 가며 24가지를 확인했어요</h2>
+  <div class="two">
+    <table class="t">
+      <tr><th>바꿔 본 것</th><th>가짓수</th></tr>
+      <tr><td>다이빙 경험</td><td>3 (체험, 오픈워터, 어드밴스드)</td></tr>
+      <tr><td>바다 상태</td><td>4 (실시간, 잔잔, 북서풍, 거친 날)</td></tr>
+      <tr><td>날짜</td><td>2 (오늘, 내일)</td></tr>
+    </table>
+    <div class="side">
+      <p><b>거친 날은 경험과 상관없이 모두 ‘쉬어요’</b>가 나왔어요.</p>
+      <p>연결이 끊기면 예시 데이터라고 알려 줘요.</p>
+      <p>휴대폰 크기에서 화면 밖으로 넘치는 곳이 없었어요.</p>
+    </div>
+  </div>
+  <p class="src">브라우저의 휴대폰 크기 화면에서 확인했어요. 실제 바다와 추천이 맞는지는 아직 확인하지 않았어요</p>
+</section>
+
 <section class="s shore" data-d="3">
   <h2>만들면서 대상을 다시 정하고 앱까지 고쳤어요</h2>
   <div class="days">
@@ -611,6 +663,26 @@ ol.num li::before{counter-increment:n;content:counter(n);font-weight:800;color:v
     <div><h3>3일차 <small>근거와 설계</small></h3><ul><li>설문 리포트, 인사이트 5가지</li><li>콘셉트, 랜딩페이지, 3D 개선</li><li>대상을 다이버로 바꾸고 기획서 수정</li><li>앱을 체험·펀다이빙용으로 수정</li></ul></div>
   </div>
   <p class="take">가장 큰 변화는 <b>대상</b>이에요. 여행객 모두를 도우려다, 처음 만들고 싶었던 이유인 다이버로 돌아왔어요.</p>
+</section>
+
+<section class="s water" data-d="4">
+  <h2>앱 첫 화면도 이렇게 달라졌어요</h2>
+  <div class="two phones">
+    <figure><img src="images/deck-before.jpg" alt="고치기 전 첫 화면. 시연용 날씨 버튼, 바다 수치 네 개, 추천 지도"><figcaption><b>고치기 전</b>날씨 버튼과 숫자, 지도가 한꺼번에 보였어요. 누구에게나 같은 추천이었어요.</figcaption></figure>
+    <figure><img src="images/deck-nw.jpg" alt="고친 뒤 첫 화면. 경험 선택, 오늘·내일, 추천 포인트 카드"><figcaption><b>고친 뒤</b>내 경험에 맞는 포인트 하나와 이유가 먼저 보여요. 내일 바다도 볼 수 있어요.</figcaption></figure>
+  </div>
+</section>
+
+<section class="s shore" data-d="3">
+  <h2>앱을 소개하는 랜딩페이지도 만들었어요</h2>
+  <div class="two wideL">
+    <figure class="wideshot"><img src="images/deck-landing.jpg" alt="랜딩페이지 첫 화면. 오늘 들어갈 바다, 알고 들어가요"></figure>
+    <div class="side">
+      <p><b>“오늘 들어갈 바다, 알고 들어가요”</b></p>
+      <p>누구를 위한 앱인지, 무엇을 알려 주는지, 언제 쉬어야 하는지를 차례로 보여 줘요.</p>
+      <p><a href="https://a034243-source.github.io/jeju-survey/landing/" target="_blank" rel="noopener">랜딩페이지 열기</a></p>
+    </div>
+  </div>
 </section>
 
 <section class="s shore" data-d="2">
