@@ -19,7 +19,7 @@
 | [docs/페르소나.md](docs/페르소나.md) | 대표 그룹별 가상 페르소나 4명 (상황, 불편한 순간, 바라는 것, 쓰는 순간, 근거 숫자) |
 | [docs/기능목록.md](docs/기능목록.md) | 기능 후보 10개 (꼭 필요 5 · 있으면 좋음 5, 인사이트·페르소나 근거) |
 | [docs/화면목록.md](docs/화면목록.md) | 처음 만들 화면 5개 (목적·꼭 들어갈 요소·다음 화면) |
-| [flow.html](flow.html) | 메뉴 구조도 (확정: 탭 3개 '바닷속 깊이 나무') + 핵심 페르소나 이용 흐름도 (헤맬 지점 빨간색) |
+| [flow.html](flow.html) | 메뉴 구조도 (확정: 탭 3개 '바닷속 깊이 나무') + 핵심 페르소나 이용 흐름도 (헤맬 지점 빨간색) · 공개 주소: https://a034243-source.github.io/jeju-survey/flow/ |
 | [docs/설문지.md](docs/설문지.md) | 제주 여행자 불편 조사 설문지 (11문항) |
 | [survey.html](survey.html) · [survey-qr.png](survey-qr.png) | 휴대폰용 설문 사이트와 QR 코드 |
 | [docs/구글폼_문항생성.gs](docs/구글폼_문항생성.gs) | 구글 폼 문항을 만드는 Apps Script |
