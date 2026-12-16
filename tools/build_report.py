@@ -237,6 +237,85 @@ def build_insights(rows, form, by):
     ]
 
 
+# 응답자 그룹: 여행 방식(동행)이 불편·원하는 기능을 가장 크게 가르는 축이라 동행으로 묶어요.
+# 수가 적은 '가족(아이 없이)'·'단체·모임'은 '어른끼리'로 합쳐요.
+SEGMENTS = [
+    ("혼자 온 자유 여행자", ["혼자"]),
+    ("친구·연인과 온 여행자", ["친구·연인"]),
+    ("아이와 온 가족", ["가족 (아이 동반)"]),
+    ("어른끼리 온 가족·단체", ["가족 (아이 없이)", "단체·모임"]),
+]
+
+
+def build_segments(rows, form):
+    col = {short(f["title"])[0]: i for i, f in enumerate(form, start=1)}
+    opts = {short(f["title"])[0]: f["options"] for f in form}
+    n = len(rows)
+
+    def picks(r, no):
+        return parse_multi(r[col[no]], opts[no])[0]
+
+    def share(rs, no, multi):
+        """보기별 (인원, 비율) — 없어요·기타 제외"""
+        c = Counter()
+        base = 0
+        for r in rs:
+            if r[col[no]] in (None, ""):
+                continue
+            base += 1
+            c.update(picks(r, no) if multi else [r[col[no]]])
+        out = {o: c.get(o, 0) for o in opts[no] if not any(w in o for w in NONE_WORDS)}
+        return out, base
+
+    def tops(d, base, k=1):
+        best = sorted(d.items(), key=lambda kv: -kv[1])
+        hi = best[0][1]
+        tied = [o for o, v in best if v == hi][:3] if k == 1 else [o for o, _ in best[:k]]
+        return [{"label": o.split(" (")[0], "full": o, "count": d[o], "pct": pct(d[o], base)} for o in tied]
+
+    all4, b4all = share(rows, 4, True)
+    all9, b9all = share(rows, 9, True)
+    others = [r for r in rows if not any(r[col[2]] in labels for _, labels in SEGMENTS)]
+    out = []
+    for name, labels in SEGMENTS:
+        rs = [r for r in rows if r[col[2]] in labels]
+        if name.startswith("어른끼리"):
+            rs += others  # 동행 '기타'가 있으면 여기에
+        if not rs:
+            continue
+        g = len(rs)
+        ages, _ = share(rs, 1, False)
+        age_top = tops(ages, g, k=2)
+        young = sum(ages.get(a, 0) for a in ("10대", "20대", "30대"))
+        comp, _ = share(rs, 2, False)
+        visits, b3 = share(rs, 3, False)
+        repeat = visits.get("2~3번째", 0) + visits.get("4번째 이상", 0)
+        s4, b4 = share(rs, 4, True)
+        s9, b9 = share(rs, 9, True)
+        move = s4.get("이동 (렌터카·버스·택시 등)", 0)
+        move_all = all4.get("이동 (렌터카·버스·택시 등)", 0)
+        nav = s9.get("이동 안내 (교통·길찾기)", 0)
+        # 전체보다 이 그룹에서 특히 높은 불편·기능 (차이가 가장 큰 것)
+        lifts = []
+        for no, s, b, a, ab in ((4, s4, b4, all4, b4all), (9, s9, b9, all9, b9all)):
+            for o in s:
+                d = pct(s[o], b) - pct(a[o], ab)
+                lifts.append((d, no, o, pct(s[o], b), pct(a[o], ab)))
+        d, lno, lo, lp, la = max(lifts)
+        water = sum(any(x in picks(r, 8) for x in ("스노클링", "체험다이빙·스쿠버다이빙")) for r in rs)
+        out.append({
+            "name": name, "n": g, "pct": pct(g, n),
+            "companion": ", ".join(f"{k.split(' (')[0] if len(labels) > 1 else k} {v}명" for k, v in comp.items() if v),
+            "age": " · ".join(f"{a['label']} {a['pct']}%" for a in age_top) + f" (10~30대 {pct(young, g)}%)",
+            "repeat": pct(repeat, b3),
+            "move": f"이동이 불편했다 {pct(move, b4)}% (전체 {pct(move_all, b4all)}%) · 이동 안내 기능 원함 {pct(nav, b9)}%",
+            "pain": tops(s4, b4), "want": tops(s9, b9),
+            "standout": f"‘{lo.split(' (')[0]}’ {'불편' if lno == 4 else '기능'} {lp}% (전체 {la}%보다 {d}%p 높음)" if d > 0 else "",
+            "water": pct(water, g),
+        })
+    return out
+
+
 def group_comments(answers):
     groups = {}
     for a in answers:
@@ -304,6 +383,7 @@ def main():
 
     by = {q["no"]: q for q in questions}
     insights = build_insights(rows, form, by)
+    segments = build_segments(rows, form)
     for q in questions:
         q.pop("water", None)
 
@@ -325,7 +405,7 @@ def main():
         "source": a.xlsx.replace("\\", "/").split("/")[-1],
         "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
-    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6, "insights": insights}, ensure_ascii=False)
+    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6, "insights": insights, "segments": segments}, ensure_ascii=False)
     html = TEMPLATE.replace("/*DATA*/null", data.replace("</", "<\\/"))
     open(a.out_html, "w", encoding="utf-8").write(html)
     print("saved", a.out_html, "responses", n)
@@ -334,6 +414,8 @@ def main():
     print("Q10 themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
     for i, it in enumerate(insights, 1):
         print(f"인사이트{i} {it['title']} | {it['evidence']}")
+    for s in segments:
+        print(json.dumps(s, ensure_ascii=False))
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -453,6 +535,23 @@ TEMPLATE = r"""<!DOCTYPE html>
   .tag{flex:none; font-size:11.5px; font-weight:700; color:var(--ink-2); border:1px solid var(--line); background:var(--page); border-radius:6px; padding:1px 7px}
   .tag.app{color:var(--ink); border-color:var(--accent); background:transparent}
   .ins-note{font-size:13px; color:var(--warn-ink); background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:8px 12px; margin-bottom:10px}
+
+  /* 응답자 그룹 */
+  .seg-intro{font-size:14px; margin-bottom:14px}
+  .seg-grid{display:grid; grid-template-columns:1fr; gap:12px; margin-top:18px}
+  @media (min-width:640px){ .seg-grid{grid-template-columns:1fr 1fr} }
+  .seg-card{border:1px solid var(--line); border-radius:14px; padding:16px; background:var(--page)}
+  .seg-card h3{font-size:16px; display:flex; align-items:center; gap:8px}
+  .seg-card h3 i{flex:none; width:12px; height:12px; border-radius:3px}
+  .seg-size{font-size:13.5px; color:var(--ink-2); margin:2px 0 10px 20px}
+  .seg-size b{font-size:22px; color:var(--ink); margin-right:2px}
+  .seg-card dl{display:grid; grid-template-columns:auto 1fr; gap:6px 12px; font-size:13.5px}
+  .seg-card dt{color:var(--ink-2); white-space:nowrap}
+  .seg-card dt.key, .seg-card dd.key{font-weight:700; color:var(--ink)}
+  .seg-card dd.key{border-top:1px dashed var(--line)}
+  .seg-card dt.key{border-top:1px dashed var(--line)}
+  .muted-num{font-weight:400; color:var(--ink-2); white-space:nowrap}
+  .seg-foot{font-size:12.5px; color:var(--ink-2); margin-top:14px; line-height:1.7}
 
   details{margin-top:12px; font-size:13.5px}
   summary{cursor:pointer; color:var(--ink-2); width:max-content}
@@ -575,6 +674,34 @@ let html = `
       <p class="ins-row"><span class="tag app">앱 반영</span>${esc(it.action)}</p>
     </div></li>`).join('')}</ol>
 </section>`;
+
+const SEG = DATA.segments || [];
+if (SEG.length){
+  const list = xs => xs.map(x => `‘${esc(x.label)}’`).join(', ') + ` <span class="muted-num">${xs.length > 1 ? '각 ' : ''}${xs[0].pct}% · ${xs[0].count}명</span>`;
+  html += `<div class="sec-title">응답자 그룹 ${SEG.length}개</div>
+  <section class="card segs" aria-label="응답자 그룹">
+    <p class="seg-intro">불편과 원하는 기능이 가장 크게 갈리는 <b>동행</b>을 기준으로 응답자를 묶었어요. 수가 적은 ‘가족(아이 없이)’과 ‘단체·모임’은 한 그룹으로 합쳤어요.</p>
+    <div class="seg" role="img" aria-label="그룹별 비율">${SEG.map((g, i) => `<div class="part" ${hit(g.name, g.n, S.n)} data-pctlabel="${g.pct}%"
+        style="flex:${g.n} 1 0; background:var(${CAT[i]}); color:var(${DARK_TEXT_ON.has(CAT[i]) ? '--on-light' : '--on-dark'})"><span></span></div>`).join('')}</div>
+    <div class="legend">${SEG.map((g, i) => `<span><i style="background:var(${CAT[i]})"></i>${esc(g.name)} ${g.n}명</span>`).join('')}</div>
+    <div class="seg-grid">${SEG.map((g, i) => `
+      <article class="seg-card">
+        <h3><i style="background:var(${CAT[i]})"></i>${esc(g.name)}</h3>
+        <div class="seg-size"><b>${g.pct}%</b> ${g.n}명</div>
+        <dl>
+          <dt>동행</dt><dd>${esc(g.companion)}</dd>
+          <dt>연령</dt><dd>${esc(g.age)}</dd>
+          <dt>이동</dt><dd>${esc(g.move)}</dd>
+          <dt>재방문</dt><dd>2번째 이상 ${g.repeat}% · 물속 활동 관심 ${g.water}%</dd>
+          <dt class="key">가장 큰 불편</dt><dd class="key">${list(g.pain)}</dd>
+          <dt class="key">가장 원하는 기능</dt><dd class="key">${list(g.want)}</dd>
+          ${g.standout ? `<dt>눈에 띄는 점</dt><dd>${esc(g.standout)}</dd>` : ''}
+        </dl>
+      </article>`).join('')}</div>
+    <p class="seg-foot">※ 설문에 ‘이동 수단’을 묻는 문항이 없어서, 이동은 ‘이동이 불편했다’(Q4)와 ‘이동 안내 기능을 원한다’(Q9) 비율로 대신 보여 줘요. 렌터카·버스 등 실제 수단을 알려면 문항을 추가해야 해요.<br>
+    ※ 그룹마다 ${Math.min(...SEG.map(g => g.n))}~${Math.max(...SEG.map(g => g.n))}명이라 1~2명 차이로도 비율이 크게 바뀌어요. 경향을 보는 용도로만 써 주세요.</p>
+  </section>`;
+}
 
 Q.forEach(q => {
   if (SECTIONS[q.no]) html += `<div class="sec-title">${SECTIONS[q.no]}</div>`;
