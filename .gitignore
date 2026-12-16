@@ -1,0 +1,24 @@
+# ── 비밀 정보 (API 키, 비밀번호 등) ──
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+secrets.json
+credentials.json
+
+# ── Office 문서를 열 때 생기는 임시 파일 ──
+~$*
+
+# ── 운영체제가 만드는 파일 ──
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# ── 편집기·도구 설정 ──
+.vscode/
+.idea/
+.claude/settings.local.json
+
+# ── 개발 도구가 만드는 폴더 ──
+node_modules/
