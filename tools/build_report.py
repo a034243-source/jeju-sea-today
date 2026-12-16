@@ -359,8 +359,26 @@ def main():
     ap.add_argument("--simulated", action="store_true")
     a = ap.parse_args()
 
-    form = json.load(open(a.form_json, encoding="utf-8"))
-    ws = openpyxl.load_workbook(a.xlsx, read_only=True).worksheets[0]
+    d = build_data(a.xlsx, a.form_json, a.simulated)
+    questions, insights, segments = d["questions"], d["insights"], d["segments"]
+    by = {q["no"]: q for q in questions}
+    data = json.dumps(d, ensure_ascii=False)
+    html = TEMPLATE.replace("/*DATA*/null", data.replace("</", "<\\/"))
+    open(a.out_html, "w", encoding="utf-8").write(html)
+    print("saved", a.out_html, "responses", d["summary"]["n"])
+    for q in questions:
+        print(f"Q{q['no']} [{q['chart']}]", " / ".join(q["analysis"]))
+    print("themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
+    for i, it in enumerate(insights, 1):
+        print(f"인사이트{i} {it['title']} | {it['evidence']}")
+    for s in segments:
+        print(json.dumps(s, ensure_ascii=False))
+
+
+def build_data(xlsx, form_json, simulated=False):
+    """응답 엑셀 → 리포트 데이터 (report.html·report.xlsx가 함께 써요)"""
+    form = json.load(open(form_json, encoding="utf-8"))
+    ws = openpyxl.load_workbook(xlsx, read_only=True).worksheets[0]
     width = len(form) + 1
     rows = [tuple(r) + (None,) * (width - len(r)) for r in ws.iter_rows(min_row=2, values_only=True) if r and r[0]]
     stamps = [r[0] for r in rows if isinstance(r[0], datetime)]
@@ -426,21 +444,11 @@ def main():
             {"label": "대신 할 거리 찾기가 어려웠음", "value": f"{pct(hard, by[6]['base'])}%", "sub": f"계획을 바꾼 {by[6]['base']}명 중 {hard}명"},
             {"label": "해 보고 싶은 바다 활동 있음", "value": f"{pct(sea, by[8]['base'])}%", "sub": f"{sea}명 / {by[8]['base']}명"},
         ],
-        "simulated": a.simulated,
-        "source": a.xlsx.replace("\\", "/").split("/")[-1],
+        "simulated": simulated,
+        "source": xlsx.replace("\\", "/").split("/")[-1],
         "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
-    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6, "insights": insights, "segments": segments}, ensure_ascii=False)
-    html = TEMPLATE.replace("/*DATA*/null", data.replace("</", "<\\/"))
-    open(a.out_html, "w", encoding="utf-8").write(html)
-    print("saved", a.out_html, "responses", n)
-    for q in questions:
-        print(f"Q{q['no']} [{q['chart']}]", " / ".join(q["analysis"]))
-    print("themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
-    for i, it in enumerate(insights, 1):
-        print(f"인사이트{i} {it['title']} | {it['evidence']}")
-    for s in segments:
-        print(json.dumps(s, ensure_ascii=False))
+    return {"summary": summary, "questions": questions, "scale6": SCALE6, "insights": insights, "segments": segments}
 
 
 TEMPLATE = r"""<!DOCTYPE html>
