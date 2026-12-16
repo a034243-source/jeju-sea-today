@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<script src="phone-frame.js"></script>
 <title>3D 다이빙 · 오늘의 제주 바다</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
@@ -1153,7 +1154,7 @@ document.querySelectorAll('.pick button').forEach(b=>b.onclick=()=>{
 // 보통 브라우저: 주소를 바꿔 새로 열어요.
 // Claude 미리보기 창(data: 주소)은 이동·새로고침을 막아서, 같은 파일을 새 화면(iframe)으로 다시 띄워요
 function switchSpot(qs){
-  if(window.parent!==window && window.parent.__switchSpot){ window.parent.__switchSpot(qs); return; }
+  try{ if(window.parent!==window && window.parent.__switchSpot){ window.parent.__switchSpot(qs); return; } }catch(e){}
   if(location.protocol!=='data:'){ location.href='dive.html?'+qs+'#'+qs; return; }
   window.__switchSpot(qs);
 }
