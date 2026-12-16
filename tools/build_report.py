@@ -590,7 +590,41 @@ TEMPLATE = r"""<!DOCTYPE html>
   .tip.show{opacity:1}
   .tip b{display:block}
   footer{margin-top:36px; font-size:12.5px; color:var(--ink-2); line-height:1.7}
-  @media print{ .tip{display:none} details{display:none} .card{break-inside:avoid} }
+  /* PDF로 저장 버튼 */
+  .head-row{display:flex; justify-content:space-between; align-items:center; gap:12px}
+  .pdf-btn{flex:none; display:inline-flex; align-items:center; gap:6px; font:inherit; font-size:14px; font-weight:700; color:#fff; background:var(--series); border:0; border-radius:99px; padding:9px 16px; cursor:pointer; box-shadow:0 4px 12px rgba(14,110,140,.25)}
+  .pdf-btn:hover{filter:brightness(1.08)}
+  .pdf-btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  @media (prefers-color-scheme:dark){ .pdf-btn{color:#0F1214} }
+
+  /* ── 인쇄·PDF (A4) ── */
+  @page{size:A4 portrait; margin:12mm 11mm}
+  @media print{
+    :root{
+      color-scheme:light;
+      --page:#FFFFFF; --surface:#FFFFFF; --ink:#1F2A30; --ink-2:#5E6E76; --line:#DCE6E8; --grid:#E7E7E7; --axis:#C2C2C2;
+      --series:#0E6E8C; --muted:#B4C1C6; --accent:#E5730A;
+      --warn-bg:#FFF4D6; --warn-ink:#6B4A00; --warn-line:#F1D48A;
+      --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17;
+      --neg2:#c93536; --neg1:#ee8a8a; --mid:#d9d9d9; --pos1:#84b9f3; --pos2:#1b64be;
+    }
+    html, body{background:#fff}
+    *{-webkit-print-color-adjust:exact; print-color-adjust:exact}   /* 막대 색이 빠지지 않게 */
+    .no-print, .tip, details{display:none !important}
+    .wrap{max-width:none; padding:0}
+    .card{box-shadow:none; margin-top:10px; padding:14px 16px}
+    /* 그래프가 페이지 중간에 잘리지 않게: 카드·그룹·인사이트 단위로 묶기 */
+    .card, .tile, .seg-card, .insights li, .theme, .analysis, .cols, .seg, .div-wrap, .rank .row, .banner{break-inside:avoid; page-break-inside:avoid}
+    .card.long{break-inside:auto; page-break-inside:auto}   /* 한 페이지보다 긴 주관식 카드는 주제 단위로 나눠요 */
+    .sec-title, .q h3, .q .base{break-after:avoid; page-break-after:avoid}
+    .q h3{break-inside:avoid}
+    .sec-title.before-long{break-before:page; page-break-before:always}   /* 긴 주관식은 새 페이지에서 시작 (제목만 남지 않게) */
+    .sec-title{margin-top:18px}
+    .hero{grid-template-columns:1fr 2fr}
+    .tiles{grid-template-columns:repeat(3,1fr)}
+    .seg-grid{grid-template-columns:1fr 1fr}
+    footer{margin-top:16px}
+  }
 </style>
 </head>
 <body>
@@ -679,7 +713,11 @@ function themes(q){
 
 let html = `
 <header>
-  <div class="eyebrow">제주 여행 경험 조사 · 결과 리포트</div>
+  <div class="head-row">
+    <div class="eyebrow">제주 여행 경험 조사 · 결과 리포트</div>
+    <button type="button" class="pdf-btn no-print" id="pdfBtn" aria-label="리포트를 A4 PDF로 저장">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>PDF로 저장</button>
+  </div>
   <h1>${S.simulated ? `테스트 응답 ${S.n}건` : `여행자 ${S.n}명의 응답`}을 정리했어요</h1>
   <div class="meta">${S.period ? `수집 ${esc(S.period[0])} ~ ${esc(S.period[1])}` : ''} · 원본 ${esc(S.source)}</div>
   ${S.simulated ? `<div class="banner" role="note"><div>⚠️</div><div><b>테스트용 가상 응답이에요</b>실제 여행자가 아니라 스크립트가 무작위로 만든 응답 ${S.n}건이에요. 리포트 구성을 확인하기 위한 데이터라서, 아래 숫자와 분석을 근거로 결론을 내리면 안 돼요.</div></div>` : ''}
@@ -690,7 +728,7 @@ let html = `
     <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}</div></div>
 </div>
 <div class="sec-title">핵심 인사이트 ${DATA.insights.length}가지</div>
-<section class="card insights" aria-label="핵심 인사이트">
+<section class="card insights long" aria-label="핵심 인사이트">
   ${S.simulated ? `<p class="ins-note">가상 응답으로 계산한 예시예요. 실제 응답을 받으면 같은 방법으로 다시 계산해 확인해야 해요.</p>` : ''}
   <ol>${DATA.insights.map((it, i) => `
     <li><div class="ins-no">${i + 1}</div><div>
@@ -704,7 +742,7 @@ const SEG = DATA.segments || [];
 if (SEG.length){
   const list = xs => xs.map(x => `‘${esc(x.label)}’`).join(', ') + ` <span class="muted-num">${xs.length > 1 ? '각 ' : ''}${xs[0].pct}% · ${xs[0].count}명</span>`;
   html += `<div class="sec-title">응답자 그룹 ${SEG.length}개</div>
-  <section class="card segs" aria-label="응답자 그룹">
+  <section class="card segs long" aria-label="응답자 그룹">
     <p class="seg-intro">불편과 원하는 기능이 가장 크게 갈리는 <b>동행</b>을 기준으로 응답자를 묶었어요. 수가 적은 ‘가족(아이 없이)’과 ‘단체·모임’은 한 그룹으로 합쳤어요.</p>
     <div class="seg" role="img" aria-label="그룹별 비율">${SEG.map((g, i) => `<div class="part" ${hit(g.name, g.n, S.n)} data-pctlabel="${g.pct}%"
         style="flex:${g.n} 1 0; background:var(${CAT[i]}); color:var(${DARK_TEXT_ON.has(CAT[i]) ? '--on-light' : '--on-dark'})"><span></span></div>`).join('')}</div>
@@ -730,13 +768,13 @@ if (SEG.length){
 }
 
 Q.forEach(q => {
-  if (SECTIONS[q.no]) html += `<div class="sec-title">${SECTIONS[q.no]}</div>`;
+  if (SECTIONS[q.no]) html += `<div class="sec-title${q.chart === 'themes' ? ' before-long' : ''}">${SECTIONS[q.no]}</div>`;
   const multi = q.kind === 'multi';
   let base = q.chart === 'themes'
     ? `응답 ${q.answers.length}명 / 전체 ${q.base}명 (선택 문항) · 비슷한 의견끼리 묶어 많은 순으로 보여 줘요`
     : `응답 ${q.base}명${multi ? ' · 복수 선택이라 합계가 100%를 넘을 수 있어요' : ''}${q.skipped ? ` · ${q.skipped}명은 이 문항을 건너뛰었어요` : ''}`;
   const body = {column, segment, diverging, rank, themes}[q.chart](q);
-  html += `<section class="card q" aria-labelledby="q${q.no}">
+  html += `<section class="card q${q.chart === 'themes' ? ' long' : ''}" aria-labelledby="q${q.no}">
     <h3 id="q${q.no}"><span class="no">Q${q.disp}</span>${esc(q.text)}<span class="chart-kind">${KIND[q.chart]}</span></h3>
     <div class="base">${base}</div>
     ${body}
@@ -760,6 +798,11 @@ function fitLabels(){
   });
 }
 fitLabels(); addEventListener('resize', fitLabels);
+
+/* PDF로 저장: 인쇄 화면을 열어요 (대상에서 'PDF로 저장' 선택). 용지는 @page에서 A4로 지정 */
+document.getElementById('pdfBtn').addEventListener('click', () => { hide(); window.print(); });
+addEventListener('beforeprint', () => { hide(); fitLabels(); });
+addEventListener('afterprint', fitLabels);
 
 /* 툴팁 (마우스·키보드·터치) */
 const tip = document.getElementById('tip');
