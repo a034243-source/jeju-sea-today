@@ -3,31 +3,55 @@
 사용법:
   python build_report.py <응답.xlsx> <form_structure.json> <report.html> [--simulated]
 
+- 문항 성격에 맞춰 차트를 골라요.
+    연령대(순서 있는 항목)      → 세로 막대
+    한 개만 고르는 문항          → 분할 막대 (전체 100%를 나눠 보여 줌)
+    쉽다↔어렵다 척도 문항        → 가운데 기준 막대 (보통을 가운데에)
+    여러 개 고르는 문항          → 많은 순 가로 막대
+    주관식                       → 비슷한 의견끼리 묶어 많은 순
+- 각 차트 아래에 데이터로 계산한 분석 문장을 2~3줄 달아요.
 --simulated : 테스트용 가상 응답일 때 리포트 맨 위에 경고 배너를 달아요.
 """
 import argparse
 import json
+import re
 from collections import Counter
 from datetime import datetime
 
 import openpyxl
 
-NONE_WORDS = ("없었어요", "없어요")   # '없음' 보기 판별
+NONE_WORDS = ("없었어요", "없어요")
+
+# 차트 종류 (문항 번호 → 형태)
+CHART = {1: "column", 2: "segment", 3: "segment", 4: "rank", 5: "segment",
+         6: "diverging", 7: "rank", 8: "rank", 9: "rank", 10: "themes"}
+
+# 6번 척도: 어려움(음) ↔ 보통 ↔ 쉬움(양)
+SCALE6 = {"neg": ["매우 어려웠어요", "어려웠어요"], "mid": "보통이었어요", "pos": ["쉬웠어요", "매우 쉬웠어요"]}
+
+# 주관식 묶음 규칙: (주제, 키워드들) — 위에서부터 먼저 맞는 주제로 묶어요
+THEMES = [
+    ("날씨·바다 상황에 맞춘 대안 추천", ["비 오는", "바람", "파도", "대신 갈", "일정이 바뀌", "물놀이 가능", "날씨"]),
+    ("교통·주차 정보", ["버스", "렌터카", "주차", "교통", "배차"]),
+    ("식당·맛집 정보", ["식당", "맛집", "웨이팅"]),
+    ("나에게 맞는 코스·정보 정리", ["코스", "오름", "정보", "일정"]),
+    ("덜 붐비는 곳·시간", ["붐", "혼잡", "사람이 많"]),
+    ("체험 프로그램 비교", ["체험", "업체", "다이빙", "스노클"]),
+    ("제주 이야기·문화", ["사투리", "지명", "이야기", "문화", "역사"]),
+]
 
 
 def short(title):
-    """'4. 여행 중 ...' → 번호와 본문 분리"""
     no, _, rest = title.partition(". ")
     return int(no), rest
 
 
 def parse_multi(cell, options):
-    """체크박스 셀 → 보기 목록 (모르는 값은 '기타'로)"""
+    """체크박스 셀 → 고른 보기 목록 (모르는 값은 '기타')"""
     if not cell:
         return [], []
-    picked, etc = [], []
-    rest = str(cell)
-    for opt in sorted(options, key=len, reverse=True):   # 긴 보기부터 찾아 지우기
+    picked, etc, rest = [], [], str(cell)
+    for opt in sorted(options, key=len, reverse=True):
         if opt in rest:
             picked.append(opt)
             rest = rest.replace(opt, "")
@@ -36,6 +60,127 @@ def parse_multi(cell, options):
         picked.append("기타")
         etc += leftover
     return picked, etc
+
+
+def pct(c, b):
+    return round(c * 100 / b) if b else 0
+
+
+def josa(word, a, b):
+    """받침에 따라 조사 고르기 (이/가, 은/는 등)"""
+    ch = word.rstrip(")）] ")[-1:]
+    if not ch or not ("가" <= ch <= "힣"):
+        return b
+    return a if (ord(ch) - 0xAC00) % 28 else b
+
+
+def ieyo(word):
+    """명사 뒤 '이에요/예요'"""
+    return "이에요" if josa(word, "1", "0") == "1" else "예요"
+
+
+def euro(word):
+    """명사 뒤 '으로/로' (ㄹ 받침은 '로')"""
+    ch = word.rstrip(")）] ’")[-1:]
+    if ch and "가" <= ch <= "힣":
+        jong = (ord(ch) - 0xAC00) % 28
+        return "으로" if jong and jong != 8 else "로"
+    return "로"
+
+
+def names(items):
+    return ", ".join(f"‘{x}’" for x in items)
+
+
+def analyze(q, all_q, n):
+    """문항별 분석 문장 2~3줄"""
+    no = q["no"]
+    if q["kind"] == "text":
+        th = q["themes"]
+        if not th:
+            return ["자유 의견이 아직 없어요."]
+        top = th[0]
+        lines = [f"{q['base']}명 중 {len(q['answers'])}명({pct(len(q['answers']), q['base'])}%)이 의견을 남겼어요.",
+                 f"가장 많이 나온 이야기는 ‘{top['name']}’{euro(top['name'])}, {top['count']}명이 비슷한 의견을 냈어요."]
+        if len(th) > 1:
+            lines.append(f"이어서 ‘{th[1]['name']}’({th[1]['count']}명), ‘{th[2]['name']}’({th[2]['count']}명) 순이에요." if len(th) > 2
+                         else f"이어서 ‘{th[1]['name']}’({th[1]['count']}명)이 많았어요.")
+        return lines
+
+    bars, base = q["bars"], q["base"]
+    by = {b["label"]: b["count"] for b in bars}
+    real = [b for b in bars if not b["none"] and b["label"] != "기타"]
+    ranked = sorted(real, key=lambda b: -b["count"])
+
+    def top_group(k=1):
+        best = ranked[0]["count"]
+        tied = [b["label"] for b in ranked if b["count"] == best]
+        return tied, best
+
+    if no == 1:
+        tied, best = top_group()
+        young = by.get("20대", 0) + by.get("30대", 0)
+        low = min(real, key=lambda b: b["count"])
+        return [f"{names(tied)} 응답자가 가장 많아요. ({'각 ' if len(tied) > 1 else ''}{best}명, {pct(best, base)}%)",
+                f"20~30대가 합쳐서 {pct(young, base)}%로 응답자의 중심이에요.",
+                f"‘{low['label']}’는 {low['count']}명({pct(low['count'], base)}%)으로 가장 적어요."]
+    if no == 2:
+        a, b2 = ranked[0], ranked[1]
+        fam = by.get("가족 (아이 동반)", 0) + by.get("가족 (아이 없이)", 0)
+        return [f"‘{a['label']}’{josa(a['label'], '과', '와')} 함께 온 여행자가 {pct(a['count'], base)}%로 가장 많아요.",
+                f"가족 여행은 아이 동반 여부를 합치면 {pct(fam, base)}%로, 두 번째로 큰 무리예요." if fam > b2["count"]
+                else f"다음은 ‘{b2['label']}’({pct(b2['count'], base)}%)예요.",
+                f"혼자 온 여행자는 {pct(by.get('혼자', 0), base)}%예요."]
+    if no == 3:
+        rep = by.get("2~3번째", 0) + by.get("4번째 이상", 0)
+        return [f"다시 찾은 여행자(2번째 이상)가 {pct(rep, base)}%로, 처음 온 여행자({pct(by.get('처음', 0), base)}%)보다 훨씬 많아요.",
+                f"4번 이상 온 여행자도 {pct(by.get('4번째 이상', 0), base)}%나 돼요. 이미 아는 곳보다 새로운 선택지에 관심이 클 수 있어요."]
+    if no == 5:
+        ch = by.get("여러 번 있었어요", 0) + by.get("한 번 있었어요", 0)
+        return [f"응답자의 {pct(ch, base)}%({ch}명)가 날씨 때문에 계획을 바꾼 적이 있어요.",
+                f"그중 ‘여러 번’ 바꿨다는 사람이 {by.get('여러 번 있었어요', 0)}명으로, 한 번 이상 겪는 일이 드물지 않아요.",
+                f"바꾼 적이 없다는 응답은 {pct(by.get('없었어요', 0), base)}%예요."]
+    if no == 6:
+        neg = sum(by.get(x, 0) for x in SCALE6["neg"])
+        pos = sum(by.get(x, 0) for x in SCALE6["pos"])
+        mid = by.get(SCALE6["mid"], 0)
+        valid = neg + pos + mid
+        return [f"계획을 바꿔 본 {valid}명 중 {pct(neg, valid)}%가 대신 할 거리를 찾기 ‘어려웠다’고 답했어요.",
+                f"‘쉬웠다’는 {pct(pos, valid)}%에 그쳐서, 어렵다는 쪽이 {max(neg - pos, 0)}명 더 많아요.",
+                f"‘보통’은 {pct(mid, valid)}%예요. 날씨가 바뀐 순간 대안을 알려 주는 기능이 필요하다는 신호로 볼 수 있어요." if neg > pos
+                else f"‘보통’은 {pct(mid, valid)}%예요."]
+    # 여러 개 고르는 문항 (4, 7, 8, 9)
+    avg = q["picks"] / base if base else 0
+    top3 = ranked[:3]
+    lines = [f"가장 많이 고른 보기는 {names([b['label'] for b in top3[:2]])}{ieyo(top3[1]['label'])}. ({top3[0]['count']}명·{top3[1]['count']}명)"]
+    if no == 4:
+        none = by.get("특별히 불편한 점은 없었어요", 0)
+        lines.append(f"세 번째는 ‘{top3[2]['label']}’({pct(top3[2]['count'], base)}%)이고, 불편한 점이 없었다는 응답은 {pct(none, base)}%뿐이에요.")
+        lines.append(f"한 사람이 평균 {avg:.1f}개를 골라, 여러 불편을 함께 겪는 경우가 많아요.")
+    elif no == 7:
+        lines.append(f"한 사람이 평균 {avg:.1f}곳에서 정보를 찾아요. 정보가 여러 곳에 흩어져 있다는 뜻이기도 해요.")
+    elif no == 8:
+        water = q["water"]
+        none = by.get("해 보고 싶은 바다 활동은 없어요", 0)
+        lines.append(f"스노클링이나 체험다이빙처럼 물속에 들어가는 활동을 하나 이상 고른 사람은 {water}명({pct(water, base)}%)이에요.")
+        lines.append(f"바다 활동에 관심이 없다는 응답은 {pct(none, base)}%예요.")
+    elif no == 9:
+        rank_w = next((i + 1 for i, b in enumerate(ranked) if b["label"] == "날씨에 맞는 장소 추천"), None)
+        if rank_w:
+            lines.append(f"‘날씨에 맞는 장소 추천’은 {rank_w}위({pct(by.get('날씨에 맞는 장소 추천', 0), base)}%)로, 「오늘의 제주 바다」가 다루려는 기능과 맞닿아 있어요.")
+        lines.append(f"쓰고 싶은 기능이 없다는 응답은 {pct(by.get('특별히 쓰고 싶은 기능은 없어요', 0), base)}%예요.")
+    return lines
+
+
+def group_comments(answers):
+    groups = {}
+    for a in answers:
+        theme = next((name for name, kws in THEMES if any(k in a for k in kws)), "기타 의견")
+        groups.setdefault(theme, Counter())[a] += 1
+    out = [{"name": t, "count": sum(c.values()),
+            "items": [{"text": s, "count": k} for s, k in c.most_common()]} for t, c in groups.items()]
+    out.sort(key=lambda g: (g["name"] == "기타 의견", -g["count"]))
+    return out
 
 
 def main():
@@ -48,90 +193,78 @@ def main():
 
     form = json.load(open(a.form_json, encoding="utf-8"))
     ws = openpyxl.load_workbook(a.xlsx, read_only=True).worksheets[0]
-    width = len(form) + 1   # 타임스탬프 + 문항 수 (끝의 빈칸이 잘려 나오는 줄 맞추기)
+    width = len(form) + 1
     rows = [tuple(r) + (None,) * (width - len(r)) for r in ws.iter_rows(min_row=2, values_only=True) if r and r[0]]
     stamps = [r[0] for r in rows if isinstance(r[0], datetime)]
     n = len(rows)
 
     questions = []
-    for i, q in enumerate(form, start=1):
-        no, text = short(q["title"])
+    for i, f in enumerate(form, start=1):
+        no, text = short(f["title"])
         col = [r[i] for r in rows]
-        item = {"no": no, "text": text, "kind": {2: "single", 4: "multi", 1: "text"}[q["type"]]}
-        if item["kind"] == "text":
-            item["answers"] = [str(c).strip() for c in col if c and str(c).strip()]
-            item["base"] = n
+        q = {"no": no, "text": text, "chart": CHART[no], "kind": {2: "single", 4: "multi", 1: "text"}[f["type"]]}
+        if q["kind"] == "text":
+            q["answers"] = [str(c).strip() for c in col if c and str(c).strip()]
+            q["base"] = n
+            q["themes"] = group_comments(q["answers"])
         else:
-            opts = list(q["options"])
-            counts, etcs = Counter(), []
-            answered = 0
+            opts = list(f["options"])
+            counts, etcs, answered, picks, water = Counter(), [], 0, 0, 0
             for c in col:
                 if c in (None, ""):
                     continue
                 answered += 1
-                if item["kind"] == "single":
-                    if c in opts:
-                        counts[c] += 1
-                    else:
-                        counts["기타"] += 1
+                if q["kind"] == "single":
+                    key = c if c in opts else "기타"
+                    counts[key] += 1
+                    if key == "기타":
                         etcs.append(str(c))
                 else:
                     picked, etc = parse_multi(c, opts)
                     counts.update(picked)
                     etcs += etc
-            if q["has_other"]:
+                    picks += len(picked)
+                    water += any(x in picked for x in ("스노클링", "체험다이빙·스쿠버다이빙"))
+            if f["has_other"]:
                 opts.append("기타")
             bars = [{"label": o, "count": counts.get(o, 0),
-                     "none": item["kind"] == "multi" and any(w in o for w in NONE_WORDS)} for o in opts]
-            if item["kind"] == "multi":   # 복수 선택: 많은 순, '기타'·'없음'은 맨 아래
+                     "none": q["kind"] == "multi" and any(w in o for w in NONE_WORDS)} for o in opts]
+            if q["chart"] == "rank":
                 bars.sort(key=lambda b: (b["none"] or b["label"] == "기타", -b["count"]))
-            item.update(base=answered, bars=bars, etc=etcs, skipped=n - answered)
-        questions.append(item)
+            q.update(base=answered, bars=bars, etc=etcs, skipped=n - answered, picks=picks, water=water)
+        questions.append(q)
 
-    q = {x["no"]: x for x in questions}
+    for q in questions:
+        q["analysis"] = analyze(q, questions, n)
+        q.pop("water", None)
 
-    def pct(count, base):
-        return round(count * 100 / base) if base else 0
+    by = {q["no"]: q for q in questions}
 
     def cnt(no, labels):
-        return sum(b["count"] for b in q[no]["bars"] if b["label"] in labels)
+        return sum(b["count"] for b in by[no]["bars"] if b["label"] in labels)
 
     changed = cnt(5, ("여러 번 있었어요", "한 번 있었어요"))
-    hard = cnt(6, ("매우 어려웠어요", "어려웠어요"))
-    sea = q[8]["base"] - cnt(8, ("해 보고 싶은 바다 활동은 없어요",))
-    def top(no):
-        """가장 많이 고른 보기 (공동 1위면 함께)"""
-        real = [b for b in q[no]["bars"] if not b["none"] and b["label"] != "기타"]
-        best = max(b["count"] for b in real)
-        names = "’, ‘".join(b["label"] for b in real if b["count"] == best)
-        tied = sum(b["count"] == best for b in real) > 1
-        return {"label": names, "count": best, "each": "각 " if tied else ""}
-
-    top9, top4 = top(9), top(4)
-
+    hard = cnt(6, tuple(SCALE6["neg"]))
+    sea = by[8]["base"] - cnt(8, ("해 보고 싶은 바다 활동은 없어요",))
     summary = {
         "n": n,
         "period": [min(stamps).strftime("%Y-%m-%d %H:%M"), max(stamps).strftime("%Y-%m-%d %H:%M")] if stamps else None,
         "tiles": [
-            {"label": "날씨 때문에 계획을 바꾼 적 있음", "value": f"{pct(changed, q[5]['base'])}%", "sub": f"{changed}명 / {q[5]['base']}명"},
-            {"label": "대신 할 거리 찾기가 어려웠음", "value": f"{pct(hard, q[6]['base'])}%", "sub": f"계획을 바꾼 {q[6]['base']}명 중 {hard}명"},
-            {"label": "해 보고 싶은 바다 활동 있음", "value": f"{pct(sea, q[8]['base'])}%", "sub": f"{sea}명 / {q[8]['base']}명"},
-        ],
-        "findings": [
-            f"가장 많이 꼽은 불편은 ‘{top4['label']}’이에요. ({top4['each']}{top4['count']}명, {pct(top4['count'], q[4]['base'])}%)",
-            f"응답자 {pct(changed, q[5]['base'])}%가 날씨 때문에 계획을 바꾼 적이 있고, 그중 {pct(hard, q[6]['base'])}%는 대신 할 거리를 찾기 어려웠다고 답했어요.",
-            f"앱에서 가장 쓰고 싶은 기능은 ‘{top9['label']}’이에요. ({top9['each']}{top9['count']}명, {pct(top9['count'], q[9]['base'])}%)",
+            {"label": "날씨 때문에 계획을 바꾼 적 있음", "value": f"{pct(changed, by[5]['base'])}%", "sub": f"{changed}명 / {by[5]['base']}명"},
+            {"label": "대신 할 거리 찾기가 어려웠음", "value": f"{pct(hard, by[6]['base'])}%", "sub": f"계획을 바꾼 {by[6]['base']}명 중 {hard}명"},
+            {"label": "해 보고 싶은 바다 활동 있음", "value": f"{pct(sea, by[8]['base'])}%", "sub": f"{sea}명 / {by[8]['base']}명"},
         ],
         "simulated": a.simulated,
         "source": a.xlsx.replace("\\", "/").split("/")[-1],
         "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
-
-    html = TEMPLATE.replace("/*DATA*/null", json.dumps({"summary": summary, "questions": questions}, ensure_ascii=False))
+    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6}, ensure_ascii=False)
+    html = TEMPLATE.replace("/*DATA*/null", data.replace("</", "<\\/"))
     open(a.out_html, "w", encoding="utf-8").write(html)
     print("saved", a.out_html, "responses", n)
-    for f in summary["findings"]:
-        print("-", f)
+    for q in questions:
+        print(f"Q{q['no']} [{q['chart']}]", " / ".join(q["analysis"]))
+    print("Q10 themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -143,27 +276,35 @@ TEMPLATE = r"""<!DOCTYPE html>
 <style>
   :root{
     color-scheme:light;
-    --page:#F3F8F9; --surface:#FFFFFF; --ink:#1F2A30; --ink-2:#5E6E76; --line:#E3ECEE; --track:#EEF4F5;
-    --series:#0E6E8C; --accent:#E5730A; --accent-bg:#FFF1E2; --warn-bg:#FFF4D6; --warn-ink:#6B4A00; --warn-line:#F1D48A;
+    --page:#F3F8F9; --surface:#FFFFFF; --ink:#1F2A30; --ink-2:#5E6E76; --line:#E3ECEE; --grid:#E7E7E7; --axis:#C2C2C2;
+    --series:#0E6E8C; --muted:#B4C1C6; --accent:#E5730A;
+    --warn-bg:#FFF4D6; --warn-ink:#6B4A00; --warn-line:#F1D48A;
+    --c1:#257de0; --c2:#f47230; --c3:#00b894; --c4:#f2a600; --c5:#ee7fac; --c6:#008a17;
+    --neg2:#c93536; --neg1:#ee8a8a; --mid:#d9d9d9; --pos1:#84b9f3; --pos2:#1b64be;
+    --on-dark:#FFFFFF; --on-light:#0B0B0B;
   }
   @media (prefers-color-scheme:dark){
     :root{
       color-scheme:dark;
-      --page:#0F1214; --surface:#16191B; --ink:#E8EEF0; --ink-2:#9AA8AE; --line:#262C30; --track:#1E2326;
-      --series:#3FB4C6; --accent:#FFA24C; --accent-bg:#2A2015; --warn-bg:#2B2410; --warn-ink:#F3D58A; --warn-line:#5A4A1C;
+      --page:#0F1214; --surface:#16191B; --ink:#E8EEF0; --ink-2:#9AA8AE; --line:#262C30; --grid:#303030; --axis:#474747;
+      --series:#3FB4C6; --muted:#4A5559; --accent:#FFA24C;
+      --warn-bg:#2B2410; --warn-ink:#F3D58A; --warn-line:#5A4A1C;
+      --c1:#338ced; --c2:#e76624; --c3:#00a888; --c4:#d28e05; --c5:#e24d8b; --c6:#0aac23;
+      --neg2:#f07c7c; --neg1:#a83536; --mid:#383838; --pos1:#1d5fb3; --pos2:#6aabf1;
     }
   }
   *{box-sizing:border-box; margin:0; padding:0}
   body{font-family:system-ui,-apple-system,"Segoe UI","Malgun Gothic","Apple SD Gothic Neo",sans-serif; background:var(--page); color:var(--ink); line-height:1.55; word-break:keep-all}
   .wrap{max-width:860px; margin:0 auto; padding:28px 18px 60px}
-  header .eyebrow{font-size:13px; font-weight:700; color:var(--accent); letter-spacing:.02em}
+  header .eyebrow{font-size:13px; font-weight:700; color:var(--accent)}
   header h1{font-size:28px; line-height:1.3; margin:6px 0 8px; letter-spacing:-.5px}
   header .meta{font-size:14px; color:var(--ink-2)}
   .banner{margin:18px 0 0; padding:14px 16px; border-radius:14px; background:var(--warn-bg); border:1px solid var(--warn-line); color:var(--warn-ink); font-size:14.5px; display:flex; gap:10px}
   .banner b{display:block; font-size:15px; margin-bottom:2px}
-  .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px 20px 18px; margin-top:16px}
+  .card{background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:20px; margin-top:16px}
   .hero{display:grid; grid-template-columns:1fr; gap:16px; margin-top:18px}
   @media (min-width:640px){ .hero{grid-template-columns:1.1fr 2fr} }
+  .hero .card{margin-top:0}
   .hero-num .label{font-size:14px; color:var(--ink-2)}
   .hero-num .value{font-size:56px; font-weight:700; line-height:1.1; margin-top:4px}
   .hero-num .value small{font-size:20px; font-weight:600; margin-left:4px}
@@ -173,39 +314,74 @@ TEMPLATE = r"""<!DOCTYPE html>
   .tile .label{font-size:13px; color:var(--ink-2); min-height:2.6em}
   .tile .value{font-size:28px; font-weight:700; margin-top:4px}
   .tile .sub{font-size:12.5px; color:var(--ink-2)}
-  h2{font-size:19px; letter-spacing:-.3px}
-  .findings{margin-top:10px; padding-left:0; list-style:none}
-  .findings li{position:relative; padding:9px 0 9px 22px; border-top:1px solid var(--line); font-size:15px}
-  .findings li:first-child{border-top:0}
-  .findings li::before{content:""; position:absolute; left:4px; top:17px; width:8px; height:8px; border-radius:50%; background:var(--accent)}
   .sec-title{margin:34px 0 4px; font-size:13px; font-weight:700; color:var(--ink-2); letter-spacing:.04em}
   .q h3{font-size:17px; line-height:1.45; letter-spacing:-.2px}
   .q h3 .no{color:var(--series); margin-right:6px}
-  .q .base{font-size:13px; color:var(--ink-2); margin:4px 0 14px}
-  .bars{display:flex; flex-direction:column; gap:12px}
-  .row{display:block; width:100%; text-align:left; background:none; border:0; font:inherit; color:inherit; cursor:default; padding:2px 0; border-radius:8px}
-  .row:focus-visible{outline:2px solid var(--series); outline-offset:3px}
-  .row .name{font-size:14px; display:flex; justify-content:space-between; gap:12px}
-  .row .name .val{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
-  .row .name .val span{font-weight:400; color:var(--ink-2); margin-left:4px}
-  .track{position:relative; height:14px; margin-top:5px; background:var(--track); border-radius:0 4px 4px 0}
-  .fill{position:absolute; left:0; top:0; bottom:0; background:var(--series); border-radius:0 4px 4px 0; min-width:2px}
-  .row.muted .fill{opacity:.45}
-  .row:hover .track, .row:focus-visible .track{box-shadow:0 0 0 2px var(--surface), 0 0 0 3px var(--line)}
-  details{margin-top:14px; font-size:13.5px}
+  .q .base{font-size:13px; color:var(--ink-2); margin:4px 0 16px}
+  .chart-kind{display:inline-block; font-size:11.5px; font-weight:700; color:var(--ink-2); border:1px solid var(--line); border-radius:99px; padding:1px 8px; margin-left:6px; vertical-align:2px}
+
+  /* 분석 문장 */
+  .analysis{margin-top:16px; padding:12px 14px 12px 16px; border-radius:12px; background:var(--page); border-left:3px solid var(--accent); font-size:14.5px}
+  .analysis b{display:block; font-size:12.5px; color:var(--ink-2); margin-bottom:4px}
+  .analysis p + p{margin-top:4px}
+
+  /* 공통: 마우스·키보드로 값 보기 */
+  .hit{cursor:default; outline:none}
+  .hit:focus-visible{outline:2px solid var(--series); outline-offset:2px; border-radius:4px}
+
+  /* 세로 막대 */
+  .cols{position:relative; height:200px; display:grid; grid-auto-flow:column; grid-auto-columns:1fr; align-items:end; border-bottom:1px solid var(--axis); padding-top:22px}
+  .cols .grid{position:absolute; left:0; right:0; border-top:1px solid var(--grid); pointer-events:none}
+  .col{position:relative; height:100%; display:flex; flex-direction:column; justify-content:flex-end; align-items:center}
+  .col .cap{font-size:13px; font-weight:700; font-variant-numeric:tabular-nums; margin-bottom:4px}
+  .col .bar{width:24px; background:var(--series); border-radius:4px 4px 0 0}
+  .col-labels{display:grid; grid-auto-flow:column; grid-auto-columns:1fr; margin-top:6px}
+  .col-labels span{font-size:12.5px; color:var(--ink-2); text-align:center}
+
+  /* 분할 막대 */
+  .seg{display:flex; gap:2px; height:28px}
+  .seg .part{position:relative; height:100%; border-radius:4px; display:flex; align-items:center; padding-left:6px; font-size:12.5px; font-weight:700; white-space:nowrap; overflow:visible}
+  .seg .part span{pointer-events:none}
+  .legend{display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:12px; font-size:13px; color:var(--ink-2)}
+  .legend i{display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px}
+
+  /* 가운데 기준 막대 */
+  .div-wrap{position:relative; margin-top:8px}
+  .div-axis{display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-2); margin-bottom:6px}
+  .div{position:relative; height:28px}
+  .div .part{position:absolute; top:0; bottom:0; border-radius:4px; display:flex; align-items:center; justify-content:center; font-size:12.5px; font-weight:700}
+  .div .center{position:absolute; top:-6px; bottom:-6px; width:1.5px; background:var(--ink-2); left:50%}
+  .div-sum{display:flex; justify-content:space-between; font-size:13.5px; margin-top:10px}
+  .div-sum b{font-size:18px}
+
+  /* 순위 가로 막대 */
+  .rank{display:flex; flex-direction:column; gap:12px}
+  .rank .row .name{font-size:14px; display:flex; justify-content:space-between; gap:12px}
+  .rank .row .val{font-variant-numeric:tabular-nums; font-weight:700; white-space:nowrap}
+  .rank .row .val span{font-weight:400; color:var(--ink-2); margin-left:4px}
+  .rank .track{position:relative; height:14px; margin-top:5px}
+  .rank .fill{position:absolute; left:0; top:0; bottom:0; background:var(--series); border-radius:0 4px 4px 0}
+  .rank .row.muted .fill{background:var(--muted)}
+  .rank .track::before{content:""; position:absolute; left:0; top:-3px; bottom:-3px; border-left:1px solid var(--axis)}
+
+  /* 주관식 묶음 */
+  .theme{margin-top:14px}
+  .theme:first-child{margin-top:0}
+  .theme .comments{list-style:none; margin:8px 0 0 0}
+  .theme .comments li{padding:9px 12px; border-radius:10px; background:var(--page); border:1px solid var(--line); margin-top:6px; font-size:14px}
+  .cnt{display:inline-block; margin-left:6px; font-size:12px; font-weight:700; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:1px 8px; white-space:nowrap}
+
+  details{margin-top:12px; font-size:13.5px}
   summary{cursor:pointer; color:var(--ink-2); width:max-content}
   table{width:100%; border-collapse:collapse; margin-top:8px; font-variant-numeric:tabular-nums}
   th,td{padding:7px 8px; border-bottom:1px solid var(--line); text-align:left}
   th:not(:first-child), td:not(:first-child){text-align:right; white-space:nowrap}
   th{font-weight:600; color:var(--ink-2)}
-  .note{font-size:12.5px; color:var(--ink-2); margin-top:10px}
   .etc{font-size:13px; color:var(--ink-2); margin-top:8px}
-  .comments{list-style:none; margin-top:6px}
-  .comments li{padding:11px 14px; border-radius:12px; background:var(--page); border:1px solid var(--line); margin-top:8px; font-size:14.5px}
-  .comments .cnt{display:inline-block; margin-left:6px; font-size:12px; font-weight:700; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:1px 8px; white-space:nowrap}
+
   .tip{position:fixed; z-index:9; pointer-events:none; background:var(--ink); color:var(--surface); font-size:13px; line-height:1.45; padding:8px 11px; border-radius:10px; box-shadow:0 6px 18px rgba(0,0,0,.18); opacity:0; transition:opacity .12s; max-width:260px}
   .tip.show{opacity:1}
-  .tip b{display:block; font-size:13.5px}
+  .tip b{display:block}
   footer{margin-top:36px; font-size:12.5px; color:var(--ink-2); line-height:1.7}
   @media print{ .tip{display:none} details{display:none} .card{break-inside:avoid} }
 </style>
@@ -215,91 +391,147 @@ TEMPLATE = r"""<!DOCTYPE html>
 <div class="tip" id="tip" role="tooltip"></div>
 <script>
 const DATA = /*DATA*/null;
-const S = DATA.summary, Q = DATA.questions;
+const S = DATA.summary, Q = DATA.questions, SC = DATA.scale6;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pct = (c, b) => b ? Math.round(c * 100 / b) : 0;
 const SECTIONS = {1:'Ⅰ. 기본 정보', 3:'Ⅱ. 여행 경험', 10:'Ⅲ. 자유 의견'};
+const KIND = {column:'세로 막대', segment:'분할 막대', diverging:'가운데 기준 막대', rank:'순위 막대', themes:'주제별 묶음'};
+const CAT = ['--c1','--c2','--c3','--c4','--c5','--c6'];
+const DARK_TEXT_ON = new Set(['--c4']);      // 노랑 위 글자는 검정
+const hit = (label, count, base, extra = '') =>
+  `class="hit" tabindex="0" data-tip="${esc(label)}" data-count="${count}" data-pct="${pct(count, base)}" data-base="${base}" data-extra="${esc(extra)}" aria-label="${esc(label)}: ${count}명, ${pct(count, base)}%"`;
+const table = (rows, base) => `<details><summary>표로 보기</summary><table><thead><tr><th>보기</th><th>응답 수</th><th>비율</th></tr></thead><tbody>
+  ${rows.map(r => `<tr><td>${esc(r.label)}</td><td>${r.count}</td><td>${pct(r.count, base)}%</td></tr>`).join('')}</tbody></table></details>`;
+
+function column(q){
+  const max = Math.max(...q.bars.map(b => b.count), 1);
+  const top = Math.ceil(max / 5) * 5;
+  const grids = [0.5, 1].map(f => `<div class="grid" style="bottom:${f * (100 - 12)}%"></div>`).join('');
+  return `<div class="cols">${grids}${q.bars.map(b => `
+      <div class="col"><div class="cap">${pct(b.count, q.base)}%</div>
+        <div class="bar" ${hit(b.label, b.count, q.base)} style="height:${b.count / top * 88}%"></div></div>`).join('')}</div>
+    <div class="col-labels">${q.bars.map(b => `<span>${esc(b.label)}</span>`).join('')}</div>`;
+}
+
+function segment(q){
+  const parts = q.bars.filter(b => b.count > 0);
+  return `<div class="seg" role="img" aria-label="${esc(q.text)}">${parts.map(b => {
+      const i = q.bars.indexOf(b), v = CAT[i % CAT.length];
+      return `<div class="part" ${hit(b.label, b.count, q.base)} data-pctlabel="${pct(b.count, q.base)}%"
+        style="flex:${b.count} 1 0; background:var(${v}); color:var(${DARK_TEXT_ON.has(v) ? '--on-light' : '--on-dark'})"><span></span></div>`;
+    }).join('')}</div>
+    <div class="legend">${q.bars.map((b, i) => `<span><i style="background:var(${CAT[i % CAT.length]})"></i>${esc(b.label)} ${b.count}명</span>`).join('')}</div>`;
+}
+
+function diverging(q){
+  const by = Object.fromEntries(q.bars.map(b => [b.label, b.count]));
+  const neg = SC.neg.map(l => by[l] || 0), pos = SC.pos.map(l => by[l] || 0), mid = by[SC.mid] || 0;
+  const valid = neg[0] + neg[1] + mid + pos[0] + pos[1];
+  // 가운데(50%)를 기준으로: 보통은 반씩 양쪽에, 어려움은 왼쪽, 쉬움은 오른쪽
+  const W = c => valid ? c * 100 / valid / 2 : 0;   // 가운데 기준이라 한쪽 절반 폭이 100%
+  const parts = [];
+  // 왼쪽(음): 보통 왼쪽 절반 → 어려웠어요 → 매우 어려웠어요
+  const L = [['보통이었어요', mid / 2, '--mid'], [SC.neg[1], neg[1], '--neg1'], [SC.neg[0], neg[0], '--neg2']];
+  const R = [['보통이었어요', mid / 2, '--mid'], [SC.pos[0], pos[0], '--pos1'], [SC.pos[1], pos[1], '--pos2']];
+  let cur = 50;
+  L.forEach(([l, c, v]) => { const w = W(c); cur -= w; if (c) parts.push({l, c: l === '보통이었어요' ? mid : c, left: cur, w, v, half: l === '보통이었어요'}); });
+  cur = 50;
+  R.forEach(([l, c, v]) => { const w = W(c); if (c) parts.push({l, c: l === '보통이었어요' ? mid : c, left: cur, w, v, half: l === '보통이었어요'}); cur += w; });
+  const negSum = neg[0] + neg[1], posSum = pos[0] + pos[1];
+  const legendOrder = [[SC.neg[0], '--neg2'], [SC.neg[1], '--neg1'], [SC.mid, '--mid'], [SC.pos[0], '--pos1'], [SC.pos[1], '--pos2']];
+  return `<div class="div-wrap">
+      <div class="div-axis"><span>← 어려웠어요</span><span>쉬웠어요 →</span></div>
+      <div class="div">${parts.map(p => `<div class="part" ${hit(p.l, p.c, valid, p.half ? '보통 응답은 가운데를 기준으로 반씩 나눠 그렸어요' : '')}
+          data-pctlabel="${p.half ? '' : pct(p.c, valid) + '%'}"
+          style="left:calc(${p.left}% + 1px); width:calc(${p.w}% - 2px); background:var(${p.v}); color:var(${p.v === '--neg2' || p.v === '--pos2' ? '--on-dark' : '--on-light'})"><span></span></div>`).join('')}
+        <div class="center" aria-hidden="true"></div></div>
+      <div class="div-sum"><span>어려웠어요 <b>${pct(negSum, valid)}%</b></span><span>보통 ${pct(mid, valid)}%</span><span>쉬웠어요 <b>${pct(posSum, valid)}%</b></span></div>
+    </div>
+    <div class="legend">${legendOrder.map(([l, v]) => `<span><i style="background:var(${v})"></i>${esc(l)} ${by[l] || 0}명</span>`).join('')}</div>`;
+}
+
+function rank(q){
+  return `<div class="rank">${q.bars.map(b => `
+    <div class="row${b.none || b.label === '기타' ? ' muted' : ''}" ${hit(b.label, b.count, q.base)}>
+      <div class="name"><span>${esc(b.label)}</span><span class="val">${pct(b.count, q.base)}%<span>${b.count}명</span></span></div>
+      <div class="track"><div class="fill" style="width:${b.count / q.base * 100}%"></div></div>
+    </div>`).join('')}</div>`;
+}
+
+function themes(q){
+  const max = Math.max(...q.themes.map(t => t.count), 1);
+  return `<div class="rank">${q.themes.map(t => `
+    <div class="theme">
+      <div class="row${t.name === '기타 의견' ? ' muted' : ''}" ${hit(t.name, t.count, q.answers.length, '의견을 남긴 사람 기준')}>
+        <div class="name"><span><b>${esc(t.name)}</b></span><span class="val">${t.count}명</span></div>
+        <div class="track"><div class="fill" style="width:${t.count / q.answers.length * 100}%"></div></div>
+      </div>
+      <ul class="comments">${t.items.map(i => `<li>${esc(i.text)}${i.count > 1 ? `<span class="cnt">${i.count}명</span>` : ''}</li>`).join('')}</ul>
+    </div>`).join('')}</div>`;
+}
 
 let html = `
 <header>
   <div class="eyebrow">제주 여행 경험 조사 · 결과 리포트</div>
   <h1>${S.simulated ? `테스트 응답 ${S.n}건` : `여행자 ${S.n}명의 응답`}을 정리했어요</h1>
   <div class="meta">${S.period ? `수집 ${esc(S.period[0])} ~ ${esc(S.period[1])}` : ''} · 원본 ${esc(S.source)}</div>
-  ${S.simulated ? `<div class="banner" role="note"><div>⚠️</div><div><b>테스트용 가상 응답이에요</b>실제 여행자가 아니라 스크립트가 무작위로 만든 응답 ${S.n}건으로, 리포트 구성을 확인하기 위한 데이터예요. 숫자를 근거로 결론을 내리지 마세요.</div></div>` : ''}
+  ${S.simulated ? `<div class="banner" role="note"><div>⚠️</div><div><b>테스트용 가상 응답이에요</b>실제 여행자가 아니라 스크립트가 무작위로 만든 응답 ${S.n}건이에요. 리포트 구성을 확인하기 위한 데이터라서, 아래 숫자와 분석을 근거로 결론을 내리면 안 돼요.</div></div>` : ''}
 </header>
-
 <div class="hero">
-  <div class="card hero-num" style="margin-top:0">
-    <div class="label">총 응답</div>
-    <div class="value">${S.n}<small>명</small></div>
-  </div>
-  <div class="card" style="margin-top:0">
-    <div class="tiles">${S.tiles.map(t => `
-      <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}
-    </div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>한눈에 보는 결과</h2>
-  <ul class="findings">${S.findings.map(f => `<li>${esc(f)}</li>`).join('')}</ul>
+  <div class="card hero-num"><div class="label">총 응답</div><div class="value">${S.n}<small>명</small></div></div>
+  <div class="card"><div class="tiles">${S.tiles.map(t => `
+    <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}</div></div>
 </div>`;
 
 Q.forEach(q => {
   if (SECTIONS[q.no]) html += `<div class="sec-title">${SECTIONS[q.no]}</div>`;
-  html += `<section class="card q" aria-labelledby="q${q.no}">
-    <h3 id="q${q.no}"><span class="no">Q${q.no}</span>${esc(q.text)}</h3>`;
-  if (q.kind === 'text') {
-    // 같은 의견은 묶어서 많은 순으로
-    const groups = {};
-    q.answers.forEach(a => { groups[a] = (groups[a] || 0) + 1; });
-    const list = Object.entries(groups).sort((x, y) => y[1] - x[1]);
-    html += `<div class="base">응답 ${q.answers.length}명 / 전체 ${q.base}명 (선택 문항) · 같은 의견은 한 번만 적고 인원을 표시했어요</div>
-      <ul class="comments">${list.map(([a, c]) => `<li>${esc(a)}${c > 1 ? ` <span class="cnt">${c}명</span>` : ''}</li>`).join('')}</ul></section>`;
-    return;
-  }
   const multi = q.kind === 'multi';
-  html += `<div class="base">응답 ${q.base}명${multi ? ' · 복수 선택이라 합계가 100%를 넘을 수 있어요' : ''}${q.skipped ? ` · ${q.skipped}명은 이 문항을 건너뛰었어요` : ''}</div>
-    <div class="bars">${q.bars.map(b => {
-      const p = pct(b.count, q.base);
-      return `<button type="button" class="row${b.none || b.label === '기타' ? ' muted' : ''}" data-q="${q.no}" data-label="${esc(b.label)}" data-count="${b.count}" data-pct="${p}" data-base="${q.base}" aria-label="${esc(b.label)}: ${b.count}명, ${p}%">
-        <div class="name"><span>${esc(b.label)}</span><span class="val">${p}%<span>${b.count}명</span></span></div>
-        <div class="track"><div class="fill" style="width:${b.count / q.base * 100}%${b.count ? '' : ';min-width:0'}"></div></div>
-      </button>`;
-    }).join('')}</div>
+  let base = q.chart === 'themes'
+    ? `응답 ${q.answers.length}명 / 전체 ${q.base}명 (선택 문항) · 비슷한 의견끼리 묶어 많은 순으로 보여 줘요`
+    : `응답 ${q.base}명${multi ? ' · 복수 선택이라 합계가 100%를 넘을 수 있어요' : ''}${q.skipped ? ` · ${q.skipped}명은 이 문항을 건너뛰었어요` : ''}`;
+  const body = {column, segment, diverging, rank, themes}[q.chart](q);
+  html += `<section class="card q" aria-labelledby="q${q.no}">
+    <h3 id="q${q.no}"><span class="no">Q${q.no}</span>${esc(q.text)}<span class="chart-kind">${KIND[q.chart]}</span></h3>
+    <div class="base">${base}</div>
+    ${body}
     ${q.etc && q.etc.length ? `<div class="etc">기타 응답: ${q.etc.map(esc).join(' · ')}</div>` : ''}
-    <details><summary>표로 보기</summary>
-      <table><thead><tr><th>보기</th><th>응답 수</th><th>비율</th></tr></thead><tbody>
-      ${q.bars.map(b => `<tr><td>${esc(b.label)}</td><td>${b.count}</td><td>${pct(b.count, q.base)}%</td></tr>`).join('')}
-      </tbody></table>
-    </details>
+    <div class="analysis"><b>분석</b>${q.analysis.map(l => `<p>${esc(l)}</p>`).join('')}</div>
+    ${q.bars ? table(q.bars, q.base) : table(q.themes.map(t => ({label: t.name, count: t.count})), q.answers.length)}
   </section>`;
 });
-
 html += `<footer>
-  비율은 각 문항에 응답한 사람 수를 기준으로 계산했어요. 막대 칸 전체가 100%예요.<br>
-  데이터: 구글 폼 응답 시트를 내려받은 ${esc(S.source)} · 리포트 생성 ${esc(S.built)}
+  비율은 각 문항에 응답한 사람 수를 기준으로 계산했어요. 순위 막대는 막대 칸 전체가 100%예요.<br>
+  분석 문장은 응답 데이터로 자동 계산한 결과예요. 주관식은 미리 정한 키워드로 주제를 묶었어요.<br>
+  데이터: ${esc(S.source)} · 리포트 생성 ${esc(S.built)}
 </footer>`;
 document.getElementById('app').innerHTML = html;
+
+/* 분할 막대: 칸 안에 비율이 들어갈 때만 표시 (모자라면 툴팁·표로) */
+function fitLabels(){
+  document.querySelectorAll('[data-pctlabel]').forEach(el => {
+    const s = el.querySelector('span'); s.textContent = el.dataset.pctlabel;
+    if (!el.dataset.pctlabel || s.scrollWidth + 12 > el.clientWidth) s.textContent = '';
+  });
+}
+fitLabels(); addEventListener('resize', fitLabels);
 
 /* 툴팁 (마우스·키보드·터치) */
 const tip = document.getElementById('tip');
 function show(el, x, y){
   const d = el.dataset;
-  tip.innerHTML = `<b>${esc(d.label)}</b>${d.count}명 · ${d.pct}%<br>응답자 ${d.base}명 기준 (Q${d.q})`;
+  tip.innerHTML = `<b>${esc(d.tip)}</b>${d.count}명 · ${d.pct}%<br>${d.base}명 기준${d.extra ? '<br>' + esc(d.extra) : ''}`;
   tip.classList.add('show');
   const r = tip.getBoundingClientRect();
-  let left = Math.min(Math.max(8, x + 12), innerWidth - r.width - 8);
-  let top = y - r.height - 12; if (top < 8) top = y + 16;
-  tip.style.left = left + 'px'; tip.style.top = top + 'px';
+  tip.style.left = Math.min(Math.max(8, x + 12), innerWidth - r.width - 8) + 'px';
+  let top = y - r.height - 12; if (top < 8) top = y + 16; tip.style.top = top + 'px';
 }
-function hide(){ tip.classList.remove('show'); }
-document.querySelectorAll('.row').forEach(el => {
+const hide = () => tip.classList.remove('show');
+document.querySelectorAll('.hit').forEach(el => {
   el.addEventListener('mousemove', e => show(el, e.clientX, e.clientY));
   el.addEventListener('mouseleave', hide);
   el.addEventListener('focus', () => { const r = el.getBoundingClientRect(); show(el, r.left + 20, r.top); });
   el.addEventListener('blur', hide);
-  el.addEventListener('click', e => { const r = el.getBoundingClientRect(); show(el, e.clientX || r.left + 20, e.clientY || r.top); });
+  el.addEventListener('click', e => show(el, e.clientX, e.clientY));
 });
 addEventListener('scroll', hide, {passive:true});
 </script>
