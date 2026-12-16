@@ -13,12 +13,12 @@
 | [오늘의 제주 바다_캐릭터 설정_숨비삼촌.md](오늘의%20제주%20바다_캐릭터%20설정_숨비삼촌.md) | 캐릭터 설정서 |
 | 오늘의 제주 바다_8일 부트캠프 기획안.docx | 8일 제작 기획안 |
 | 오늘의 제주 바다_발표.pptx | 발표 자료 |
-| [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 웹 프로토타입 (`index.html` 메인 가이드, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) |
+| [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-survey/app/ |
 | [docs/소개글.md](docs/소개글.md) | 서비스 소개글 |
 | [docs/기획서.md](docs/기획서.md) | 설문 결과를 반영한 기획서 (대상·문제·하고 싶은 기능, 설문조사 요약) |
 | [docs/페르소나.md](docs/페르소나.md) | 대표 그룹별 가상 페르소나 4명 (상황, 불편한 순간, 바라는 것, 쓰는 순간, 근거 숫자) |
 | [docs/기능목록.md](docs/기능목록.md) | 기능 후보 10개 (꼭 필요 5 · 있으면 좋음 5, 인사이트·페르소나 근거) |
-| [concept.html](concept.html) | 콘셉트 보드 (색 4가지, 버튼·카드 예시, 첫 화면 예시, 숨비 삼촌 안내 문구) |
+| [concept.html](concept.html) | 콘셉트 보드 (색 4가지, 버튼·카드 예시, 첫 화면 예시, 숨비 삼촌 안내 문구) · 공개 주소: https://a034243-source.github.io/jeju-survey/concept/ |
 | [docs/콘셉트.md](docs/콘셉트.md) | 콘셉트 한 장 (이름·한 문장·디자인 스타일·분위기·숨비 삼촌 말투·피해야 할 것) |
 | [docs/화면목록.md](docs/화면목록.md) | 처음 만들 화면 5개 (목적·꼭 들어갈 요소·다음 화면) |
 | [flow.html](flow.html) | 메뉴 구조도 (확정: 탭 3개 '바닷속 깊이 나무') + 핵심 페르소나 이용 흐름도 (헤맬 지점 빨간색) · 공개 주소: https://a034243-source.github.io/jeju-survey/flow/ |
