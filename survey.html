@@ -126,7 +126,7 @@
       <span class="brand">제주 여행 설문</span>
       <span class="count" id="count"></span>
     </div>
-    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="10" id="bar"><div class="fill zero" id="fill"></div></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="11" id="bar"><div class="fill zero" id="fill"></div></div>
   </header>
 
   <main id="main"></main>
@@ -156,6 +156,8 @@ const QUESTIONS = [
    opts:['10대','20대','30대','40대','50대','60대 이상']},
   {sec:'기본 정보', q:'이번 제주 여행은 누구와 함께하나요?', hint:'가장 가까운 것 1개를 골라 주세요.', type:'single',
    opts:['혼자','친구·연인','가족 (아이 동반)','가족 (아이 없이)','단체·모임',ETC]},
+  {sec:'기본 정보', q:'이번 여행에서 가장 많이 이용하는 이동 수단은 무엇인가요?', hint:'가장 많이 이용하는 것 1개를 골라 주세요.', type:'single',
+   opts:['렌터카','자가용 (배로 싣고 온 차 등)','버스','택시','투어 버스·전세 차량','자전거·도보',ETC]},
   {sec:'여행 경험', q:'제주 여행은 이번이 몇 번째인가요?', type:'single',
    opts:['처음','2~3번째','4번째 이상','제주에 살고 있어요']},
   {sec:'여행 경험', q:'여행 중 불편했던 점이 있다면 골라 주세요.', hint:'최대 3개까지 고를 수 있어요.', type:'multi', max:3,
@@ -164,8 +166,8 @@ const QUESTIONS = [
    opts:['여러 번 있었어요','한 번 있었어요','없었어요','잘 모르겠어요']},
   {sec:'여행 경험', q:'계획을 바꿔야 했을 때, 대신 할 거리를 찾는 일은 얼마나 쉬웠나요?', type:'single',
    opts:['매우 어려웠어요','어려웠어요','보통이었어요','쉬웠어요','매우 쉬웠어요','해당 없어요'],
-   // 5번에서 '없었어요'·'잘 모르겠어요'를 고르면 건너뛰고 '해당 없어요'로 기록
-   skipIf: a => a[4] && ['없었어요','잘 모르겠어요'].includes(a[4].v), skipValue:'해당 없어요'},
+   // 6번에서 '없었어요'·'잘 모르겠어요'를 고르면 건너뛰고 '해당 없어요'로 기록
+   skipIf: a => a[5] && ['없었어요','잘 모르겠어요'].includes(a[5].v), skipValue:'해당 없어요'},
   {sec:'여행 경험', q:'여행 정보는 주로 어디서 찾나요?', hint:'해당하는 것을 모두 골라 주세요.', type:'multi',
    opts:['포털 검색 (네이버·구글 등)','블로그','SNS (인스타그램·유튜브 등)','지도 앱 (네이버지도·카카오맵 등)','여행 플랫폼 앱 (숙소·투어 예약 앱 등)','지인 추천',ETC]},
   {sec:'여행 경험', q:'제주 바다에서 해 보고 싶은 활동을 모두 골라 주세요.', hint:'해당하는 것을 모두 골라 주세요.', type:'multi',
@@ -176,7 +178,7 @@ const QUESTIONS = [
 ];
 const TOTAL = QUESTIONS.length;
 
-/* 보기 정리: 문자열 → 객체, 9번은 보기 순서를 섞기 (기타·없음은 맨 끝 고정) */
+/* 보기 정리: 문자열 → 객체, 10번은 보기 순서를 섞기 (기타·없음은 맨 끝 고정) */
 function shuffle(arr){ for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; } return arr; }
 QUESTIONS.forEach(q => {
   if(!q.opts) return;
@@ -189,7 +191,7 @@ QUESTIONS.forEach(q => {
 
 /* ───────── 상태 ───────── */
 const answers = {};     // index → {v, etc} (single) | {v:[], etc} (multi) | string (text)
-let step = -1;          // -1 시작 화면, 0~9 문항, 10 감사 화면
+let step = -1;          // -1 시작 화면, 0~10 문항, 11 감사 화면
 const $ = id => document.getElementById(id);
 const main = $('main'), nav = $('nav'), prevBtn = $('prev'), nextBtn = $('next');
 
@@ -261,7 +263,7 @@ function render(dir){
       <div class="hero">${HERO_SVG}</div>
       <h1 class="title">제주 여행,<br><em>어떠셨나요?</em></h1>
       <p class="lead">제주 여행자에게 도움이 되는 앱을 만들기 위해 여러분의 여행 경험을 여쭙고 있어요. 응답은 앱 기획에만 쓰이고, 이름이나 연락처는 묻지 않아요.</p>
-      <div class="chips"><span class="chip">📝 총 <b>10</b>문항</span><span class="chip">⏱️ 약 <b>3</b>분</span><span class="chip">🔒 익명 응답</span></div>
+      <div class="chips"><span class="chip">📝 총 <b>${TOTAL}</b>문항</span><span class="chip">⏱️ 약 <b>3</b>분</span><span class="chip">🔒 익명 응답</span></div>
     </div>`;
     nav.hidden = false; prevBtn.hidden = true;
     nextBtn.textContent = '시작하기'; nextBtn.className = 'btn pri'; nextBtn.disabled = false;

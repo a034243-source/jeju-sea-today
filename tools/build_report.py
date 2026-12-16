@@ -24,7 +24,7 @@ NONE_WORDS = ("없었어요", "없어요")
 
 # 차트 종류 (문항 번호 → 형태)
 CHART = {1: "column", 2: "segment", 3: "segment", 4: "rank", 5: "segment",
-         6: "diverging", 7: "rank", 8: "rank", 9: "rank", 10: "themes"}
+         6: "diverging", 7: "rank", 8: "rank", 9: "rank", 10: "themes", 11: "rank"}
 
 # 6번 척도: 어려움(음) ↔ 보통 ↔ 쉬움(양)
 SCALE6 = {"neg": ["매우 어려웠어요", "어려웠어요"], "mid": "보통이었어요", "pos": ["쉬웠어요", "매우 쉬웠어요"]}
@@ -41,9 +41,21 @@ THEMES = [
 ]
 
 
+# 문항을 번호가 아니라 내용으로 찾아요. 문항이 추가돼 번호가 밀려도 그대로 동작해요.
+# (아래 코드의 번호는 처음 10문항 설문 기준의 '고유 번호', 이동 수단 문항은 11)
+KEYS = [(1, "연령대"), (2, "누구와"), (11, "이동 수단"), (3, "몇 번째"), (4, "불편했던 점"),
+        (5, "계획을 바꾼 적"), (6, "대신 할 거리"), (7, "여행 정보"), (8, "바다에서 해 보고"),
+        (9, "기능을 쓰고"), (10, "있었으면")]
+MOVE_CAR = ("렌터카", "자가용 (배로 싣고 온 차 등)")
+
+
 def short(title):
-    no, _, rest = title.partition(". ")
-    return int(no), rest
+    """'3. 문항 내용' → (고유 번호, 문항 내용)"""
+    _, _, rest = title.partition(". ")
+    for key, kw in KEYS:
+        if kw in rest:
+            return key, rest
+    raise ValueError(f"모르는 문항이에요: {title}")
 
 
 def parse_multi(cell, options):
@@ -131,6 +143,12 @@ def analyze(q, all_q, n):
                 f"가족 여행은 아이 동반 여부를 합치면 {pct(fam, base)}%로, 두 번째로 큰 무리예요." if fam > b2["count"]
                 else f"다음은 ‘{b2['label']}’({pct(b2['count'], base)}%)예요.",
                 f"혼자 온 여행자는 {pct(by.get('혼자', 0), base)}%예요."]
+    if no == 11:
+        car = sum(by.get(x, 0) for x in MOVE_CAR)
+        top = ranked[0]
+        return [f"가장 많이 이용하는 이동 수단은 ‘{top['label']}’{ieyo(top['label'])}. ({top['count']}명, {pct(top['count'], base)}%)",
+                f"렌터카·자가용으로 직접 운전하는 사람이 {pct(car, base)}%, 차 없이 다니는 사람이 {pct(base - car, base)}%예요.",
+                "운전하는 여행자에겐 주차·도로 정보, 차 없는 여행자에겐 버스·도보로 갈 수 있는 곳 정보가 필요해요."]
     if no == 3:
         rep = by.get("2~3번째", 0) + by.get("4번째 이상", 0)
         return [f"다시 찾은 여행자(2번째 이상)가 {pct(rep, base)}%로, 처음 온 여행자({pct(by.get('처음', 0), base)}%)보다 훨씬 많아요.",
@@ -295,6 +313,12 @@ def build_segments(rows, form):
         move = s4.get("이동 (렌터카·버스·택시 등)", 0)
         move_all = all4.get("이동 (렌터카·버스·택시 등)", 0)
         nav = s9.get("이동 안내 (교통·길찾기)", 0)
+        move_txt = f"이동이 불편했다 {pct(move, b4)}% (전체 {pct(move_all, b4all)}%) · 이동 안내 기능 원함 {pct(nav, b9)}%"
+        if 11 in col:  # 이동 수단 문항이 있으면 실제 수단을 보여 줘요
+            mv, bm = share(rs, 11, False)
+            if bm:
+                move_txt = " · ".join(f"{m['label']} {m['pct']}%" for m in tops(mv, bm, k=2)) + \
+                    f" (직접 운전 {pct(sum(mv.get(x, 0) for x in MOVE_CAR), bm)}%) · 이동이 불편했다 {pct(move, b4)}%"
         # 전체보다 이 그룹에서 특히 높은 불편·기능 (차이가 가장 큰 것)
         lifts = []
         for no, s, b, a, ab in ((4, s4, b4, all4, b4all), (9, s9, b9, all9, b9all)):
@@ -308,7 +332,7 @@ def build_segments(rows, form):
             "companion": ", ".join(f"{k.split(' (')[0] if len(labels) > 1 else k} {v}명" for k, v in comp.items() if v),
             "age": " · ".join(f"{a['label']} {a['pct']}%" for a in age_top) + f" (10~30대 {pct(young, g)}%)",
             "repeat": pct(repeat, b3),
-            "move": f"이동이 불편했다 {pct(move, b4)}% (전체 {pct(move_all, b4all)}%) · 이동 안내 기능 원함 {pct(nav, b9)}%",
+            "move": move_txt, "has_move": 11 in col,
             "pain": tops(s4, b4), "want": tops(s9, b9),
             "standout": f"‘{lo.split(' (')[0]}’ {'불편' if lno == 4 else '기능'} {lp}% (전체 {la}%보다 {d}%p 높음)" if d > 0 else "",
             "water": pct(water, g),
@@ -346,7 +370,8 @@ def main():
     for i, f in enumerate(form, start=1):
         no, text = short(f["title"])
         col = [r[i] for r in rows]
-        q = {"no": no, "text": text, "chart": CHART[no], "kind": {2: "single", 4: "multi", 1: "text"}[f["type"]]}
+        q = {"no": no, "disp": int(f["title"].split(".")[0]), "text": text, "chart": CHART[no],
+             "kind": {2: "single", 4: "multi", 1: "text"}[f["type"]]}
         if q["kind"] == "text":
             q["answers"] = [str(c).strip() for c in col if c and str(c).strip()]
             q["base"] = n
@@ -411,7 +436,7 @@ def main():
     print("saved", a.out_html, "responses", n)
     for q in questions:
         print(f"Q{q['no']} [{q['chart']}]", " / ".join(q["analysis"]))
-    print("Q10 themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
+    print("themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
     for i, it in enumerate(insights, 1):
         print(f"인사이트{i} {it['title']} | {it['evidence']}")
     for s in segments:
@@ -698,7 +723,8 @@ if (SEG.length){
           ${g.standout ? `<dt>눈에 띄는 점</dt><dd>${esc(g.standout)}</dd>` : ''}
         </dl>
       </article>`).join('')}</div>
-    <p class="seg-foot">※ 설문에 ‘이동 수단’을 묻는 문항이 없어서, 이동은 ‘이동이 불편했다’(Q4)와 ‘이동 안내 기능을 원한다’(Q9) 비율로 대신 보여 줘요. 렌터카·버스 등 실제 수단을 알려면 문항을 추가해야 해요.<br>
+    <p class="seg-foot">${SEG[0].has_move ? '※ 이동은 가장 많이 이용하는 이동 수단 상위 2개와, 렌터카·자가용으로 직접 운전하는 비율이에요.'
+      : '※ 이 응답 파일은 ‘이동 수단’ 문항을 추가하기 전에 받은 거라, 이동은 ‘이동이 불편했다’와 ‘이동 안내 기능을 원한다’ 비율로 대신 보여 줘요. 이동 수단 문항이 들어간 응답을 받으면 실제 수단이 표시돼요.'}<br>
     ※ 그룹마다 ${Math.min(...SEG.map(g => g.n))}~${Math.max(...SEG.map(g => g.n))}명이라 1~2명 차이로도 비율이 크게 바뀌어요. 경향을 보는 용도로만 써 주세요.</p>
   </section>`;
 }
@@ -711,7 +737,7 @@ Q.forEach(q => {
     : `응답 ${q.base}명${multi ? ' · 복수 선택이라 합계가 100%를 넘을 수 있어요' : ''}${q.skipped ? ` · ${q.skipped}명은 이 문항을 건너뛰었어요` : ''}`;
   const body = {column, segment, diverging, rank, themes}[q.chart](q);
   html += `<section class="card q" aria-labelledby="q${q.no}">
-    <h3 id="q${q.no}"><span class="no">Q${q.no}</span>${esc(q.text)}<span class="chart-kind">${KIND[q.chart]}</span></h3>
+    <h3 id="q${q.no}"><span class="no">Q${q.disp}</span>${esc(q.text)}<span class="chart-kind">${KIND[q.chart]}</span></h3>
     <div class="base">${base}</div>
     ${body}
     ${q.etc && q.etc.length ? `<div class="etc">기타 응답: ${q.etc.map(esc).join(' · ')}</div>` : ''}
