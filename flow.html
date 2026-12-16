@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 제주 바다 · 메뉴 구조도</title>
+<style>
+  :root{
+    --ink:#10273A; --muted:#5A6E7D; --line:#D7E6EC; --sea:#0E6E8C; --deep:#0B3954;
+    --opt:#7A8C96; --tewak:#F08A24; --star:#C25E00; --bg:#F4F8FA; --card:#fff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:var(--bg);word-break:keep-all;line-height:1.5;padding:28px 20px 48px}
+  .wrap{max-width:1360px;margin:0 auto}
+  header h1{font-size:26px;letter-spacing:-.6px}
+  header p{color:var(--muted);font-size:14px;margin-top:6px}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin:14px 0 22px;font-size:13px;color:var(--muted);align-items:center}
+  .legend .sw{display:inline-block;width:34px;height:18px;border-radius:6px;vertical-align:-4px;margin-right:6px;background:#fff}
+  .legend .must{border:2px solid var(--sea)} .legend .nice{border:2px dashed var(--opt)}
+  .legend .ln{display:inline-block;width:34px;border-top:2px solid var(--sea);vertical-align:4px;margin-right:6px}
+  .legend .ln.d{border-top:2px dashed var(--opt)}
+
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start}
+  @media (max-width:1180px){ .pair{grid-template-columns:1fr} }
+  .panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 18px 20px;box-shadow:0 6px 20px rgba(11,57,84,.06)}
+  .panel h2{font-size:19px;letter-spacing:-.4px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .badge{font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:#E6F4F7;color:var(--sea)}
+  .badge.rec{background:#FFF1E4;color:var(--star)}
+  .panel .sub{font-size:13px;color:var(--muted);margin:4px 0 14px}
+  .scroller{overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;border-radius:14px}
+  .why{margin-top:14px;font-size:13.5px;line-height:1.65;background:var(--bg);border-radius:12px;padding:11px 14px}
+  .why b{color:var(--sea)}
+
+  /* 노드 공통 */
+  .node{position:relative;z-index:2;background:var(--card);border:2px solid var(--sea);border-radius:12px;padding:7px 10px;font-size:12.5px;line-height:1.4;box-shadow:0 2px 6px rgba(11,57,84,.08)}
+  .node b{display:block;font-size:13.5px}
+  .node small{display:block;color:var(--muted);font-size:11.5px;margin-top:1px}
+  .node .no{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:99px;background:var(--sea);color:#fff;font-size:11px;font-weight:800;margin-right:4px;padding:0 5px;vertical-align:1px}
+  .node .ev{display:inline-block;margin-top:4px;font-size:11px;font-weight:700;color:var(--star);background:#FFF4E8;border-radius:6px;padding:1px 6px}
+  .node.nice{border:2px dashed var(--opt);background:rgba(255,255,255,.9);color:#3E5363}
+  .node.nice .no{background:var(--opt)}
+  .node.nice::after{content:"있으면 좋음";position:absolute;top:-9px;right:8px;font-size:10px;font-weight:800;color:var(--opt);background:#fff;padding:0 5px;border-radius:6px}
+  .node.root{background:var(--deep);border-color:var(--deep);color:#fff;text-align:center}
+  .node.root small{color:#CFE9F0}
+  .node.tab{background:var(--sea);color:#fff;text-align:center}
+  .node.tab small{color:#D8F1F6}
+  .node.built::before{content:"✓ 만듦";position:absolute;top:-9px;left:8px;font-size:10px;font-weight:800;color:#1E7A4E;background:#EAF6EE;padding:0 5px;border-radius:6px}
+
+  /* ── A: 바닷속 깊이 나무 ── */
+  .depth{position:relative;min-width:600px;display:grid;grid-template-columns:52px repeat(3,1fr);column-gap:12px}
+  .band{grid-column:1/-1;border-radius:0;z-index:0}
+  .lvl{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:11px;font-weight:800;color:#fff;text-align:center;line-height:1.2;z-index:1}
+  .lvl span{display:block;font-weight:600;font-size:10px;opacity:.85}
+  .cell{display:flex;flex-direction:column;gap:12px;padding:14px 0;z-index:1;justify-content:center}
+  .cell.span3{grid-column:2/-1;align-items:center}
+  .cell.span3 .node{min-width:280px}
+  .depth svg.links{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
+  .tewak{width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFC27A,var(--tewak) 60%,#C25E0C);margin:0 auto 4px;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+
+  /* ── B: 하루 여행 길 (올레길 지도) ── */
+  .route{position:relative;min-width:600px;padding:6px 4px 4px;background:linear-gradient(180deg,#F7F1E6,#EFE6D3);border-radius:14px}
+  .route svg.path{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:visible}
+  .stop{position:relative;z-index:1;display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center;padding:16px 14px}
+  .stop.r{grid-template-columns:1fr 150px}
+  .stop.r .pin{order:2}
+  .pin{text-align:center}
+  .pin .dot{width:56px;height:56px;margin:0 auto;border-radius:50%;background:#fff;border:4px solid var(--tewak);display:grid;place-items:center;font-size:24px;box-shadow:0 4px 10px rgba(194,94,12,.25)}
+  .pin b{display:block;font-size:14px;margin-top:6px}
+  .pin small{display:block;font-size:11.5px;color:var(--muted)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+  .route .start,.route .end{position:relative;z-index:1;text-align:center;font-size:12px;font-weight:800;color:#8A5A00;padding:6px}
+
+  /* 비교 */
+  section.cmp{margin-top:26px;background:#fff;border:1px solid var(--line);border-radius:20px;padding:18px 20px}
+  section.cmp h2{font-size:19px;margin-bottom:10px}
+  table{width:100%;border-collapse:collapse;font-size:13.5px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left;vertical-align:top}
+  th{background:#F1F7F9;font-size:13px;color:var(--deep)}
+  td:first-child{font-weight:700;white-space:nowrap;color:var(--muted)}
+  .good{color:#1E7A4E} .bad{color:#B23B36}
+  .verdict{margin-top:12px;font-size:14px;line-height:1.7}
+  .verdict b{color:var(--star)}
+  footer{margin-top:18px;font-size:12px;color:var(--muted)}
+  footer a{color:var(--sea)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>🌊 오늘의 제주 바다 — 메뉴 구조도</h1>
+  <p><a href="docs/기능목록.md">기능 목록</a>의 ‘꼭 필요’ 5개와 ‘있으면 좋음’ 5개를 메뉴로 묶은 두 가지 안이에요. 기준은 핵심 페르소나 <b>최영숙</b>(어른끼리 온 가족·단체: 날씨 추천 73%, 비용 불편 55%)이에요.</p>
+</header>
+<div class="legend">
+  <span><i class="sw must"></i>꼭 필요</span>
+  <span><i class="sw nice"></i>있으면 좋음</span>
+  <span><i class="ln"></i>꼭 필요로 이어짐</span>
+  <span><i class="ln d"></i>있으면 좋음으로 이어짐</span>
+  <span><b style="color:var(--star)">⭐</b> 최영숙에게 바로 닿는 기능</span>
+  <span>번호 = 기능 목록 번호</span>
+</div>
+
+<div class="pair">
+
+<!-- ───────── A안 ───────── -->
+<div class="panel">
+  <h2>A안 · 바닷속 깊이 나무 <span class="badge rec">추천</span><span class="badge">탭 3개</span></h2>
+  <p class="sub">앱을 여는 곳이 수면, 메뉴가 깊어질수록 바다도 깊어져요. 자주 쓰는 기능일수록 얕은 곳에 있어요.</p>
+  <div class="scroller">
+  <div class="depth" id="treeA">
+    <!-- 깊이 띠 -->
+    <div class="band" style="grid-row:1;background:#CDEFF4"></div>
+    <div class="band" style="grid-row:2;background:#8FD3E0"></div>
+    <div class="band" style="grid-row:3;background:#4FB0C8"></div>
+    <div class="band" style="grid-row:4;background:#2A86A6"></div>
+    <div class="band" style="grid-row:5;background:#145E80"></div>
+    <div class="lvl" style="grid-row:1;grid-column:1;color:var(--deep)">0m<span>수면</span></div>
+    <div class="lvl" style="grid-row:2;grid-column:1;color:var(--deep)">3m<span>탭</span></div>
+    <div class="lvl" style="grid-row:3;grid-column:1">6m<span>첫 화면</span></div>
+    <div class="lvl" style="grid-row:4;grid-column:1">9m<span>상세</span></div>
+    <div class="lvl" style="grid-row:5;grid-column:1">12m<span>더 깊이</span></div>
+
+    <div class="cell span3" style="grid-row:1">
+      <div><div class="tewak"></div><div class="node root" id="a-root"><b>오늘의 제주 바다</b><small>앱을 열면 바로 ‘오늘 바다’ 탭</small></div></div>
+    </div>
+
+    <div class="cell" style="grid-row:2;grid-column:2"><div class="node tab" id="a-t1" data-p="a-root"><b>🌊 오늘 바다</b><small>첫 화면 · 결정하는 곳</small></div></div>
+    <div class="cell" style="grid-row:2;grid-column:3"><div class="node tab" id="a-t2" data-p="a-root"><b>🤿 미리 다이빙</b><small>체험하는 곳</small></div></div>
+    <div class="cell" style="grid-row:2;grid-column:4"><div class="node tab" id="a-t3" data-p="a-root"><b>💬 숨비에게 묻기</b><small>더 알아보는 곳</small></div></div>
+
+    <div class="cell" style="grid-row:3;grid-column:2">
+      <div class="node" id="a-1" data-p="a-t1"><b><i class="no">1</i>날씨 대안 알림 ⭐</b><small>특보 때 맨 위 배너</small><span class="ev">날씨 추천 73%</span></div>
+      <div class="node" id="a-2" data-p="a-t1"><b><i class="no">2</i>오늘의 한 곳 카드 ⭐</b><small>이유 한 줄 + 일행에게 공유</small><span class="ev">단체·모임 6명</span></div>
+      <div class="node built" id="a-4" data-p="a-t1"><b><i class="no">4</i>입수 신호등 지도</b><small>추천·가능·주의·쉬어요</small></div>
+    </div>
+    <div class="cell" style="grid-row:3;grid-column:3">
+      <div class="node built" id="a-10" data-p="a-t2"><b><i class="no">10</i>3D 미리 다이빙</b><small>포인트 고르기 → 다이빙</small></div>
+    </div>
+    <div class="cell" style="grid-row:3;grid-column:4">
+      <div class="node" id="a-ask" data-p="a-t3"><b>질문하기</b><small>준비물·처음이라 무서워요</small></div>
+    </div>
+
+    <div class="cell" style="grid-row:4;grid-column:2">
+      <div class="node" id="a-alt" data-p="a-1"><b>대안 장소 목록</b><small>반대편 바다 · 실내</small></div>
+      <div class="node" id="a-3" data-p="a-4"><b><i class="no">3</i>포인트 상세 + 비용 ⭐</b><small>가격대 · 배삯 · 무료 대안</small><span class="ev">비용 불편 55%</span></div>
+    </div>
+    <div class="cell" style="grid-row:4;grid-column:3">
+      <div class="node built" id="a-log" data-p="a-10"><b>탐구 보고서 · 바다 도감</b><small>퀘스트 · 만난 친구</small></div>
+    </div>
+    <div class="cell" style="grid-row:4;grid-column:4">
+      <div class="node nice" id="a-6" data-p="a-ask"><b><i class="no">6</i>현지인 숨은 바다</b></div>
+      <div class="node nice" id="a-7" data-p="a-ask"><b><i class="no">7</i>아이와 함께 모드</b></div>
+    </div>
+
+    <div class="cell" style="grid-row:5;grid-column:2">
+      <div class="node nice" id="a-5" data-p="a-3"><b><i class="no">5</i>체험 업체 연결</b></div>
+      <div class="node nice" id="a-8" data-p="a-3"><b><i class="no">8</i>차 없이 가는 길</b></div>
+    </div>
+    <div class="cell" style="grid-row:5;grid-column:3">
+      <div class="node nice" id="a-9" data-p="a-3"><b><i class="no">9</i>정보 한 화면 모음</b><small>후기·준비물까지</small></div>
+    </div>
+    <div class="cell" style="grid-row:5;grid-column:4"></div>
+    <svg class="links"></svg>
+  </div>
+  </div>
+  <div class="why"><b>왜 이렇게?</b> 최영숙은 날씨가 바뀐 순간 일행과 빨리 정해야 해요(날씨 추천 73%). 그래서 앱을 열자마자 보이는 첫 화면에 <b>날씨 알림 → 오늘의 한 곳 → 신호등</b>을 모았어요. 돈이 드는지는 고르는 자리(포인트 상세)에서 바로 보이게 했어요(비용 55%). 탭은 3개, 어떤 기능도 두세 번 누르면 닿아서 처음 쓰는 50대도 길을 잃지 않아요.</div>
+</div>
+
+<!-- ───────── B안 ───────── -->
+<div class="panel">
+  <h2>B안 · 하루 여행 길 (올레길 지도) <span class="badge">시간 순 4단계</span></h2>
+  <p class="sub">메뉴를 기능이 아니라 ‘여행하는 하루의 순간’으로 나눠요. 페르소나 4명이 서비스를 쓰는 순간(전날 밤 · 아침 · 바다에서 · 다녀와서)을 따라가요.</p>
+  <div class="scroller">
+  <div class="route" id="routeB">
+    <svg class="path"></svg>
+    <div class="start">🚩 여행 시작</div>
+    <div class="stop" data-stop>
+      <div class="pin"><div class="dot">🌙</div><b>① 전날 밤</b><small>내일 바다 미리 보기</small></div>
+      <div class="cards">
+        <div class="node built"><b><i class="no">4</i>내일 입수 신호등</b><small>내일 예보로 미리</small></div>
+        <div class="node built"><b><i class="no">10</i>3D 미리 다이빙</b><small>숙소에서 연습</small></div>
+        <div class="node"><b><i class="no">3</i>비용 미리 보기 ⭐</b><span class="ev">비용 불편 55%</span></div>
+        <div class="node nice"><b><i class="no">5</i>체험 업체 예약</b></div>
+      </div>
+    </div>
+    <div class="stop r" data-stop>
+      <div class="pin"><div class="dot">☀️</div><b>② 아침 출발 전</b><small>오늘 어디로?</small></div>
+      <div class="cards">
+        <div class="node"><b><i class="no">2</i>오늘의 한 곳 카드 ⭐</b><small>일행에게 공유</small><span class="ev">날씨 추천 73%</span></div>
+        <div class="node"><b><i class="no">1</i>날씨 대안 알림 ⭐</b><small>특보면 대안 먼저</small></div>
+        <div class="node nice"><b><i class="no">7</i>아이와 함께 모드</b></div>
+      </div>
+    </div>
+    <div class="stop" data-stop>
+      <div class="pin"><div class="dot">🌊</div><b>③ 바다에서</b><small>가는 길 · 현장</small></div>
+      <div class="cards">
+        <div class="node"><b><i class="no">4</i>반대편 바다 제안</b><small>현장에서 ‘쉬어요’일 때</small></div>
+        <div class="node nice"><b><i class="no">8</i>차 없이 가는 길</b></div>
+        <div class="node nice"><b><i class="no">9</i>정보 한 화면 모음</b></div>
+      </div>
+    </div>
+    <div class="stop r" data-stop>
+      <div class="pin"><div class="dot">📖</div><b>④ 다녀와서</b><small>추억 · 다음 여행</small></div>
+      <div class="cards">
+        <div class="node built"><b>바다 도감 · 탐구 보고서</b><small>3D 다이빙 기록</small></div>
+        <div class="node nice"><b><i class="no">6</i>현지인 숨은 바다</b><small>다음엔 여기!</small></div>
+      </div>
+    </div>
+    <div class="end">🏁 다음 제주 여행 (재방문 76%)</div>
+  </div>
+  </div>
+  <div class="why"><b>왜 이렇게?</b> 페르소나 네 명 모두 서비스를 ‘출발 전’에 써요(전날 밤 이도현, 아침 박지은·한서윤, 점심 뒤 최영숙). 그래서 메뉴를 그 순간 순서로 놓았어요. 지금 시간에 맞는 단계를 자동으로 펼쳐 주면, 묻지 않아도 필요한 기능이 먼저 나와요. 마지막 ‘다녀와서’는 재방문 76%를 다음 여행으로 잇는 자리예요.</div>
+</div>
+</div>
+
+<section class="cmp">
+  <h2>두 구성 비교</h2>
+  <table>
+    <thead><tr><th></th><th>A안 · 바닷속 깊이 나무 (탭 3개)</th><th>B안 · 하루 여행 길 (시간 순 4단계)</th></tr></thead>
+    <tbody>
+      <tr><td>장점</td>
+        <td class="good">· 첫 화면 하나로 ‘오늘 어디 갈지’가 끝나요. 최영숙의 날씨 추천 73%에 가장 빨리 답해요<br>· 흔한 탭 구조라 처음 써도 익숙하고, 모든 기능이 두세 번 안에 닿아요<br>· 기능이 늘어도 탭 아래에 붙이면 돼서 확장이 쉬워요</td>
+        <td class="good">· 페르소나가 서비스를 쓰는 순간(전날 밤·아침·현장·다녀와서)과 그대로 맞아요<br>· 지금 시간에 맞는 단계를 먼저 보여 주면, 찾지 않아도 필요한 기능이 나와요<br>· ‘다녀와서’ 단계가 도감·숨은 바다로 다음 여행(재방문 76%)을 이어 줘요</td></tr>
+      <tr><td>단점</td>
+        <td class="bad">· 기능 중심이라 ‘언제 쓰면 좋은지’는 사용자가 스스로 알아야 해요<br>· 다녀온 뒤에 다시 열 이유(도감·다음 여행)가 ‘미리 다이빙’ 탭 안에 묻혀요<br>· 첫 화면에 기능 셋이 모여 있어서, 화면이 붐비지 않게 다듬어야 해요</td>
+        <td class="bad">· 같은 기능(신호등)이 여러 단계에 나눠 들어가서, 원하는 기능이 어디 있는지 헷갈릴 수 있어요<br>· 전날 밤에 ‘아침’ 기능이 필요한 것처럼, 시간과 할 일이 어긋나는 날이 있어요<br>· 메뉴가 4단계라 한 번에 보이는 정보가 적고, 화면 설계가 더 복잡해요</td></tr>
+      <tr><td>잘 맞는 사람</td>
+        <td>⭐ 최영숙(빨리 하나로 정하고 싶음), 한서윤(필요한 기능을 바로 찾음)</td>
+        <td>이도현(전날 밤 계획형), 박지은(아침 일정 조정)</td></tr>
+      <tr><td>만들기</td>
+        <td>지금 프로토타입(첫 화면 + 3D 다이빙)을 거의 그대로 살릴 수 있어요</td>
+        <td>시간대에 따라 화면을 바꾸는 로직과 화면 재배치가 새로 필요해요</td></tr>
+    </tbody>
+  </table>
+  <p class="verdict"><b>추천은 A안이에요.</b> 핵심 페르소나 최영숙에게는 ‘오늘 어디 갈지 한 화면에서 끝나는 것’이 가장 중요하고, 지금 만든 프로토타입과도 가장 잘 이어져요. B안의 좋은 점(시간에 맞춰 먼저 보여 주기)은 A안 첫 화면에서 ‘저녁엔 내일 바다, 아침엔 오늘 바다’를 먼저 보여 주는 방식으로 가져올 수 있어요.</p>
+</section>
+
+<footer>근거 숫자는 <a href="report.html#segments">설문 리포트</a>(AI로 만든 가상 응답 50건)와 <a href="docs/페르소나.md">페르소나</a>에서 가져왔어요. ‘✓ 만듦’은 지금 프로토타입에 있는 기능이에요.</footer>
+</div>
+
+<script>
+// A안: 부모 → 자식 연결선 (있으면 좋음은 점선)
+function drawTree(){
+  const box=document.getElementById('treeA'), svg=box.querySelector('svg.links');
+  const B=box.getBoundingClientRect();
+  svg.setAttribute('width',box.scrollWidth); svg.setAttribute('height',box.scrollHeight);
+  let h='';
+  box.querySelectorAll('.node[data-p]').forEach(n=>{
+    const p=document.getElementById(n.dataset.p); if(!p) return;
+    const a=p.getBoundingClientRect(), c=n.getBoundingClientRect();
+    const x1=a.left+a.width/2-B.left, y1=a.bottom-B.top, x2=c.left+c.width/2-B.left, y2=c.top-B.top;
+    const nice=n.classList.contains('nice'), my=(y1+y2)/2;
+    h+=`<path d="M${x1} ${y1} C ${x1} ${my}, ${x2} ${my}, ${x2} ${y2}" fill="none" stroke="${nice?'#7A8C96':'#0B3954'}" stroke-width="2" ${nice?'stroke-dasharray="6 5"':''} opacity=".85"/>`;
+    h+=`<circle cx="${x2}" cy="${y2}" r="3" fill="${nice?'#7A8C96':'#0B3954'}"/>`;
+  });
+  svg.innerHTML=h;
+}
+// B안: 정류장을 잇는 구불구불한 올레길
+function drawRoute(){
+  const box=document.getElementById('routeB'), svg=box.querySelector('svg.path');
+  const B=box.getBoundingClientRect();
+  svg.setAttribute('width',box.scrollWidth); svg.setAttribute('height',box.scrollHeight);
+  const pts=[...box.querySelectorAll('.start, .pin .dot, .end')].map(e=>{ const r=e.getBoundingClientRect(); return [r.left+r.width/2-B.left, r.top+r.height/2-B.top]; });
+  let d=`M${pts[0][0]} ${pts[0][1]}`;
+  for(let i=1;i<pts.length;i++){ const [x0,y0]=pts[i-1],[x,y]=pts[i], my=(y0+y)/2; d+=` C ${x0} ${my}, ${x} ${my}, ${x} ${y}`; }
+  svg.innerHTML=`<path d="${d}" fill="none" stroke="#D9C39A" stroke-width="14" stroke-linecap="round"/>
+    <path d="${d}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".7"/>`;
+}
+function draw(){ drawTree(); drawRoute(); }
+addEventListener('load',draw); addEventListener('resize',draw);
+if(document.fonts) document.fonts.ready.then(draw);
+</script>
+</body>
+</html>
