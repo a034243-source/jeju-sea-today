@@ -96,6 +96,20 @@
   .mission{position:fixed;left:14px;top:56px;padding:8px 11px;border-radius:14px;background:rgba(6,22,32,.62);backdrop-filter:blur(4px);font-size:12px;line-height:1.7;pointer-events:none;min-width:150px}
   .mission b{color:#FFD27A;font-size:11px;letter-spacing:1px;display:block}
   .mission .done{color:#7FF3E0}
+  .mission{max-width:min(250px,62vw);font-size:11.5px;line-height:1.65}
+  .mission em{font-style:normal;color:#FFD27A;font-weight:700}
+  .watch{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);padding:7px 13px;border-radius:99px;background:rgba(6,22,32,.7);color:#fff;font-size:13px;display:none;align-items:center;gap:8px;pointer-events:none;white-space:nowrap}
+  .watch.on{display:flex}
+  .watch i{display:inline-block;width:70px;height:7px;border-radius:9px;background:rgba(255,255,255,.25);overflow:hidden}
+  .watch u{display:block;height:100%;background:#7FF3E0;text-decoration:none}
+  .cond.bonus b{font-size:12px;color:#B5590A;margin-right:4px;align-self:center}
+  .log .fr span.qd{background:#FFF4D6;color:#8A5A00}
+  .log .fr span.qn{background:#F1F4F6;color:#9AA7B0;font-weight:600}
+  @media (max-width:520px){
+    .mission{max-width:52vw;font-size:10.5px;line-height:1.55;padding:6px 9px}
+    .mission div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .toast{top:168px;max-width:88vw}
+  }
   .guide{position:fixed;left:50%;top:118px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,30,45,.55);backdrop-filter:blur(4px);color:#fff;font-size:12.5px;font-weight:700;padding:6px 12px 6px 8px;border-radius:999px;pointer-events:none;z-index:5}
   .guide .arr{display:inline-block;color:#FFB15C;font-size:16px;transition:transform .15s}
 </style>
@@ -275,6 +289,7 @@ function saveDogam(arr){ try{ localStorage.setItem('jejuSea.dogam',JSON.stringif
 <div class="mission" id="mission"></div>
 <div class="sub" id="sub"><div class="av" id="subAv"></div><div><b class="who">숨비 삼촌 (나)</b><span id="subT"></span></div></div>
 <div class="toast" id="toast"></div>
+<div class="watch" id="watch"></div>
 <div class="warn" id="warn"></div>
 <div class="stopring" id="stopring">
   <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" fill="rgba(0,20,32,.55)" stroke="rgba(255,255,255,.2)" stroke-width="8"/>
@@ -583,7 +598,7 @@ Object.entries(FISH).forEach(([k,v])=>v.name=k);
 
 function schoolOf(name, anchor){
   const sp=FISH[name];
-  for(let gI=0; gI<sp.groups; gI++){
+  for(let gI=0; gI<sp.groups+(sp.school<=14?1:0); gI++){
     let cx=rr(-35,35), cz=rr(-25,45);
     if(sp.near==='rock' && rocks.length){ const k=rocks[Math.floor(rand()*rocks.length)]; cx=k.x+k.r+.6; cz=k.z; }
     if(anchor){ cx=anchor.x+rr(-1.5,1.5); cz=anchor.z+rr(-1.5,1.5); }
@@ -844,7 +859,7 @@ if(IS){
 // 절벽 면에 붙은 연산호와 부채산호 → 한개창다운 '꽃 절벽'
 if(TER==='wall'){ for(let i=0;i<60;i++){ const x=rr(1.5,6.5), z=rr(-30,60); const g=coralCluster(x,z,true); g.rotation.z=.5; g.scale.setScalar(rr(1,1.8)); } }
 if(TER==='ridge'){ for(const k of rocks.filter(r=>r.m&&r.r>2.9)){ for(let i=0;i<3;i++){ const a=rand()*6.28; const g=coralCluster(k.x+Math.cos(a)*k.r*.6,k.z+Math.sin(a)*k.r*.6); g.position.y=k.cy+k.r*.55; } } }
-SEE.forEach(n=>{
+function spawnSpecies(n){
   if(n==='줄도화돔' && HOME){ schoolOf(n, HOME); return; }
   if(n==='갯민숭달팽이'){ for(let i=0;i<7;i++){ const g=nudibranch(); if(i<2) POIS.push({name:n, pos:()=>g.position, r:2.4}); } return; }
   if(n==='해마'){ for(let i=0;i<2;i++){ const x=rr(-15,15), z=rr(-25,15); const g=seahorse(x,z); POIS.push({name:n, pos:()=>g.position, r:2.6}); } return; }
@@ -866,7 +881,17 @@ SEE.forEach(n=>{
   else if(n==='게'){ for(let i=0;i<4;i++) crab(rr(-30,30),rr(-30,40)); }
   else if(n==='꼬마새우'){ for(let i=0;i<10;i++){ const r=reefSpots[Math.floor(rand()*reefSpots.length)]; const g=shrimp(r.x+r.r*.8,r.z+r.r*.3); if(i%3===0) POIS.push({name:'꼬마새우',pos:()=>g.position,r:2.6}); } }
   else if(n==='바다거북') turtle=makeTurtle();
-});
+}
+SEE.forEach(spawnSpecies);
+// 오늘 놀러 온 손님 친구: 다이빙할 때마다 3~4종이 새로 바뀌어요 (도감 채우기)
+const BONUS=[];
+{ const pool=['파랑돔','범돔','거북복','돌돔','청줄청소놀래기','호박돔','문어','게','꼬마새우','갯민숭달팽이','줄도화돔'].filter(n=>!SEE.includes(n));
+  const want=3+(Math.random()<.5?1:0);
+  while(BONUS.length<want && pool.length) BONUS.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
+  // 귀한 손님은 가끔만 (바다거북 35%, 해마 25%)
+  if(!SEE.includes('바다거북') && Math.random()<.35) BONUS.push('바다거북');
+  if(!SEE.includes('해마') && Math.random()<.25) BONUS.push('해마'); }
+BONUS.forEach(spawnSpecies);
 // 어느 포인트든 분위기용 작은 산호·해초 조금
 for(let i=0;i<10;i++){ const r=reefSpots[Math.floor(rand()*reefSpots.length)]; coralCluster(r.x-r.r, r.z+rr(-1,1)); }
 if(!SEE.includes('자리돔')) schoolOf('자리돔');
@@ -888,6 +913,52 @@ if(!SEE.includes('자리돔')) schoolOf('자리돔');
   const kinds=['페트병','비닐봉지','캔','스티로폼 부표','페트병','캔','비닐봉지','스티로폼 부표','페트병','캔','비닐봉지','페트병','캔'];
   for(const k of kinds){ const p=free(); placeTrash(k, p.x, p.z); }
 }
+// 퀘스트: 할망 테왁에서 떨어진 구슬 5개 (반짝이며 둥둥)
+const beads=[];
+{ const bm=std(0xff9a2e,{emissive:0xff7a10,emissiveIntensity:1.1,roughness:.3});
+  for(let i=0;i<5;i++){ let x,z,y;
+    if(i<3 && reefSpots.length){ const k=reefSpots[Math.floor(rand()*reefSpots.length)]; x=k.x+rr(-.3,.3); z=k.z+rr(-.3,.3); y=k.cy+k.r*.6+.35; }
+    else { for(let t=0;t<30;t++){ x=rr(-32,32); z=rr(-40,45); if(window.__islet && Math.hypot(x-window.__islet.cx,z-window.__islet.cz)<window.__islet.R+1) continue; if(window.__cave && x>window.__cave.x0-1) continue; break; } y=floorAt(x,z)+.45; }
+    const g=new THREE.Group(); const b=new THREE.Mesh(new THREE.SphereGeometry(.16,14,10),bm); g.add(b);
+    const ring=new THREE.Mesh(new THREE.TorusGeometry(.26,.025,6,20),std(0xfff1c0,{emissive:0xffd27a,emissiveIntensity:.9})); g.add(ring);
+    g.position.set(x,y,z); scene.add(g); beads.push(g);
+    animated.push((t)=>{ if(!g.visible) return; g.position.y=y+Math.sin(t*1.6+i)*.12; ring.rotation.x=t*1.2+i; ring.rotation.y=t*.8; b.scale.setScalar(1+Math.sin(t*3+i)*.12); }); } }
+
+// ---- 퀘스트 ----
+const SPN=[...new Set(POIS.filter(p=>!p.lm).map(p=>p.name))];
+const foundSp=()=>SPN.filter(n=>S.found.has(n)).length;
+const cnt=list=>list.filter(n=>S.found.has(n)).length;
+const RARE=SPN.filter(n=>['바다거북','해마','해송'].includes(n));
+const TINY=SPN.filter(n=>['갯민숭달팽이','꼬마새우','해마','청줄청소놀래기'].includes(n));
+const DANG=SPN.filter(n=>SPECIES[n]&&SPECIES[n].danger);
+const SCHOOL=SPN.filter(n=>FISH[n]&&FISH[n].school>=12);
+const LMS=landmarks.map(l=>l.name);
+const TRASH_GOAL=Math.min(8,trash.length);
+const QUESTS=[
+  {icon:'🐠', t:'첫 바다 친구 만나기', ok:()=>foundSp()>=1},
+  {icon:'🐟', t:'바다 친구 5종 만나기', ok:()=>foundSp()>=5, pg:()=>`${Math.min(5,foundSp())}/5`},
+  {icon:'📖', t:`오늘의 친구 모두 만나기`, ok:()=>foundSp()>=SPN.length, pg:()=>`${foundSp()}/${SPN.length}`},
+  {icon:'🔍', t:'3초 지켜보며 자세히 관찰하기', ok:()=>S.studied.size>=3, pg:()=>`${Math.min(3,S.studied.size)}/3`},
+  BONUS.length && {icon:'🎁', t:'놀러 온 손님 친구 만나기', ok:()=>cnt(BONUS)>=Math.min(2,BONUS.length), pg:()=>`${Math.min(cnt(BONUS),2)}/${Math.min(2,BONUS.length)}`},
+  SCHOOL.length && {icon:'🌀', t:'물고기 떼 만나기', ok:()=>cnt(SCHOOL)>=Math.min(2,SCHOOL.length), pg:()=>`${Math.min(cnt(SCHOOL),2)}/${Math.min(2,SCHOOL.length)}`},
+  TINY.length && {icon:'🔎', t:'숨은 꼬마 친구 찾기', ok:()=>cnt(TINY)>=1},
+  RARE.length && {icon:'✨', t:`귀한 친구 만나기 (${RARE.join('·')})`, ok:()=>cnt(RARE)>=1},
+  DANG.length && {icon:'⚠️', t:'조심 친구를 한 뼘 떨어져 보기', ok:()=>cnt(DANG)>=1 && !S.dangerHits},
+  {icon:'🟠', t:'할망의 테왁 구슬 찾기', ok:()=>S.beads>=beads.length, pg:()=>`${S.beads}/${beads.length}`},
+  {icon:'🕸️', t:'폐그물 걷고 물고기 구하기', ok:()=>(S.trashBy['폐그물']||0)>=1},
+  {icon:'♻️', t:`쓰레기 ${TRASH_GOAL}개 줍기`, ok:()=>S.trash>=TRASH_GOAL, pg:()=>`${Math.min(S.trash,TRASH_GOAL)}/${TRASH_GOAL}`},
+  LMS.length && {icon:'📍', t:'바닷속 명소 탐사', ok:()=>cnt(LMS)>=LMS.length, pg:()=>`${cnt(LMS)}/${LMS.length}`},
+  MAXD>=10 && {icon:'🤿', t:'수심 10m까지 내려가기', ok:()=>S.maxDepth>=10},
+  {icon:'⏱️', t:'5m에서 안전정지', ok:()=>S.stopDone},
+].filter(Boolean);
+QUESTS.forEach((q,i)=>q.id=i);
+function checkQuests(){
+  for(const q of QUESTS){ if(S.qDone.has(q.id) || !q.ok()) continue;
+    S.qDone.add(q.id);
+    toast(`<b>🏅 퀘스트 완료! (${S.qDone.size}/${QUESTS.length})</b><br>${q.icon} ${q.t}`);
+    if(S.qDone.size===QUESTS.length) say('퀘스트를 전부 깼수다! 오늘의 바다 탐험왕 인정! 이제 천천히 올라가요~','happy',5200);
+  } }
+
 // 바닥 쓰레기 줍기·해파리 외에, 문어·게도 바위 사이에서 가끔 보여요(분위기용, 도감 대상은 SEE만)
 
 bakeStatic(STATIC.map(g=>g.parent&&g.parent!==scene?g.parent:g));
@@ -994,12 +1065,18 @@ hold('bFwd',v=>btnFwd=v); hold('bUp',v=>btnUp=v); hold('bDown',v=>btnDown=v);
 
 /* ============ 상태 ============ */
 const S={phase:'intro', t:0, air:200, maxDepth:0, diveTime:0, found:new Set(), trash:0, trashBy:{}, ascWarn:0, ascNow:false,
-         stopT:0, stopDone:false, deepest:0, said:{}, end:null, breath:0, sting:0};
+         stopT:0, stopDone:false, deepest:0, said:{}, end:null, breath:0, sting:0,
+         studied:new Set(), watch:{}, beads:0, qDone:new Set(), dangerHits:0};
+const WATCH_NEED=3;
 const STOP_NEED=15;
 let subTimer=0, toastTimer=0;
 function say(txt,mood='happy',ms=4200){ $('subAv').innerHTML=sumbiSVG(mood); $('subT').innerHTML=txt; $('sub').classList.add('on'); clearTimeout(subTimer); subTimer=setTimeout(()=>$('sub').classList.remove('on'),ms); }
 function once(key,fn){ if(!S.said[key]){ S.said[key]=1; fn(); } }
-function toast(html){ $('toast').innerHTML=html; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>$('toast').classList.remove('on'),3200); }
+// 알림은 줄 세워서 하나씩 (발견·퀘스트가 겹쳐도 안 묻혀요)
+const TQ=[]; let tBusy=false;
+function toast(html){ TQ.push(html); if(TQ.length>4) TQ.shift(); if(!tBusy) nextToast(); }
+function nextToast(){ const h=TQ.shift(); if(h===undefined){ tBusy=false; $('toast').classList.remove('on'); return; }
+  tBusy=true; $('toast').innerHTML=h; $('toast').classList.add('on'); clearTimeout(toastTimer); toastTimer=setTimeout(nextToast, TQ.length?2300:3200); }
 
 /* ============ 소리 (호흡·거품) ============ */
 let AC=null, sound=true, noiseBuf=null, amb=null;
@@ -1031,11 +1108,14 @@ $('intro').innerHTML = `<div class="av">${sumbiSVG(NOGO?'firm':'happy')}</div>
   ${NOGO?'<div class="nogo">오늘은 실제로는 입수를 쉬는 날씨예요. 그래서 3D로만 들어가 봐요! 시야가 흐리고 조류가 세게 느껴질 거예요.</div>':''}
   ${SP&&SP.only3d?`<div class="nogo">🔒 ${SP.name}은 중급 포인트예요. 실제로는 어드밴스 자격과 가이드가 있어야 해요. 오늘은 3D로만 미리 구경해요!</div>`:''}
   <div class="cond">${SEE.map(n=>`<span>${SPECIES[n]&&SPECIES[n].danger?'⚠️ ':''}${n}</span>`).join('')}</div>
+  ${BONUS.length?`<div class="cond bonus"><b>🎁 오늘 놀러 온 손님</b>${BONUS.map(n=>`<span>${n}</span>`).join('')}</div>`:''}
   <ul class="brief">
     <li>🖱️ 화면을 드래그해서 둘러봐요 (휴대폰은 손가락으로)</li>
     <li>⌨️ W 앞 · S 뒤 · A 왼쪽 · D 오른쪽 · ↑ 위로 · ↓ 아래로 (휴대폰은 오른쪽 버튼)</li>
     <li>🐠 바다 친구에게 가까이 가면 <b>도감</b>에 기록돼요</li>
-    <li>🔬 왼쪽 위 <b>탐구 미션판</b>: 생물 관찰 · 지형 탐사 · 플로깅을 채워요</li>
+    <li>🏅 왼쪽 위 <b>퀘스트판</b>: ${QUESTS.length}가지 퀘스트를 깨 봐요 (친구 찾기 · 관찰 · 구슬 · 플로깅 · 안전)</li>
+    <li>🔍 친구 옆에서 <b>3초 지켜보면</b> 자세히 관찰돼요</li>
+    <li>🟠 할망 테왁에서 떨어진 <b>구슬 5개</b>가 숨어 있어요</li>
     <li>♻️ <b>플로깅</b>: 쓰레기 가까이 가면 주워요. 🕸️ 폐그물은 옆에 잠깐 머물러야 걷혀요</li>
     <li>⏱️ 공기가 100bar 남으면 올라갈 준비, <b>5m에서 안전정지</b> 후 수면으로!</li>
     <li>⬆️ 천천히 올라가요. 너무 빠르면 다이브 컴퓨터가 경고해요</li>
@@ -1084,7 +1164,9 @@ function nextTarget(){
   let best=null, bd=1e9;
   for(const p of POIS){ if(S.found.has(p.name)) continue; const d=p.pos().distanceTo(player.pos); if(d<bd){ bd=d; best=p; } }
   if(best) return best;
-  // 친구를 다 만났으면 남은 쓰레기로 안내 (플로깅)
+  // 친구를 다 만났으면 테왁 구슬, 그다음 쓰레기로 안내
+  for(const b of beads){ if(!b.visible) continue; const d=b.position.distanceTo(player.pos); if(d<bd){ bd=d; best={name:'테왁 구슬', pos:()=>b.position}; } }
+  if(best) return best;
   for(const m of trash){ if(!m.visible) continue; const d=m.position.distanceTo(player.pos); if(d<bd){ bd=d; best={name:`쓰레기(${m.userData.type})`, pos:()=>m.position}; } }
   return best;
 }
@@ -1141,7 +1223,7 @@ function step(dt, auto){
     S.diveTime+=dt;
     S.maxDepth=Math.max(S.maxDepth,depth);
     // 공기: 깊을수록 빨리 줄어요 (기압)
-    S.air -= .55*(1+depth/10)*(C.sst<17?1.15:1)*(acc.lengthSq()>0?1.1:1)*dt;
+    S.air -= .22*(1+depth/10)*(C.sst<17?1.15:1)*(acc.lengthSq()>0?1.1:1)*dt;
     // 호흡
     S.breath+=dt; if(S.breath>4.6){ S.breath=0; }
     if(S.breath<dt) inhale();
@@ -1154,8 +1236,8 @@ function step(dt, auto){
     else { ascTimer=0; $('warn').classList.remove('on'); }
     // 안전정지
     const inBand = depth>=3.5 && depth<=6.5 && S.maxDepth>8;
-    if(inBand && !S.stopDone && S.air<130){ S.stopT+=dt; once('stopStart',()=>say('여기서 안전정지! 5m에서 잠깐 멈춰서 몸을 쉬게 해요. 할망도 천천히 올라왔수다.')); }
-    $('stopring').classList.toggle('on', inBand && !S.stopDone && S.air<130);
+    if(inBand && !S.stopDone && S.air<150){ S.stopT+=dt; once('stopStart',()=>say('여기서 안전정지! 5m에서 잠깐 멈춰서 몸을 쉬게 해요. 할망도 천천히 올라왔수다.')); }
+    $('stopring').classList.toggle('on', inBand && !S.stopDone && S.air<150);
     $('ringArc').setAttribute('stroke-dashoffset', 327*(1-Math.min(1,S.stopT/STOP_NEED)));
     $('stopT').textContent=Math.max(0,Math.ceil(STOP_NEED-S.stopT));
     if(!S.stopDone && S.stopT>=STOP_NEED){ S.stopDone=true; say('안전정지 끝! 이제 테왁 보면서 천천히 수면으로~','happy'); }
@@ -1192,8 +1274,26 @@ function step(dt, auto){
         say(lines[p.name] || `${p.name} 찾았수다! 잘했어요.`, sp&&sp.danger?'firm':'happy', 5200);
       }
     }
+    // 자세히 관찰: 만난 친구 곁에서 3초 지켜보기
+    let watching=null;
+    for(const p of POIS){ if(p.lm || !S.found.has(p.name) || S.studied.has(p.name)) continue;
+      tmp.copy(p.pos()).sub(player.pos); const d=tmp.length();
+      if(d<p.r*1.1 && tmp.normalize().dot(fwd)>.3){ watching=p.name; S.watch[p.name]=(S.watch[p.name]||0)+dt;
+        if(S.watch[p.name]>=WATCH_NEED){ S.studied.add(p.name); watching=null; const sp=SPECIES[p.name];
+          toast(`<b>🔍 ${p.name} 관찰 완료!</b><br>${sp?sp.info:''}`); }
+        break; } }
+    const wb=$('watch');
+    if(watching){ const k=Math.min(1,S.watch[watching]/WATCH_NEED); wb.innerHTML=`🔍 <b>${watching}</b> 지켜보는 중 <i><u style="width:${k*100}%"></u></i>`; wb.classList.add('on'); }
+    else wb.classList.remove('on');
+    once('watchTip',()=>{ if(S.found.size>=1 && S.t>8) say('친구를 만나면 바로 가지 말고 옆에서 3초만 지켜봐요. 자세히 관찰하면 퀘스트가 채워져요!','happy',5200); });
+    // 할망의 테왁 구슬
+    for(const b of beads){ if(!b.visible || b.position.distanceTo(player.pos)>1.8) continue;
+      b.visible=false; S.beads++; puff(b.position.clone(),20,.15);
+      toast(`<b>🟠 테왁 구슬 ${S.beads}/${beads.length}</b><br>${S.beads<beads.length?'할망 테왁에서 떨어진 구슬이에요. 더 찾아봐요!':'구슬을 다 찾았어요! 할망이 고맙대요~'}`);
+      if(S.beads===1) say('반짝! 할망 테왁에서 떨어진 구슬이우다. 바위 위랑 모래 바닥에 다섯 개가 숨어 있어요!'); }
+    checkQuests();
     // 위험한 친구에게 너무 가까이 가면
-    for(const dz of DANGER){ if(dz.pos().distanceTo(player.pos)<dz.d && S.t>(S.dangerT||0)){ S.dangerT=S.t+4;
+    for(const dz of DANGER){ if(dz.pos().distanceTo(player.pos)<dz.d && S.t>(S.dangerT||0)){ S.dangerT=S.t+4; S.dangerHits++;
       say(`너무 가까워요! ${dz.name}한테서 한 뼘 더 떨어져요. 할망이 그랬수다, "바다 친구는 눈으로만 사귀는 거"라고.`,'firm',4500);
       $('warn').textContent=`⚠️ ${dz.name} 가까이! 뒤로 물러나요`; $('warn').classList.add('on'); } }
     // 쓰레기
@@ -1233,7 +1333,7 @@ function step(dt, auto){
     const fx=fwd.x, fz=fwd.z; const ang=Math.atan2(fx*dz-fz*dx, fx*dx+fz*dz);
     guideEl.style.display='flex';
     guideEl.querySelector('.arr').style.transform=`rotate(${ang*180/Math.PI-90}deg)`;
-    guideEl.querySelector('.gt').textContent = tg ? `다음 친구: ${tg.name} · ${dist.toFixed(0)}m` : (S.stopDone? `수면의 테왁으로 · ${dist.toFixed(0)}m` : '5m에서 안전정지 → 테왁으로');
+    guideEl.querySelector('.gt').textContent = tg ? `${/^(테왁|쓰레기)/.test(tg.name)?'다음 목표':'다음 친구'}: ${tg.name} · ${dist.toFixed(0)}m` : (S.stopDone? `수면의 테왁으로 · ${dist.toFixed(0)}m` : '5m에서 안전정지 → 테왁으로');
   } else guideEl.style.display='none';
 
   // 환경 애니메이션
@@ -1272,11 +1372,11 @@ function render(){
   $('tp').textContent=`${(C.sst - Math.min(3,depth*.12)).toFixed(0)}°C`;
   // 탐구 미션판
   if(!window.__mis) window.__mis={ sp:[...new Set(POIS.filter(p=>!p.lm).map(p=>p.name))], lm:[...new Set(POIS.filter(p=>p.lm).map(p=>p.name))] };
-  { const M=window.__mis, fs=M.sp.filter(n=>S.found.has(n)).length, fl=M.lm.filter(n=>S.found.has(n)).length;
-    const html=`<b>🔬 오늘의 탐구 미션</b>
-      <div class="${fs===M.sp.length?'done':''}">🐠 생물 관찰 ${fs}/${M.sp.length}</div>
-      ${M.lm.length?`<div class="${fl===M.lm.length?'done':''}">📍 지형 탐사 ${fl}/${M.lm.length}</div>`:''}
-      <div class="${S.trash===trash.length?'done':''}">♻️ 플로깅 ${S.trash}/${trash.length}</div>`;
+  { const todo=QUESTS.filter(q=>!S.qDone.has(q.id)).slice(0,innerWidth<520?2:4);
+    const html=`<b>🏅 퀘스트 ${S.qDone.size}/${QUESTS.length}</b>
+      ${todo.map(q=>`<div>${q.icon} ${q.t}${q.pg?` <em>${q.pg()}</em>`:''}</div>`).join('')}
+      ${S.qDone.size?`<div class="done">✓ 완료 ${S.qDone.size}개</div>`:''}
+      ${!todo.length?'<div class="done">전부 완료! 천천히 올라가요</div>':''}`;
     if(html!==window.__misH){ $('mission').innerHTML=html; window.__misH=html; } }
   const asc=$('asc'); asc.className='asc'+(S.ascNow?' bad':''); asc.textContent = S.ascNow?'▲▲▲ SLOW!':(player.vel.y>.15?'▲ 상승 중':player.vel.y<-.15?'▼ 하강 중':'');
 }
@@ -1307,6 +1407,10 @@ function finish(reason){
       <div class="r"><span>남은 공기</span><b>${Math.max(0,Math.round(S.air))} bar</b></div>
       <div class="r"><span>안전정지</span><b class="${S.stopDone?'ok':'ng'}">${S.stopDone?'완료 ✓':'못 함 ✗'}</b></div>
       <div class="r"><span>빠른 상승 경고</span><b class="${S.ascWarn?'ng':'ok'}">${S.ascWarn}회</b></div>
+      <div class="sec">🏅 퀘스트 (${S.qDone.size}/${QUESTS.length}) ${S.qDone.size===QUESTS.length?'· 👑 바다 탐험왕':''}</div>
+      <div class="fr">${QUESTS.map(q=>`<span class="${S.qDone.has(q.id)?'qd':'qn'}">${S.qDone.has(q.id)?'✓':'·'} ${q.icon} ${q.t}</span>`).join('')}</div>
+      <div class="r"><span>자세히 관찰</span><b>${S.studied.size}종 🔍</b></div>
+      <div class="r"><span>테왁 구슬</span><b>${S.beads}/${beads.length} 🟠</b></div>
       <div class="sec">🐠 관찰한 생물 (${spGot.length}/${M.sp.length})</div>
       <div class="fr">${spGot.map(n=>`<span>${SPECIES[n]&&SPECIES[n].danger?'⚠️ ':''}${n}</span>`).join('') || '<span>다음엔 더 만나요!</span>'}</div>
       ${M.lm.length?`<div class="sec">📍 탐사한 지형 (${lmGot.length}/${M.lm.length})</div><div class="fr">${lmGot.map(n=>`<span class="lm">${n}</span>`).join('') || '<span class="lm">아직 못 가 봤어요</span>'}</div>`:''}
@@ -1334,6 +1438,7 @@ if(shot){
     for(let i=0;i<20;i++) step(1/30,false);
   } else
   for(let i=0;i<secs*30;i++) step(1/30,true);
+  window.__dbg={S, QUESTS, SPN, BONUS, beads:beads.length, beadList:beads, player, step};   // 시연·점검용
   if(Q.has('yaw')) player.yaw+=+Q.get('yaw');
   if(Q.has('pitch')) player.pitch=+Q.get('pitch');
   if(shot==='log'){ S.stopDone=true; S.air=Math.max(S.air,72); finish('surface'); }
