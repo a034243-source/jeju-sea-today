@@ -17,7 +17,7 @@ function setupSurvey() {
     .setDescription(
       '안녕하세요! 제주 여행자에게 도움이 되는 앱을 만들기 위해 여러분의 여행 경험을 여쭙고 있어요.\n' +
       '응답은 앱 기획에만 쓰이고, 이름이나 연락처는 묻지 않아요.\n' +
-      '총 10문항 · 약 3분 소요'
+      '총 11문항 · 약 3분 소요'
     )
     .setCollectEmail(false)
     .setProgressBar(true)
@@ -38,16 +38,23 @@ function setupSurvey() {
     .showOtherOption(true)   // 기타 (직접 입력)
     .setRequired(true);
 
+  form.addMultipleChoiceItem()
+    .setTitle('3. 이번 여행에서 가장 많이 이용하는 이동 수단은 무엇인가요?')
+    .setHelpText('가장 많이 이용하는 것 1개를 골라 주세요.')
+    .setChoiceValues(['렌터카', '자가용 (배로 싣고 온 차 등)', '버스', '택시', '투어 버스·전세 차량', '자전거·도보'])
+    .showOtherOption(true)
+    .setRequired(true);
+
   // ── Ⅱ. 여행 경험 ──
   form.addSectionHeaderItem().setTitle('Ⅱ. 여행 경험');
 
   form.addMultipleChoiceItem()
-    .setTitle('3. 제주 여행은 이번이 몇 번째인가요?')
+    .setTitle('4. 제주 여행은 이번이 몇 번째인가요?')
     .setChoiceValues(['처음', '2~3번째', '4번째 이상', '제주에 살고 있어요'])
     .setRequired(true);
 
   form.addCheckboxItem()
-    .setTitle('4. 여행 중 불편했던 점이 있다면 골라 주세요.')
+    .setTitle('5. 여행 중 불편했던 점이 있다면 골라 주세요.')
     .setHelpText('최대 3개까지 고를 수 있어요.')
     .setChoiceValues([
       '이동 (렌터카·버스·택시 등)', '날씨 때문에 바뀐 일정', '여행지 정보 찾기',
@@ -61,29 +68,29 @@ function setupSurvey() {
       .build())
     .setRequired(true);
 
-  // 5번: 답에 따라 6번을 건너뛰기 위해 섹션을 나눠요
-  const q5 = form.addMultipleChoiceItem()
-    .setTitle('5. 날씨(비·바람·높은 파도 등) 때문에 여행 계획을 바꾼 적이 있나요?')
+  // 6번: 답에 따라 7번을 건너뛰기 위해 섹션을 나눠요
+  const q6 = form.addMultipleChoiceItem()
+    .setTitle('6. 날씨(비·바람·높은 파도 등) 때문에 여행 계획을 바꾼 적이 있나요?')
     .setHelpText('일정을 취소한 경우도 포함해요.')
     .setRequired(true);
 
-  const pageQ6 = form.addPageBreakItem().setTitle('Ⅱ. 여행 경험 (이어서)');
+  const pageQ7 = form.addPageBreakItem().setTitle('Ⅱ. 여행 경험 (이어서)');
   form.addMultipleChoiceItem()
-    .setTitle('6. 계획을 바꿔야 했을 때, 대신 할 거리를 찾는 일은 얼마나 쉬웠나요?')
+    .setTitle('7. 계획을 바꿔야 했을 때, 대신 할 거리를 찾는 일은 얼마나 쉬웠나요?')
     .setChoiceValues(['매우 어려웠어요', '어려웠어요', '보통이었어요', '쉬웠어요', '매우 쉬웠어요', '해당 없어요'])
     .setRequired(true);
 
   const pageRest = form.addPageBreakItem().setTitle('Ⅱ. 여행 경험 (이어서)');
 
-  q5.setChoices([
-    q5.createChoice('여러 번 있었어요', pageQ6),
-    q5.createChoice('한 번 있었어요', pageQ6),
-    q5.createChoice('없었어요', pageRest),       // 6번 건너뛰기
-    q5.createChoice('잘 모르겠어요', pageRest)   // 6번 건너뛰기
+  q6.setChoices([
+    q6.createChoice('여러 번 있었어요', pageQ7),
+    q6.createChoice('한 번 있었어요', pageQ7),
+    q6.createChoice('없었어요', pageRest),       // 7번 건너뛰기
+    q6.createChoice('잘 모르겠어요', pageRest)   // 7번 건너뛰기
   ]);
 
   form.addCheckboxItem()
-    .setTitle('7. 여행 정보는 주로 어디서 찾나요?')
+    .setTitle('8. 여행 정보는 주로 어디서 찾나요?')
     .setHelpText('해당하는 것을 모두 골라 주세요.')
     .setChoiceValues([
       '포털 검색 (네이버·구글 등)', '블로그', 'SNS (인스타그램·유튜브 등)',
@@ -93,7 +100,7 @@ function setupSurvey() {
     .setRequired(true);
 
   form.addCheckboxItem()
-    .setTitle('8. 제주 바다에서 해 보고 싶은 활동을 모두 골라 주세요.')
+    .setTitle('9. 제주 바다에서 해 보고 싶은 활동을 모두 골라 주세요.')
     .setChoiceValues([
       '해수욕·물놀이', '스노클링', '체험다이빙·스쿠버다이빙',
       '수상 레저 (서핑·카약·패들보드 등)', '해안 산책', '해안 드라이브',
@@ -102,7 +109,7 @@ function setupSurvey() {
     .setRequired(true);
 
   form.addCheckboxItem()
-    .setTitle('9. 제주 여행 앱이 있다면 어떤 기능을 쓰고 싶나요?')
+    .setTitle('10. 제주 여행 앱이 있다면 어떤 기능을 쓰고 싶나요?')
     .setHelpText('최대 2개까지 고를 수 있어요.')
     .setChoiceValues([
       '이동 안내 (교통·길찾기)', '현지인 추천 장소', '일정 자동 짜기',
@@ -120,7 +127,7 @@ function setupSurvey() {
   form.addSectionHeaderItem().setTitle('Ⅲ. 자유 의견');
 
   form.addParagraphTextItem()
-    .setTitle('10. 제주 여행 중 "이런 게 있었으면 좋겠다" 싶었던 순간이 있다면 자유롭게 적어 주세요.')
+    .setTitle('11. 제주 여행 중 "이런 게 있었으면 좋겠다" 싶었던 순간이 있다면 자유롭게 적어 주세요.')
     .setHelpText('선택 문항이에요. 비워 두고 제출해도 괜찮아요.')
     .setRequired(false);
 
