@@ -6,7 +6,7 @@
 <title>오늘의 제주 바다</title>
 <meta name="claude:search" content="제주 스쿠버다이빙 포인트 가이드 프로토타입. 바다 상태를 보고 오늘 갈 만한 다이빙 포인트를 추천하고, 해녀 캐릭터와 함께 3D 바닷속을 헤엄치며 생물을 관찰하고 쓰레기를 줍는 체험을 해요. 푸른 바다 톤의 모바일 웹앱이에요.">
 
-<meta name="description" content="오늘 바다 조건에 맞춰 숨비 삼촌이 골라 주는 제주 다이빙 포인트 가이드">
+<meta name="description" content="체험다이빙과 펀다이빙 하는 사람에게 오늘의 제주 다이빙 포인트와 이유를 알려 주는 가이드">
 <style>
   :root{
     --deep:#0B3954; --sea:#1479A3; --aqua:#3FC1C9; --foam:#E9F7F8; --coral:#FF7A6B;
@@ -35,20 +35,32 @@
   .bubble{background:#fff; color:var(--ink); border-radius:18px 18px 18px 4px; padding:11px 13px; font-size:14.5px; line-height:1.55; box-shadow:0 6px 18px rgba(0,0,0,.16)}
   .bubble small{display:block; font-weight:800; color:var(--sea); font-size:12px; margin-bottom:2px}
   .bubble.firm small{color:var(--stop)}
-  .scen{display:flex; gap:6px; margin-top:14px; flex-wrap:wrap; position:relative; z-index:1}
-  .scen button{font-size:12.5px; padding:6px 11px; border-radius:99px; background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.35)}
-  .scen button.on{background:#fff; color:var(--deep); font-weight:700}
+  .ctl{display:flex; gap:8px; margin-top:14px; position:relative; z-index:1; padding-bottom:20px}
+  .lvbtn{flex:1; min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:0 14px; border-radius:14px; background:rgba(8,38,58,.42); color:#fff; font-size:14.5px; font-weight:700; text-align:left}
+  .lvbtn em{font-style:normal; font-size:13px; font-weight:600; text-decoration:underline; text-underline-offset:3px; white-space:nowrap}
+  .day{display:flex; background:rgba(8,38,58,.42); border-radius:14px; padding:2px}
+  .day button{min-width:50px; min-height:44px; border-radius:12px; font-size:14.5px; font-weight:700; color:#fff}
+  .day button.on{background:#fff; color:var(--deep)}
+  .day button:disabled{opacity:.45; cursor:default}
+  .scen{display:flex; gap:6px; flex-wrap:wrap}
+  .scen button{font-size:14px; min-height:44px; padding:0 14px; border-radius:99px; background:var(--foam); color:var(--deep); border:1px solid #C6E8EC}
+  .scen button.on{background:var(--deep); color:#fff; font-weight:700}
+  button:focus-visible{outline:3px solid var(--tewak); outline-offset:2px}
 
-  /* stats */
-  .stats{display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:6px 16px 0; position:relative; z-index:2}
-  .stat{background:#fff; border:1px solid var(--line); border-radius:14px; padding:10px 6px; text-align:center; box-shadow:0 4px 12px rgba(11,57,84,.07)}
-  .stat i{display:block; font-style:normal; font-size:11.5px; color:var(--muted)}
-  .stat b{display:block; font-size:18px; margin-top:3px; letter-spacing:-.4px}
-  .stat em{display:block; font-style:normal; font-size:10.5px; color:var(--muted); margin-top:1px}
+  /* 오늘의 추천 포인트 */
+  .pick{margin:8px 16px 0; padding:18px; border-radius:22px; background:#fff; border:2px solid var(--tewak); box-shadow:0 10px 26px rgba(11,57,84,.12); position:relative; z-index:2}
+  .pick.stop{border-color:var(--stop)}
+  .pick>small{font-size:14px; font-weight:800; color:#9A5207}
+  .pick.stop>small{color:#A33B37}
+  .pick h2{font-size:31px; letter-spacing:-1px; margin:2px 0 0; display:flex; align-items:center; gap:10px}
+  .pick .badge{font-size:14px; padding:5px 12px; letter-spacing:0}
+  .pick .meta{font-size:14px; color:var(--muted); margin-top:2px}
+  .pick .why{font-size:17px; font-weight:700; line-height:1.5; margin-top:10px}
+  .pick .see,.pick .next{font-size:15px; line-height:1.55; margin-top:12px}
 
   section{padding:22px 16px 0}
   h2{font-size:19px; letter-spacing:-.4px; margin-bottom:4px}
-  .sub{font-size:13px; color:var(--muted); margin-bottom:12px; line-height:1.5}
+  .sub{font-size:14px; color:var(--muted); margin-bottom:12px; line-height:1.5}
 
   /* map */
   .map{background:linear-gradient(180deg,#DDF2F6,#C2E6EE); border-radius:18px; padding:6px; position:relative}
@@ -64,12 +76,12 @@
   .card .t{flex:1; min-width:0}
   .card .t b{font-size:15.5px}
   .card .t b small{font-weight:500; color:var(--muted); font-size:12px; margin-left:4px}
-  .card .t p{font-size:12.5px; color:var(--muted); margin-top:3px; line-height:1.45}
-  .badge{flex:none; font-size:11.5px; font-weight:800; padding:4px 8px; border-radius:99px; color:var(--c); background:color-mix(in srgb,var(--c) 13%,#fff)}
+  .card .t p{font-size:13.5px; color:var(--muted); margin-top:3px; line-height:1.45}
+  .badge{flex:none; font-size:13px; font-weight:800; padding:4px 8px; border-radius:99px; color:var(--c); background:color-mix(in srgb,var(--c) 13%,#fff)}
 
   /* ask */
   .chips{display:flex; flex-wrap:wrap; gap:7px}
-  .chips button{font-size:13px; padding:8px 12px; border-radius:99px; background:var(--foam); color:var(--deep); border:1px solid #C6E8EC}
+  .chips button{font-size:14.5px; min-height:44px; padding:8px 14px; border-radius:99px; background:var(--foam); color:var(--deep); border:1px solid #C6E8EC}
   .answer{display:flex; gap:10px; align-items:flex-start; margin-top:12px}
   .answer .avatar{width:54px; height:54px; filter:none}
   .answer .bubble{background:var(--foam); box-shadow:none; border-radius:4px 18px 18px 18px}
@@ -89,15 +101,15 @@
   .sheet .grab{width:42px; height:4px; border-radius:2px; background:var(--line); margin:-6px auto 12px}
   .sheet h3{font-size:22px; letter-spacing:-.5px; display:flex; align-items:center; gap:8px}
   .sheet .meta{font-size:12.5px; color:var(--muted); margin-top:4px}
-  .sheet .desc{font-size:14px; line-height:1.6; margin-top:10px}
+  .sheet .desc{font-size:15px; line-height:1.6; margin-top:10px}
   .mini{display:grid; grid-template-columns:repeat(4,1fr); gap:6px; margin-top:12px}
-  .mini div{background:#F4F8FA; border-radius:12px; padding:8px 4px; text-align:center; font-size:11px; color:var(--muted)}
-  .mini b{display:block; font-size:15px; color:var(--ink); margin-top:2px}
+  .mini div{background:#F4F8FA; border-radius:12px; padding:8px 4px; text-align:center; font-size:12.5px; color:var(--muted)}
+  .mini b{display:block; font-size:17px; color:var(--ink); margin-top:2px}
   .friends{display:flex; flex-wrap:wrap; gap:6px; margin-top:8px}
-  .friends span{font-size:12.5px; padding:5px 10px; border-radius:99px; background:var(--foam); color:var(--deep)}
+  .friends span{font-size:14px; padding:5px 10px; border-radius:99px; background:var(--foam); color:var(--deep)}
   .friends span.got::after{content:" ✓"; color:var(--best); font-weight:800}
-  .lbl{font-size:12.5px; font-weight:800; color:var(--sea); margin-top:14px}
-  .cta{display:block; width:100%; margin-top:16px; padding:15px; border-radius:16px; background:linear-gradient(90deg,var(--tewak),#FF9F4A); color:#fff; font-weight:800; font-size:16px; box-shadow:0 8px 18px rgba(240,138,36,.35)}
+  .lbl{font-size:15px; font-weight:800; color:var(--sea); margin-top:20px}
+  .cta{display:block; width:100%; margin-top:16px; padding:15px; border-radius:16px; background:linear-gradient(90deg,var(--tewak),#FF9F4A); color:var(--ink); font-weight:800; font-size:16px; box-shadow:0 8px 18px rgba(240,138,36,.35)}
   .ghost{display:block; width:100%; margin-top:8px; padding:12px; border-radius:14px; background:#F1F4F6; font-weight:700; color:var(--muted)}
   .spots{display:flex; flex-direction:column; gap:8px; margin-top:8px}
   .spot{display:block; width:100%; text-align:left; border:2px solid #E3EEF1; background:#fff; border-radius:14px; padding:10px 12px; cursor:pointer; font:inherit; color:#10273A}
@@ -105,10 +117,21 @@
   .spot b{font-size:14.5px}
   .spot .lv{font-size:11px; font-weight:800; padding:2px 7px; border-radius:99px; margin-left:6px; vertical-align:2px; background:var(--foam); color:var(--deep)}
   .spot .lv.mid{background:#FFF1E2; color:#B85E0C}
-  .spot em{font-style:normal; font-size:11.5px; color:#5A6E7D; margin-left:4px}
-  .spot p{margin:4px 0 0; font-size:12.5px; line-height:1.5; color:#3E5363}
+  .spot em{font-style:normal; font-size:13px; color:#5A6E7D; margin-left:4px}
+  .spot p{margin:4px 0 0; font-size:14px; line-height:1.5; color:#3E5363}
   .only3d{margin-top:10px; padding:9px 12px; border-radius:12px; background:#FFF4E6; color:#8A4B0F; font-size:12.5px; line-height:1.5}
   .friends span.dg{background:#FDECEA; color:#A33B37}
+  .alt{display:block; width:100%; text-align:left; margin-top:10px; padding:13px 14px; min-height:44px; border-radius:14px; background:#E6F5EE; color:#0F5B3D; font-size:15px}
+  .alt span{display:block; font-size:13.5px; margin-top:2px}
+  .fine{font-size:13.5px; color:var(--muted); margin-top:8px; line-height:1.5}
+  .qs{margin-top:8px; padding:4px 14px 4px 34px; border-radius:14px; background:var(--sand)}
+  .qs li{font-size:15px; line-height:1.55; padding:9px 0; user-select:text}
+  .qs li+li{border-top:1px solid #E4DCCB}
+  .levels{display:grid; gap:10px; margin:16px 0 8px}
+  .levels button{display:flex; gap:14px; align-items:center; text-align:left; padding:16px; border-radius:16px; border:2px solid var(--line); font-size:14px; color:var(--muted); line-height:1.45}
+  .levels button.on{border-color:var(--tewak); background:#FFF8F0}
+  .levels i{font-style:normal; font-size:28px}
+  .levels b{display:block; font-size:17.5px; color:var(--ink)}
   .warn{margin-top:12px; padding:10px 12px; border-radius:12px; background:#FDECEA; color:#A33B37; font-size:12.5px; line-height:1.5}
 
 </style>
@@ -122,22 +145,20 @@
       <div class="avatar" id="heroFace"></div>
       <div class="bubble" id="heroTalk"><small>숨비 삼촌</small>혼저옵서예~! 오늘 바당(바다) 상태 보는 중이우다…</div>
     </div>
-    <div class="scen" id="scen">
-      <button data-s="live" class="on">실시간</button>
-      <button data-s="calm">잔잔한 날</button>
-      <button data-s="nw">북서풍 날</button>
-      <button data-s="rough">거친 날</button>
+    <div class="ctl">
+      <button class="lvbtn" id="lvBtn"><span id="lvNow">🫧 체험다이빙</span><em>바꾸기</em></button>
+      <div class="day" id="day" role="group" aria-label="날짜 고르기"><button data-d="today" class="on">오늘</button><button data-d="tom">내일</button></div>
     </div>
   </header>
 
-  <div class="stats" id="stats"></div>
+  <div class="pick" id="pick" aria-live="polite"><p class="why">바다 상태를 보고 있어요…</p></div>
 
   <section>
-    <h2>오늘의 추천 포인트</h2>
-    <p class="sub">바람 방향, 파고, 수온, 조류를 보고 입문자 기준으로 골랐어요. 점을 누르면 자세히 볼 수 있어요.</p>
+    <h2 id="mapTitle">오늘 다른 포인트는 어때요?</h2>
+    <p class="sub" id="mapSub"></p>
     <div class="map" id="map"></div>
     <div class="legend">
-      <span style="--c:var(--best)">추천</span><span style="--c:var(--ok)">가능</span><span style="--c:var(--care)">주의</span><span style="--c:var(--stop)">오늘은 쉬어요</span>
+      <span style="--c:var(--best)">추천</span><span style="--c:var(--ok)">가능</span><span style="--c:var(--care)">주의</span><span style="--c:var(--stop)">쉬어요</span>
     </div>
   </section>
 
@@ -162,9 +183,21 @@
     <div class="dogam" id="dogam"></div>
   </section>
 
+  <section>
+    <h2>시연용 날씨</h2>
+    <p class="sub">날씨가 바뀌면 추천이 어떻게 달라지는지 볼 수 있어요.</p>
+    <div class="scen" id="scen">
+      <button data-s="live" class="on">실시간</button>
+      <button data-s="calm">잔잔한 날</button>
+      <button data-s="nw">북서풍 날</button>
+      <button data-s="rough">거친 날</button>
+    </div>
+  </section>
+
   <footer>
     바다 데이터: Open-Meteo Marine · Weather API (모델 예보값이라 현장과 다를 수 있어요). 예상 시야는 파고·바람·조류로 계산한 추정치예요.<br>
-    포인트 정보는 기획용 예시이고, 실제 입수 여부는 다이빙센터와 강사의 판단을 따라 주세요. 체험다이빙은 반드시 강사와 함께해요.
+    내일은 오전 9시~오후 3시 예보 중 가장 거친 값으로 봐요. 펀다이빙 추천 기준은 다이버와 강사에게 확인하기 전의 임시 기준이에요.<br>
+    포인트 정보는 기획용 예시이고, 실제 입수와 포인트는 다이빙센터와 강사가 정해요. 체험다이빙은 반드시 강사와, 펀다이빙은 버디·가이드와 함께해요.
   </footer>
 </div>
 
@@ -310,15 +343,32 @@ function getDogam(){ try{ return JSON.parse(localStorage.getItem('jejuSea.dogam'
 function saveDogam(arr){ try{ localStorage.setItem('jejuSea.dogam',JSON.stringify(arr)); }catch(e){} }
 </script>
 <script>
-let DATA = [];          // per-point conditions
-let EVAL = [];          // evaluated & sorted
-let MODE = 'live';
-let LIVE_OK = false;
+let DATA = [];          // 지금 보는 날의 포인트별 바다 조건
+let EVAL = [];          // 평가해서 좋은 순서로 정렬
+let MODE = 'live';      // live | calm | nw | rough
+let DAY  = 'today';     // today | tom
+let SETS = {};          // {today:[...], tom:[...]}
+let LV   = 'intro';     // intro 체험다이빙 | ow 오픈워터 | aow 어드밴스드 이상
+let LOAD = 0;
+
+const LEVELS = {
+  intro:{chip:'🫧 체험다이빙',            name:'체험다이빙',       cert:''},
+  ow:   {chip:'🤿 펀다이빙 · 오픈워터',   name:'오픈워터',         cert:'오픈워터'},
+  aow:  {chip:'🤿 펀다이빙 · 어드밴스드', name:'어드밴스드 이상',  cert:'어드밴스드'},
+};
+const TERRAIN = {islet:'작은 섬 직벽', wreck:'난파선', wall:'깊은 절벽', shelf:'넓은 바위 마당', ridge:'이어진 바위', cave:'해식동굴', reef:'얕은 암초'};
+const TOMORROW_DEMO = {calm:'nw', nw:'calm', rough:'calm'};
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const DIRS=['북','북동','동','남동','남','남서','서','북서'];
 const dirName=d=>DIRS[Math.round(((d%360)+360)%360/45)%8];
 function exposure(p,windDir){ const diff=(windDir-p.face)*Math.PI/180; return Math.max(0,Math.cos(diff)); }
+const fun=()=>LV!=='intro';
+const dayWord=()=>DAY==='tom'?'내일':'오늘';
+// 받침에 맞는 조사
+function josa(w,a,b){ const c=w.charCodeAt(w.length-1)-0xAC00; return w+(c>=0&&c<11172&&c%28 ? a : b); }
+const suit=t=>t<17?'두꺼운 슈트':t<22?'5mm 슈트':'3mm 슈트';
+const curWord=c=>c<0.3?'약':c<0.5?'보통':'강';
 
 function scenarioData(kind){
   const b=SCEN[kind];
@@ -333,18 +383,8 @@ async function fetchJSON(url,ms){
   try{ const r=await fetch(url,{signal:ac.signal}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
   finally{ clearTimeout(t); }
 }
-async function liveData(){
-  const lat=POINTS.map(p=>p.lat).join(','), lon=POINTS.map(p=>p.lon).join(',');
-  const [m,w]=await Promise.all([
-    fetchJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=wave_height,sea_surface_temperature,ocean_current_velocity&timezone=Asia%2FSeoul`),
-    fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,wind_speed_10m,wind_direction_10m&wind_speed_unit=ms&timezone=Asia%2FSeoul`)
-  ]);
-  const ma=Array.isArray(m)?m:[m], wa=Array.isArray(w)?w:[w];
-  const rows=POINTS.map((p,i)=>{
-    const mc=(ma[i]&&ma[i].current)||{}, wc=(wa[i]&&wa[i].current)||{};
-    return {wave:mc.wave_height, sst:mc.sea_surface_temperature, cur:mc.ocean_current_velocity!=null? mc.ocean_current_velocity/3.6 : null,
-            windSpd:wc.wind_speed_10m, windDir:wc.wind_direction_10m, airT:wc.temperature_2m, time:wc.time||mc.time};
-  });
+// 빠진 값은 다른 포인트 평균으로 채워요
+function tidy(rows){
   ['wave','sst','cur','windSpd','windDir','airT'].forEach(k=>{
     const vals=rows.map(r=>r[k]).filter(v=>v!=null && !isNaN(v));
     if(!vals.length){ if(k==='cur'){ rows.forEach(r=>r.cur=0.2); return; } throw new Error('no '+k); }
@@ -354,56 +394,132 @@ async function liveData(){
   rows.forEach(r=>{ r.wave=+(+r.wave).toFixed(1); r.sst=+(+r.sst).toFixed(1); r.cur=+(+r.cur).toFixed(2); r.windSpd=+(+r.windSpd).toFixed(1); });
   return rows;
 }
+async function liveData(){
+  const lat=POINTS.map(p=>p.lat).join(','), lon=POINTS.map(p=>p.lon).join(',');
+  const sea='wave_height,sea_surface_temperature,ocean_current_velocity', air='temperature_2m,wind_speed_10m,wind_direction_10m';
+  const [m,w]=await Promise.all([
+    fetchJSON(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat}&longitude=${lon}&current=${sea}&hourly=${sea}&forecast_days=2&timezone=Asia%2FSeoul`),
+    fetchJSON(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=${air}&hourly=${air}&forecast_days=2&wind_speed_unit=ms&timezone=Asia%2FSeoul`)
+  ]);
+  const ma=Array.isArray(m)?m:[m], wa=Array.isArray(w)?w:[w];
+  const today=tidy(POINTS.map((p,i)=>{
+    const mc=(ma[i]&&ma[i].current)||{}, wc=(wa[i]&&wa[i].current)||{};
+    return {wave:mc.wave_height, sst:mc.sea_surface_temperature, cur:mc.ocean_current_velocity!=null? mc.ocean_current_velocity/3.6 : null,
+            windSpd:wc.wind_speed_10m, windDir:wc.wind_direction_10m, airT:wc.temperature_2m};
+  }));
+  // 내일: 다이빙하는 오전 9시~오후 3시 중 가장 거친 값으로 봐요
+  let tom=null;
+  try{
+    tom=tidy(POINTS.map((p,i)=>{
+      const mh=ma[i].hourly, wh=wa[i].hourly, from=24+9, to=24+15;
+      const cut=a=>a.slice(from,to+1), max=a=>{ const v=cut(a).filter(x=>x!=null); return v.length?Math.max(...v):null; };
+      const avg=a=>{ const v=cut(a).filter(x=>x!=null); return v.length?v.reduce((x,y)=>x+y,0)/v.length:null; };
+      const ws=max(wh.wind_speed_10m), at=cut(wh.wind_speed_10m).indexOf(ws), c=max(mh.ocean_current_velocity);
+      return {wave:max(mh.wave_height), sst:avg(mh.sea_surface_temperature), cur:c==null?null:c/3.6,
+              windSpd:ws, windDir:cut(wh.wind_direction_10m)[at], airT:avg(wh.temperature_2m)};
+    }));
+  }catch(e){ tom=null; }
+  return {today,tom};
+}
 
 function estVis(d,ex){ return clamp(Math.round(18 - d.wave*5 - ex*0.4 - d.cur*6),3,20); }
 
-function evaluate(){
-  EVAL = POINTS.map((p,i)=>{
-    const d=DATA[i]; const exw=exposure(p,d.windDir)*d.windSpd;
-    let s=100 - d.wave*28 - exw*3.5 - d.cur*40 - (p.level==='중급'?12:0) - (d.sst<17?6:0);
+/* 점수: 바다 조건 감점은 모두 같고, 경험에 따라 포인트 난이도만 다르게 봐요.
+   파고 2.5m·바람 14m/s 안전선은 누구에게나 똑같아요. 펀다이빙 기준은 다이버·강사 확인 전 임시 기준이에요. */
+function evaluateSet(rows){
+  return POINTS.map((p,i)=>{
+    const d=rows[i], exw=exposure(p,d.windDir)*d.windSpd, hard=p.level==='중급'&&LV!=='aow';
+    let s=100 - d.wave*28 - exw*3.5 - d.cur*40 - (hard?12:0) - (LV==='intro'&&p.level==='초급'?5:0) - (d.sst<17?6:0);
     s=clamp(Math.round(s),0,100);
     const nogo = d.wave>=2.5 || d.windSpd>=14;
-    const st = (nogo||s<30)?'stop' : s>=70?'best' : s>=50?'ok' : 'care';
-    return {p,d,i,score:s,st,exw,vis:estVis(d,exw),nogo};
-  }).sort((a,b)=>b.score-a.score);
+    let st = (nogo||s<30)?'stop' : s>=70?'best' : s>=50?'ok' : 'care';
+    if(hard && (st==='best'||st==='ok')) st='care';
+    return {p,d,i,score:s,st,exw,vis:estVis(d,exw),nogo,hard};
+  }).sort((a,b)=>ORDER[a.st]-ORDER[b.st] || b.score-a.score);
 }
-const ST = {best:['추천','var(--best)','happy'], ok:['가능','var(--ok)','happy'], care:['주의','var(--care)','worry'], stop:['오늘은 쉬어요','var(--stop)','firm']};
+const ORDER={best:0,ok:1,care:2,stop:3};
+const ST = {best:['추천','var(--best)','happy'], ok:['가능','var(--ok)','happy'], care:['주의','var(--care)','worry'], stop:['쉬어요','var(--stop)','firm']};
 
 function reason(e){
-  const r=[], d=e.d, p=e.p;
+  const r=[], d=e.d;
   if(e.nogo) return d.windSpd>=14 ? `바람이 초속 ${d.windSpd}m로 너무 세요.` : `파도가 ${d.wave}m로 너무 높아요.`;
   if(d.windSpd>=5 && e.exw<1.5) r.push(`${dirName(d.windDir)}풍을 섬이 막아 줘요`);
   if(d.windSpd>=5 && e.exw>=5) r.push(`${dirName(d.windDir)}풍이 바로 들이쳐요`);
   if(d.wave<0.6) r.push('파도가 잔잔해요'); else if(d.wave>=1.5) r.push(`파도가 ${d.wave}m로 높아요`);
   if(d.cur>=0.5) r.push('조류가 세요');
-  if(p.level==='중급') r.push('입문자에겐 어려워요');
-  if(!r.length) r.push('무난한 바다예요');
+  if(e.hard) r.push(fun()?'오픈워터에겐 어려운 포인트예요':'처음이면 어려운 포인트예요');
+  if(fun() && r.length<2 && d.cur<0.3) r.push('조류가 약해요');
+  if(!r.length) r.push('크게 거친 조건은 없어요');
   return r.slice(0,2).join(', ')+'.';
 }
+function tip(p){ return fun()&&p.id==='chagwi' ? '조류가 세요. 가이드와 조류 방향부터 확인해요.' : p.tip; }
 
-/* ---------------- 렌더 ---------------- */
+/* ---------------- 화면 그리기 ---------------- */
 const $=id=>document.getElementById(id);
+const allStopped=()=>EVAL.every(e=>e.st==='stop');
+// 경험에 맞는 세부 포인트를 먼저 골라요
+const PICK={};
+function defaultSpot(p){
+  if(!p.spots) return null;
+  return p.spots.find(s=>s.id===PICK[p.id]) || p.spots[0];
+}
 
 function render(){
-  evaluate();
-  const avg=k=>DATA.reduce((a,r)=>a+r[k],0)/DATA.length;
-  const top=EVAL[0], allStop=EVAL.every(e=>e.st==='stop');
-  const w=DATA[0];
-  $('stats').innerHTML = `
-    <div class="stat"><i>수온</i><b>${avg('sst').toFixed(1)}°</b><em>${avg('sst')<17?'두꺼운 슈트':avg('sst')<22?'5mm 슈트':'3mm 슈트'}</em></div>
-    <div class="stat"><i>파고</i><b>${avg('wave').toFixed(1)}m</b><em>${avg('wave')<0.6?'잔잔':avg('wave')<1.5?'보통':'높음'}</em></div>
-    <div class="stat"><i>바람</i><b>${(+w.windSpd).toFixed(0)}<small style="font-size:12px">m/s</small></b><em>${dirName(w.windDir)}풍</em></div>
-    <div class="stat"><i>예상 시야</i><b>${top.vis}m</b><em>추정</em></div>`;
-
-  const face = allStop?'firm':'happy';
-  $('heroFace').innerHTML = sumbiSVG(face);
+  DATA=SETS[DAY]||SETS.today;
+  EVAL=evaluateSet(DATA);
+  const stop=allStopped(), top=EVAL[0], w=dayWord();
+  $('heroFace').innerHTML = sumbiSVG(stop?'firm':'happy');
   const talk=$('heroTalk');
-  talk.className='bubble'+(allStop?' firm':'');
-  talk.innerHTML = allStop
-    ? `<small>숨비 삼촌</small>오늘은 안 돼마씸! 바당(바다)이 화가 났어요. 할망도 이런 날엔 물질 안 나가요. <b>사람은 쉬고, 숨비가 대신 들어가 볼게요!</b>`
-    : `<small>숨비 삼촌</small>혼저옵서예! 오늘은 <b>${top.p.name}</b> 추천이우다. ${reason(top)} 숨 한 번 크게! 후~`;
+  talk.className='bubble'+(stop?' firm':'');
+  talk.innerHTML = '<small>숨비 삼촌</small>' + (stop
+    ? (DAY==='tom' ? '내일은 안 돼마씸! 바당(바다)이 거칠 것 같아요. 할망도 이런 날엔 물질 안 나가요.'
+                   : '오늘은 안 돼마씸! 바당(바다)이 화가 났어요. 할망도 이런 날엔 물질 안 나가요.')
+    : top.st==='care' ? `${w}은 어디든 조심해야 해요. 들어간다면 <b>${top.p.name}</b>, 강사와 꼭 먼저 상의해요.`
+    : fun() ? `${w} 펀다이빙은 <b>${top.p.name}</b> 추천이우다! 어떤 바다인지 알고 들어가요.`
+            : `혼저옵서예! ${w} 첫 다이빙은 <b>${top.p.name}</b> 추천이우다. 숨 한 번 크게! 후~`);
+  $('lvNow').textContent=LEVELS[LV].chip;
+  document.querySelectorAll('#day button').forEach(b=>{ const on=b.dataset.d===DAY; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); });
+  $('day').querySelector('[data-d=tom]').disabled=!SETS.tom;
+  $('mapTitle').textContent=`${w} 다른 포인트는 어때요?`;
+  $('mapSub').textContent = (fun()?`${LEVELS[LV].name} 기준으로 `:'체험다이빙 기준으로 ')+'바람·파고·수온·조류를 보고 나눴어요. 점이나 카드를 누르면 자세히 볼 수 있어요.';
+  renderPick(); renderMap(); renderList(); renderChips(); renderDogam();
+}
 
-  renderMap(); renderList(); renderChips(); renderDogam();
+function facts(e){
+  return `<div class="mini">
+      <div>파고<b>${e.d.wave}m</b></div><div>조류<b>${curWord(e.d.cur)}</b></div>
+      <div>예상 시야<b>${e.vis}m</b></div><div>수온<b>${(+e.d.sst).toFixed(0)}°</b></div>
+    </div>`;
+}
+
+function renderPick(){
+  const box=$('pick'), w=dayWord();
+  if(allStopped()){
+    let next='';
+    if(DAY==='today' && SETS.tom){
+      const t=evaluateSet(SETS.tom)[0];
+      next = t.st==='stop' ? '<p class="next">내일도 쉬는 날로 예상돼요. 모레 이후 예보를 다시 확인해요.</p>'
+        : `<p class="next">내일은 <b>${josa(t.p.name,'이','가')} ‘${ST[t.st][0]}’</b>${t.st==='care'?'예요. 그래도 조심해야 해요.':'으로 예상돼요.'}</p><button class="cta" id="goTom">내일 바다 보기</button>`;
+    }
+    box.className='pick stop';
+    box.innerHTML=`<small>${w} 추천</small><h2>${w}은 쉬어요</h2><p class="why">${reason(EVAL[0])} 일곱 포인트 모두 들어가기 어려워요.</p>${next}
+      <button class="ghost" id="stopDive">🤿 대신 3D로 들어가 보기</button>`;
+    if($('goTom')) $('goTom').onclick=()=>{ DAY='tom'; showSrc(); render(); window.scrollTo({top:0,behavior:'smooth'}); };
+    $('stopDive').onclick=()=>goDive(EVAL[0],defaultSpot(EVAL[0].p));
+    return;
+  }
+  const e=EVAL[0], p=e.p, sp=defaultSpot(p), [lab,c]=ST[e.st];
+  let why=reason(e);
+  if(why.startsWith('크게 거친')) why='크게 거친 조건이 없고, 내 경험까지 보면 일곱 곳 중 가장 나아요.';
+  box.className='pick'; box.style.setProperty('--c',c);
+  box.innerHTML=`<small>⭐ ${w}의 추천 포인트</small>
+    <h2>${p.name} <span class="badge">${lab}</span></h2>
+    <p class="meta">${p.area} · ${p.level} · ${p.entry}${sp?` · ${sp.name}`:''}</p>
+    <p class="why">${why}</p>
+    ${facts(e)}
+    <p class="see">만날 수 있는 친구: ${(sp?sp.see:p.see).slice(0,4).map(n=>(SPECIES[n]&&SPECIES[n].danger?'⚠️ ':'')+n).join(', ')}</p>
+    <button class="cta" id="openTop">어떤 바다인지 보기</button>`;
+  $('openTop').onclick=()=>openSheet(p.id);
 }
 
 function renderMap(){
@@ -437,7 +553,7 @@ function renderList(){
     return `<button class="card" data-id="${e.p.id}" style="--c:${c}">
       <span class="rank">${k+1}</span>
       <span class="t"><b>${e.p.name}<small>${e.p.area} · ${e.p.level} · ${e.p.entry}</small></b>
-      <p>파고 ${e.d.wave}m · 시야 약 ${e.vis}m — ${reason(e)}</p></span>
+      <p>파고 ${e.d.wave}m · 시야 약 ${e.vis}m. ${reason(e)}</p></span>
       <span class="badge">${lab}</span></button>`;
   }).join('');
   $('list').querySelectorAll('.card').forEach(b=>b.addEventListener('click',()=>openSheet(b.dataset.id)));
@@ -451,109 +567,180 @@ function renderDogam(){
 
 /* ---------------- 묻기 ---------------- */
 function renderChips(){
-  const allStop=EVAL.every(e=>e.st==='stop');
-  const qs=[['where','오늘 어디가 제일 좋아요?'],['scared','처음인데 무서워요'],['bring','뭘 챙겨 가요?'],['cold','물 차가워요?']];
-  if(allStop) qs.unshift(['why','왜 오늘은 안 돼요?']);
+  const w=dayWord();
+  const qs = fun() ? [['where',`${w} 어디가 제일 좋아요?`],['diff','포인트마다 뭐가 달라요?'],['cold','슈트는 뭘 입어요?'],['cur','조류는 어때요?']]
+                   : [['where',`${w} 어디가 제일 좋아요?`],['scared','처음인데 무서워요'],['bring','뭘 챙겨 가요?'],['cold','물 차가워요?']];
+  if(allStopped()) qs.unshift(['why',`왜 ${w}은 안 돼요?`]);
   $('chips').innerHTML = qs.map(q=>`<button data-q="${q[0]}">${q[1]}</button>`).join('');
   $('chips').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>answer(b.dataset.q)));
+  $('answer').hidden=true;
 }
 function answer(q){
-  const top=EVAL[0], allStop=EVAL.every(e=>e.st==='stop');
+  const top=EVAL[0], stop=allStopped(), w=dayWord();
   const sst=DATA.reduce((a,r)=>a+r.sst,0)/DATA.length;
   let mood='happy', t='';
   if(q==='where'){
-    if(allStop){ mood='firm'; t='오늘은 어디도 안 돼마씸! 대신 숨비가 게임 속에서 대신 들어가 볼게요. 포인트를 눌러 보세요.'; }
-    else t=`오늘은 <b>${top.p.name}</b>! ${reason(top)} 두 번째로는 ${EVAL[1].p.name}도 괜찮수다.`;
+    if(stop){ mood='firm'; t=`${w}은 어디도 안 돼마씸! 3D로 먼저 둘러보고, 잔잔한 날 들어가요.`; }
+    else { const b=EVAL[1]; t=`${w}은 <b>${top.p.name}</b>! ${reason(top)}${b.st==='best'||b.st==='ok'?` 두 번째로는 ${b.p.name}도 괜찮수다.`:''}`; }
   } else if(q==='scared'){
-    t='처음엔 누구나 떨려요. 체험다이빙은 강사가 바로 옆에서 손 잡고 같이 들어가요. 숨은 천천히, 길~게! 할망이 그랬수다, "바다는 서두르는 사람을 싫어한다"고.';
+    t='처음엔 누구나 떨려요. 체험다이빙은 강사가 바로 옆에서 같이 들어가요. 숨은 천천히, 길~게! 할망이 그랬수다, "바다는 서두르는 사람을 싫어한다"고.';
   } else if(q==='bring'){
-    t='수영복, 수건, 갈아입을 옷, 멀미약(보트 타면 꼭!), 물 하영(많이) 챙겨요. 슈트랑 장비는 다이빙센터에서 빌려줘요. 렌즈 끼는 사람은 미리 말하기!';
+    t='수영복, 수건, 갈아입을 옷, 멀미약(보트 타면 꼭!), 물 하영(많이) 챙겨요. 슈트랑 장비를 빌릴 수 있는지는 다이빙센터에 미리 물어봐요. 렌즈 끼는 사람도 미리 말하기!';
   } else if(q==='cold'){
     mood = sst<17?'worry':'happy';
-    t = sst<17 ? `지금 수온은 약 ${sst.toFixed(0)}°라 꽤 차가워요. 두꺼운 슈트를 꼭 입고, 추우면 바로 신호 주기! 참는 게 용감한 게 아니에요.`
-               : sst<22 ? `지금 수온은 약 ${sst.toFixed(0)}°예요. 5mm 슈트면 딱 좋수다.` : `지금 수온은 약 ${sst.toFixed(0)}°! 따뜻해서 놀멍 쉬멍(놀면서 쉬면서) 즐기기 좋아요.`;
+    t = `${w} 수온은 약 ${sst.toFixed(0)}°예요. ` + (sst<17 ? '꽤 차가워요. 두꺼운 슈트를 꼭 입고, 추우면 바로 신호 주기! 참는 게 용감한 게 아니에요.'
+       : sst<22 ? '5mm 슈트를 많이 입는 온도우다. 추위를 잘 타면 센터에 더 두꺼운 슈트를 물어봐요.' : '따뜻해서 놀멍 쉬멍(놀면서 쉬면서) 즐기기 좋아요.');
+  } else if(q==='diff'){
+    t='문섬은 연산호와 직벽, 범섬은 주상절리와 해식동굴, 섶섬은 얕고 완만한 바다, 성산은 감태숲이우다. 우도는 하얀 모래, 협재·비양도는 모자반숲, 차귀도는 센 조류와 큰 물고기! 포인트를 누르면 더 볼 수 있어요.';
+  } else if(q==='cur'){
+    const hi=EVAL.slice().sort((a,b)=>b.d.cur-a.d.cur)[0], lo=EVAL.slice().sort((a,b)=>a.d.cur-b.d.cur)[0];
+    mood=hi.d.cur>=0.5?'worry':'happy';
+    t=`예보로는 ${lo.p.name} 쪽이 가장 약하고(초속 ${lo.d.cur}m), ${hi.p.name} 쪽이 가장 세요(초속 ${hi.d.cur}m). 물때에 따라 바뀌니 들어가기 전에 가이드에게 꼭 확인해요.`;
   } else if(q==='why'){
-    mood='firm'; t=`${reason(top)} 이런 날 들어가면 파도에 밀리고 시야도 흐려서 위험해요. 해녀박물관 가서 바다 공부 하영 하고, 내일 같이 들어가요!`;
+    mood='firm'; t=`${reason(top)} 이런 날 들어가면 파도에 밀리고 시야도 흐려서 위험해요. 해녀박물관 가서 바다 공부 하영(많이) 하고, 잔잔한 날 같이 들어가요!`;
   }
   $('answer').hidden=false; $('ansFace').innerHTML=sumbiSVG(mood);
   $('ansText').innerHTML='<small>숨비 삼촌</small>'+t;
 }
 
-/* ---------------- 상세 시트 ---------------- */
-const PICK={};   // 섬마다 마지막으로 고른 세부 포인트
+/* ---------------- 포인트 안내 ---------------- */
+function questions(e,sp){
+  const p=e.p, d=e.d, w=dayWord(), place=sp?`${p.name} ${sp.name}`:p.name, wind=dirName(d.windDir)+'풍';
+  if(!fun()) return [
+    `${w} ${josa(place,'으로','로')} 가나요? 바뀌면 어디로 가나요?`,
+    d.windSpd>=5 ? `${josa(wind,'이','가')} 부는데 ${p.name} 쪽은 괜찮을까요?` : `${w} 파도와 조류는 처음인 사람도 괜찮을까요?`,
+    '저는 처음인데 얼마나 깊이 들어가나요? 귀가 아프면 어떤 신호를 하나요?',
+  ];
+  return [
+    `${w} ${place}에 들어갈 수 있나요? ${LEVELS[LV].cert} 자격과 제 경험으로 괜찮을까요?`,
+    d.cur>=0.3 ? '조류가 있다고 봤는데, 방향과 세기는 어떤가요? 어떻게 움직이나요?' : `입수할 때 조류는 어떤가요? ${wind} 영향은 없을까요?`,
+    `최대 수심과 시야는 얼마나 예상하세요? 수온 ${(+d.sst).toFixed(0)}°면 슈트는 뭐가 좋을까요?`,
+  ];
+}
+function goDive(e,sp){
+  const d=e.d;
+  const q=new URLSearchParams({p:e.p.id, wave:d.wave, sst:(+d.sst).toFixed(1), cur:d.cur, vis:e.vis, st:e.st, wd:Math.round(d.windDir), ws:(+d.windSpd).toFixed(1), lv:LV});
+  if(sp) q.set('s', sp.id);
+  location.href='dive.html?'+q.toString()+'#'+q.toString();   // #에도 적어 둬요: 미리보기 창은 ?뒤를 지워요
+}
+
 function openSheet(id){
-  const e=EVAL.find(x=>x.p.id===id), p=e.p, d=e.d, [lab,c,mood]=ST[e.st], got=getDogam();
-  const line = e.st==='stop' ? `오늘은 안 돼마씸! ${reason(e)} 대신 숨비가 들어가서 보여 줄게요.`
-             : e.st==='care' ? `들어갈 순 있지만 조심해야 해요. ${reason(e)} ${p.tip}`
-             : `${reason(e)} ${p.tip}`;
+  const e=EVAL.find(x=>x.p.id===id), p=e.p, d=e.d, [lab,c,mood]=ST[e.st], got=getDogam(), w=dayWord();
+  const alt=EVAL.find(x=>x.p.id!==id && (x.st==='best'||x.st==='ok'));
+  const line = e.st==='stop' ? `${w}은 안 돼마씸! ${reason(e)}`
+             : e.st==='care' ? `조심해야 해요. ${reason(e)} ${tip(p)}`
+             : `${reason(e)} ${tip(p)}`;
+  let SPOT=defaultSpot(p);
   $('sheet').innerHTML = `<div class="grab"></div>
     <h3>${p.name} <span class="badge" style="--c:${c}">${lab}</span></h3>
     <div class="meta">${p.area} · 난이도 ${p.level} · ${p.entry} 입수 · 수심 ~${p.maxDepth}m</div>
-    <p class="desc">${p.desc}</p>
-    <div class="mini">
-      <div>파고<b>${d.wave}m</b></div><div>수온<b>${(+d.sst).toFixed(0)}°</b></div>
-      <div>조류<b>${d.cur<0.3?'약':d.cur<0.5?'보통':'강'}</b></div><div>예상 시야<b>${e.vis}m</b></div>
-    </div>
-    ${p.spots ? `<div class="lbl">다이빙 포인트 고르기</div><div class="spots" id="spots"></div><div id="spotNote"></div>` : ''}
-    <div class="lbl">여기서 만날 수 있는 친구들</div>
-    <div class="friends" id="friends"></div>
     <div class="answer"><div class="avatar">${sumbiSVG(mood)}</div><div class="bubble"><small>숨비 삼촌</small>${line}</div></div>
-    ${e.st==='stop'?'<div class="warn">오늘은 실제 입수를 권하지 않아요. 다이빙센터 공지를 꼭 확인하세요.</div>':''}
-    <button class="cta" id="goDive">🤿 3D로 들어가 보기 <small style="display:block;font-weight:600;font-size:12px;opacity:.9">숨비 삼촌이 되어 다이빙 · 오늘 바다 그대로</small></button>
+    ${(e.st==='stop'||e.hard)&&alt?`<button class="alt" id="goAlt">대신 <b>${alt.p.name}</b> 보기 <span>${reason(alt)}</span></button>`:''}
+    ${e.st==='stop'?`<div class="warn">${w}은 실제 입수를 권하지 않아요. 다이빙센터 공지를 꼭 확인하세요.</div>`:''}
+    <div class="lbl">어떤 바다예요?</div>
+    <p class="desc">${p.desc}</p>
+    <div class="lbl">${w} 바다</div>
+    ${facts(e)}
+    <p class="fine">바람 ${dirName(d.windDir)}풍 초속 ${(+d.windSpd).toFixed(0)}m · 수온 기준 ${suit(d.sst)} (센터에 확인)</p>
+    ${p.spots ? `<div class="lbl">세부 포인트 고르기</div><div class="spots" id="spots"></div><div id="spotNote"></div>` : ''}
+    <div class="lbl">만날 수 있는 친구들</div>
+    <div class="friends" id="friends"></div>
+    <div class="lbl">🙋 ${fun()?'가이드':'강사'}에게 물어볼 것</div>
+    <ol class="qs" id="qs"></ol>
+    <button class="ghost" id="copyQ">질문 복사하기</button>
+    <button class="cta" id="goDive">🤿 3D로 들어가 보기 <small style="display:block;font-weight:600;font-size:13px">숨비 삼촌이 되어 다이빙 · ${w} 바다 그대로</small></button>
     <button class="ghost" id="closeSheet">닫기</button>`;
-  $('dim').classList.add('on'); $('sheet').classList.add('on');
+  $('sheet').scrollTop=0;
+  showSheet();
   $('closeSheet').onclick=closeSheet;
-  // 세부 포인트 고르기
-  let SPOT = p.spots ? (p.spots.find(s=>s.id===PICK[p.id]) || p.spots[0]) : null;
-  const showFriends = list => { $('friends').innerHTML = list.map(n=>{ const dg=SPECIES[n]&&SPECIES[n].danger;
-    return `<span class="${got.includes(n)?'got':''} ${dg?'dg':''}">${dg?'⚠️ ':''}${n}</span>`; }).join(''); };
-  const drawSpots = () => {
-    if(!p.spots){ showFriends(p.see); return; }
-    $('spots').innerHTML = p.spots.map(s=>`<button class="spot ${s.id===SPOT.id?'on':''}" data-s="${s.id}">
-      <b>${s.name}</b><span class="lv ${s.level==='중급'?'mid':''}">${s.level}</span><em>수심 ~${s.depth}m</em>
-      <p>${s.desc}</p></button>`).join('');
-    $('spots').querySelectorAll('.spot').forEach(b=>b.onclick=()=>{ SPOT=p.spots.find(s=>s.id===b.dataset.s); PICK[p.id]=SPOT.id; drawSpots(); });
-    $('spotNote').innerHTML = SPOT.only3d ? `<div class="only3d">🔒 <b>${SPOT.name}</b>은 중급 포인트예요. 실제로는 어드밴스 자격과 가이드가 있어야 들어갈 수 있어요. 지금은 3D로 먼저 구경해 봐요!</div>` : '';
-    showFriends(SPOT.see);
+  if($('goAlt')) $('goAlt').onclick=()=>openSheet(alt.p.id);
+  const draw = () => {
+    if(p.spots){
+      $('spots').innerHTML = p.spots.map(s=>`<button class="spot ${s.id===SPOT.id?'on':''}" data-s="${s.id}" aria-pressed="${s.id===SPOT.id}">
+        <b>${s.name}</b><span class="lv ${s.level==='중급'?'mid':''}">${s.level}</span><em>수심 ~${s.depth}m · ${TERRAIN[s.terrain]||''}</em>
+        <p>${s.desc}</p></button>`).join('');
+      $('spots').querySelectorAll('.spot').forEach(b=>b.onclick=()=>{ SPOT=p.spots.find(s=>s.id===b.dataset.s); PICK[p.id]=SPOT.id; draw(); });
+      $('spotNote').innerHTML = !SPOT.only3d ? '' : LV==='aow'
+        ? `<div class="only3d"><b>${SPOT.name}</b>: 어드밴스드 자격과 가이드가 필요한 중급 포인트예요. ${w} 들어갈 수 있는지는 센터와 가이드가 정해요.</div>`
+        : `<div class="only3d">🔒 <b>${SPOT.name}</b>: 어드밴스드 자격과 가이드가 필요한 중급 포인트예요. 지금은 3D로 먼저 구경해 봐요!</div>`;
+    }
+    $('friends').innerHTML = (SPOT?SPOT.see:p.see).map(n=>{ const dg=SPECIES[n]&&SPECIES[n].danger;
+      return `<span class="${got.includes(n)?'got':''} ${dg?'dg':''}">${dg?'⚠️ ':''}${n}</span>`; }).join('');
+    // 잠긴 포인트는 3D로만 보니까, 질문은 실제로 갈 수 있는 곳으로 만들어요
+    const real = SPOT&&SPOT.only3d&&LV!=='aow' ? p.spots.find(s=>!s.only3d) : SPOT;
+    const qs=questions(e,real);
+    $('qs').innerHTML=qs.map(q=>`<li>${q}</li>`).join('');
+    $('copyQ').textContent='질문 복사하기';
+    $('copyQ').onclick=async()=>{
+      const text=`[${w} ${p.name} 다이빙, 물어볼 것]\n`+qs.map((q,i)=>`${i+1}. ${q}`).join('\n');
+      try{ await navigator.clipboard.writeText(text); $('copyQ').textContent='복사했어요 ✓'; }
+      catch(err){ $('copyQ').textContent='복사가 안 돼요. 길게 눌러 복사해 주세요'; }
+    };
   };
-  drawSpots();
-  $('goDive').onclick=()=>{
-    const q=new URLSearchParams({p:p.id, wave:d.wave, sst:(+d.sst).toFixed(1), cur:d.cur, vis:e.vis, st:e.st, wd:Math.round(d.windDir), ws:(+d.windSpd).toFixed(1)});
-    if(SPOT) q.set('s', SPOT.id);
-    location.href='dive.html?'+q.toString()+'#'+q.toString();   // #에도 적어 둬요: 미리보기 창은 ?뒤를 지워요
-  };
+  draw();
+  $('goDive').onclick=()=>goDive(e,SPOT);
 }
-function closeSheet(){ $('dim').classList.remove('on'); $('sheet').classList.remove('on'); }
+function showSheet(){ $('dim').classList.add('on'); $('sheet').classList.add('on'); document.body.style.overflow='hidden'; }
+function closeSheet(){ $('dim').classList.remove('on'); $('sheet').classList.remove('on'); document.body.style.overflow=''; }
 $('dim').addEventListener('click',closeSheet);
+addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
 
-/* ---------------- 시나리오 ---------------- */
+/* ---------------- 다이빙 경험 고르기 ---------------- */
+function readLv(){ try{ return localStorage.getItem('jejuSea.lv'); }catch(e){ return null; } }
+function setLv(v){ LV=v; try{ localStorage.setItem('jejuSea.lv',v); }catch(e){} render(); }
+function openLevel(){
+  const opt=[['intro','🫧','처음이에요','자격증 없이 강사와 들어가는 체험다이빙'],
+             ['ow','🤿','오픈워터 자격이 있어요','기본 자격으로 즐기는 펀다이빙'],
+             ['aow','🌊','어드밴스드 이상이에요','깊은 곳과 중급 포인트까지 보는 펀다이빙']];
+  $('sheet').innerHTML=`<div class="grab"></div><h3>다이빙해 본 적 있수과?</h3>
+    <p class="desc">경험에 맞춰 포인트와 설명을 바꿔 드려요. 언제든 다시 고를 수 있어요.</p>
+    <div class="levels">${opt.map(o=>`<button data-v="${o[0]}" class="${o[0]===LV?'on':''}" aria-pressed="${o[0]===LV}"><i>${o[1]}</i><span><b>${o[2]}</b>${o[3]}</span></button>`).join('')}</div>`;
+  $('sheet').scrollTop=0;
+  showSheet();
+  $('sheet').querySelectorAll('.levels button').forEach(b=>b.onclick=()=>{ setLv(b.dataset.v); closeSheet(); });
+}
+$('lvBtn').onclick=openLevel;
+document.querySelectorAll('#day button').forEach(b=>b.onclick=()=>{ DAY=b.dataset.d; showSrc(); render(); });
+
+/* ---------------- 바다 데이터 고르기 ---------------- */
+let SRC='';
+function showSrc(){
+  if(MODE==='live' && DAY==='tom'){ const t=new Date(Date.now()+864e5); $('src').textContent=`예보 · ${t.getMonth()+1}/${t.getDate()} 9~15시`; }
+  else $('src').textContent=SRC+(MODE!=='live'&&DAY==='tom'?' 다음 날':'');
+}
 async function setMode(m){
-  MODE=m;
+  const my=++LOAD;
+  MODE=m; DAY='today';
   document.querySelectorAll('#scen button').forEach(b=>b.classList.toggle('on',b.dataset.s===m));
   if(m==='live'){
     $('src').textContent='실시간 불러오는 중…';
+    let sets, src;
     try{
-      DATA=await liveData(); LIVE_OK=true;
-      const now=new Date(); $('src').textContent=`실시간 · ${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
-    }catch(err){
-      DATA=scenarioData('nw'); $('src').textContent='연결 실패 · 예시 데이터';
-    }
+      sets=await liveData();
+      const now=new Date(); src=`실시간 · ${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+    }catch(err){ sets={today:scenarioData('nw'), tom:null}; src='연결 실패 · 예시 데이터'; }
+    if(my!==LOAD) return;      // 그사이 다른 날씨를 골랐으면 버려요
+    SETS=sets; SRC=src;
   } else {
-    DATA=scenarioData(m); $('src').textContent=SCEN[m].label;
+    SETS={today:scenarioData(m), tom:scenarioData(TOMORROW_DEMO[m])}; SRC=SCEN[m].label;
   }
-  render();
+  showSrc(); render();
 }
-document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.s)));
+document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',()=>{ setMode(b.dataset.s); window.scrollTo({top:0,behavior:'smooth'}); }));
 
 /* ---------------- 시작 ---------------- */
 (async function init(){
   const q=new URLSearchParams(location.search);
   if(q.get('reset')) saveDogam([]);
-  const demo=q.get('demo');
+  const saved=LEVELS[q.get('lv')]?q.get('lv'):readLv();
+  if(LEVELS[saved]) LV=saved;
+  const demo=q.get('demo'), shot=q.get('shot');
   await setMode(demo && SCEN[demo] ? demo : 'live');
-  const shot=q.get('shot'), pid=q.get('p')||EVAL[0].p.id;
+  if(q.get('day')==='tom' && SETS.tom){ DAY='tom'; showSrc(); render(); }
+  const pid=POINTS.some(p=>p.id===q.get('p'))?q.get('p'):EVAL[0].p.id;
   if(shot==='ask') answer('where');
   if(shot==='detail') openSheet(pid);
+  if(!LEVELS[saved] && !shot) openLevel();
   if(q.has('cap')){ // 화면 캡처용: 왼쪽 정렬
     document.body.style.justifyContent='flex-start';
     const st=document.createElement('style'); st.textContent='.sheet,.sheet.on{left:0;transform:none}'; document.head.appendChild(st);
