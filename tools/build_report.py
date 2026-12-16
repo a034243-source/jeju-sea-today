@@ -172,6 +172,71 @@ def analyze(q, all_q, n):
     return lines
 
 
+def build_insights(rows, form, by):
+    """리포트 숫자로 인사이트 5가지 + 근거 + 앱 반영 방안"""
+    col = {short(f["title"])[0]: i for i, f in enumerate(form, start=1)}
+    opts = {short(f["title"])[0]: f["options"] for f in form}
+
+    def picks(r, no):
+        return parse_multi(r[col[no]], opts[no])[0]
+
+    def cnt(no, labels):
+        return sum(b["count"] for b in by[no]["bars"] if b["label"] in labels)
+
+    # 1. 날씨 변수
+    b5, b6 = by[5]["base"], by[6]["base"]
+    changed = cnt(5, ("여러 번 있었어요", "한 번 있었어요"))
+    hard = cnt(6, tuple(SCALE6["neg"]))
+    easy = cnt(6, tuple(SCALE6["pos"]))
+
+    # 2. 날씨 맞춤 추천 수요 (계획 변경 경험별 교차 분석)
+    W = "날씨에 맞는 장소 추천"
+    ch_rows = [r for r in rows if r[col[5]] in ("여러 번 있었어요", "한 번 있었어요")]
+    st_rows = [r for r in rows if r[col[5]] == "없었어요"]
+    ch_w = sum(W in picks(r, 9) for r in ch_rows)
+    st_w = sum(W in picks(r, 9) for r in st_rows)
+    q9 = sorted([b for b in by[9]["bars"] if not b["none"] and b["label"] != "기타"], key=lambda b: -b["count"])
+    w_rank = next(i + 1 for i, b in enumerate(q9) if b["label"] == W)
+    w_cnt = q9[w_rank - 1]["count"]
+    th = by[10]["themes"]
+    th_w = next((t["count"] for t in th if t["name"].startswith("날씨")), 0)
+    n10 = len(by[10]["answers"])
+
+    # 3. 바다 활동
+    b8 = by[8]["base"]
+    sea = b8 - cnt(8, ("해 보고 싶은 바다 활동은 없어요",))
+    water = by[8]["water"]
+
+    # 4. 정보 분산
+    b7 = by[7]["base"]
+    avg7 = by[7]["picks"] / b7 if b7 else 0
+    many = sum(len(picks(r, 7)) >= 3 for r in rows if r[col[7]])
+    top7 = max(by[7]["bars"], key=lambda b: b["count"])
+
+    # 5. 재방문
+    b3 = by[3]["base"]
+    rep = cnt(3, ("2~3번째", "4번째 이상"))
+    rep4 = cnt(3, ("4번째 이상",))
+
+    return [
+        {"title": "날씨가 바뀌면 여행이 멈춰요",
+         "evidence": f"날씨 때문에 계획을 바꾼 사람 {pct(changed, b5)}%({changed}/{b5}명), 그중 대신 할 거리를 찾기 어려웠던 사람 {pct(hard, b6)}%({hard}명) · 쉬웠다는 {pct(easy, b6)}%",
+         "action": "비·바람·파도 특보가 뜨면 숨비 삼촌이 ‘지금 갈 수 있는 대안 장소’를 먼저 알려 주는 알림을 넣어요."},
+        {"title": "날씨를 겪어 본 사람일수록 날씨 맞춤 추천을 원해요",
+         "evidence": f"‘{W}’ {w_rank}위({pct(w_cnt, by[9]['base'])}%) · 계획을 바꿔 본 사람 {pct(ch_w, len(ch_rows))}%({ch_w}/{len(ch_rows)}명) vs 안 바꾼 사람 {pct(st_w, len(st_rows))}%({st_w}/{len(st_rows)}명) · 주관식 1위 주제도 날씨 대안({th_w}/{n10}명)",
+         "action": "첫 화면 맨 위에 ‘오늘 이 날씨엔 여기’ 카드를 두고, 앱의 핵심 기능으로 가장 먼저 만들어요."},
+        {"title": "절반은 바다에 직접 들어가고 싶어 해요",
+         "evidence": f"해 보고 싶은 바다 활동이 있는 사람 {pct(sea, b8)}%({sea}/{b8}명), 스노클링·체험다이빙을 고른 사람 {pct(water, b8)}%({water}명)",
+         "action": "포인트마다 파도·수온·시야로 ‘오늘 입수 가능’ 신호등을 보여 주고, 가능한 날엔 체험 업체로 바로 연결해요."},
+        {"title": "정보를 여러 곳에서 따로 모으고 있어요",
+         "evidence": f"한 사람이 평균 {avg7:.1f}곳에서 정보를 찾고, 3곳 이상 쓰는 사람이 {pct(many, b7)}%({many}명) · 가장 많이 쓰는 곳은 {top7['label'].split(' (')[0]}({pct(top7['count'], b7)}%)",
+         "action": "바다 상태·장소·체험 정보를 한 화면에 모으고, 길 찾기는 지도 앱으로 바로 넘겨서 앱을 오가는 수고를 줄여요."},
+        {"title": "제주를 다시 찾은 여행자가 대부분이에요",
+         "evidence": f"2번째 이상 방문 {pct(rep, b3)}%({rep}/{b3}명), 그중 4번 이상 방문도 전체의 {pct(rep4, b3)}%({rep4}명)",
+         "action": "유명 해변보다 덜 알려진 바다·포인트를 추천하고, 가 본 곳을 기록해 ‘아직 안 가 본 바다’를 제안해요."},
+    ]
+
+
 def group_comments(answers):
     groups = {}
     for a in answers:
@@ -236,9 +301,11 @@ def main():
 
     for q in questions:
         q["analysis"] = analyze(q, questions, n)
-        q.pop("water", None)
 
     by = {q["no"]: q for q in questions}
+    insights = build_insights(rows, form, by)
+    for q in questions:
+        q.pop("water", None)
 
     def cnt(no, labels):
         return sum(b["count"] for b in by[no]["bars"] if b["label"] in labels)
@@ -258,13 +325,15 @@ def main():
         "source": a.xlsx.replace("\\", "/").split("/")[-1],
         "built": datetime.now().strftime("%Y-%m-%d %H:%M"),
     }
-    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6}, ensure_ascii=False)
+    data = json.dumps({"summary": summary, "questions": questions, "scale6": SCALE6, "insights": insights}, ensure_ascii=False)
     html = TEMPLATE.replace("/*DATA*/null", data.replace("</", "<\\/"))
     open(a.out_html, "w", encoding="utf-8").write(html)
     print("saved", a.out_html, "responses", n)
     for q in questions:
         print(f"Q{q['no']} [{q['chart']}]", " / ".join(q["analysis"]))
     print("Q10 themes:", [(t["name"], t["count"]) for t in by[10]["themes"]])
+    for i, it in enumerate(insights, 1):
+        print(f"인사이트{i} {it['title']} | {it['evidence']}")
 
 
 TEMPLATE = r"""<!DOCTYPE html>
@@ -370,6 +439,20 @@ TEMPLATE = r"""<!DOCTYPE html>
   .theme .comments{list-style:none; margin:8px 0 0 0}
   .theme .comments li{padding:9px 12px; border-radius:10px; background:var(--page); border:1px solid var(--line); margin-top:6px; font-size:14px}
   .cnt{display:inline-block; margin-left:6px; font-size:12px; font-weight:700; color:var(--ink-2); background:var(--surface); border:1px solid var(--line); border-radius:99px; padding:1px 8px; white-space:nowrap}
+
+  /* 인사이트 */
+  .insights ol{list-style:none}
+  .insights li{display:flex; gap:14px; padding:16px 0; border-top:1px solid var(--line)}
+  .insights li:first-child{border-top:0; padding-top:4px}
+  .insights li:last-child{padding-bottom:0}
+  .ins-no{flex:none; width:30px; height:30px; border-radius:50%; background:var(--series); color:var(--surface); font-weight:700; display:flex; align-items:center; justify-content:center; font-size:15px}
+  .insights h3{font-size:16.5px; line-height:1.4; margin:3px 0 8px}
+  .ins-row{font-size:14px; color:var(--ink); display:flex; gap:8px; align-items:baseline}
+  .ins-row + .ins-row{margin-top:6px}
+  @media (max-width:480px){ .ins-row{flex-direction:column; align-items:flex-start; gap:3px} .insights li{gap:10px} }
+  .tag{flex:none; font-size:11.5px; font-weight:700; color:var(--ink-2); border:1px solid var(--line); background:var(--page); border-radius:6px; padding:1px 7px}
+  .tag.app{color:var(--ink); border-color:var(--accent); background:transparent}
+  .ins-note{font-size:13px; color:var(--warn-ink); background:var(--warn-bg); border:1px solid var(--warn-line); border-radius:10px; padding:8px 12px; margin-bottom:10px}
 
   details{margin-top:12px; font-size:13.5px}
   summary{cursor:pointer; color:var(--ink-2); width:max-content}
@@ -481,7 +564,17 @@ let html = `
   <div class="card hero-num"><div class="label">총 응답</div><div class="value">${S.n}<small>명</small></div></div>
   <div class="card"><div class="tiles">${S.tiles.map(t => `
     <div class="tile"><div class="label">${esc(t.label)}</div><div class="value">${esc(t.value)}</div><div class="sub">${esc(t.sub)}</div></div>`).join('')}</div></div>
-</div>`;
+</div>
+<div class="sec-title">핵심 인사이트 ${DATA.insights.length}가지</div>
+<section class="card insights" aria-label="핵심 인사이트">
+  ${S.simulated ? `<p class="ins-note">가상 응답으로 계산한 예시예요. 실제 응답을 받으면 같은 방법으로 다시 계산해 확인해야 해요.</p>` : ''}
+  <ol>${DATA.insights.map((it, i) => `
+    <li><div class="ins-no">${i + 1}</div><div>
+      <h3>${esc(it.title)}</h3>
+      <p class="ins-row"><span class="tag">근거</span>${esc(it.evidence)}</p>
+      <p class="ins-row"><span class="tag app">앱 반영</span>${esc(it.action)}</p>
+    </div></li>`).join('')}</ol>
+</section>`;
 
 Q.forEach(q => {
   if (SECTIONS[q.no]) html += `<div class="sec-title">${SECTIONS[q.no]}</div>`;
