@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>오늘의 제주 바다 — 오늘 갈 바다, 숨비가 딱 하나!</title>
-<meta name="description" content="바람이 바뀌어도 고민은 1분. 숨비 삼촌이 오늘 우리 일행이 갈 제주 바다를 딱 하나로 골라 주는 모바일 앱.">
+<title>오늘의 제주 바다 — 오늘 들어갈 바다, 알고 들어가요</title>
+<meta name="description" content="체험다이빙·펀다이빙 전에 오늘의 제주 추천 포인트와 그 이유, 강사에게 물어볼 것까지 알려 주는 모바일 앱.">
 <style>
   :root{
     --deep:#0B3954; --sea:#1479A3; --aqua:#3FC1C9; --sand:#F7F1E6; --tewak:#F08A24;
@@ -69,7 +69,8 @@
   .person .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font-size:27px;background:#E6F4F7;flex:none}
   .person b{font-size:18px}
   .person .meta{display:block;font-size:13.5px;color:var(--muted);line-height:1.4}
-  .person q{display:block;quotes:none;margin-top:14px;font-weight:700;font-size:16px;line-height:1.55}
+  .fic{font-size:14px;color:var(--muted);margin-top:16px}
+  .person .q{margin-top:14px;font-weight:700;font-size:16px;line-height:1.55}
   .person .when{margin-top:12px;font-size:13.5px;color:var(--muted);border-top:1px dashed var(--line);padding-top:10px}
 
   /* 기능 */
@@ -96,7 +97,7 @@
   .stat .big small{font-size:40px;letter-spacing:0}
   .stat b{display:block;font-size:21px;margin-top:12px}
   .stat p{opacity:.8;font-size:15.5px;margin-top:6px}
-  .numbers .note{font-size:13px;opacity:.6;margin-top:18px}
+  .numbers .note{font-size:15px;opacity:.85;margin-top:18px}
 
   /* 맨 아래 */
   .final{text-align:center;padding:84px 0 70px}
@@ -148,9 +149,9 @@
   <div class="wrap">
     <div>
       <div class="brand">🌊 오늘의 <i>제주 바다</i></div>
-      <span class="tag">📱 모바일 앱 · 숨비 삼촌이 골라 주는 오늘의 한 바다</span>
-      <h1>오늘 갈 바다,<br>숨비가 <em>딱 하나!</em></h1>
-      <p class="lead">바람 한 번에 계획한 바다가 출렁여도 고민은 1분. 숨비 삼촌이 오늘 바다를 읽고 우리 일행이 들어갈 곳을 딱 하나로 골라 줘요.</p>
+      <span class="tag">🤿 체험다이빙·펀다이빙 하는 사람을 위한 모바일 앱</span>
+      <h1>오늘 들어갈 바다,<br><em>알고</em> 들어가요</h1>
+      <p class="lead">어떤 포인트인지 모른 채 따라가지 않아도 돼요. 숨비 삼촌이 내 경험에 맞는 오늘의 추천 포인트와 이유를 들어가기 전에 알려 줘요.</p>
       <div class="actions">
         <a class="cta" href="prototype_오늘의제주바다/index.html">🤿 지금 써 보기</a>
         <span class="sub">설치 없이 휴대폰 브라우저에서 바로 열려요</span>
@@ -159,7 +160,7 @@
     </div>
     <div class="stage" aria-label="앱 화면">
       <div class="phone back"><div class="scr"><img src="images/app-dive.png" alt="3D 미리 다이빙 화면: 숨비 삼촌이 되어 문섬 새끼섬을 헤엄치는 모습"></div></div>
-      <div class="phone front"><div class="scr"><img src="images/app-home.png" alt="첫 화면: 숨비 삼촌이 오늘은 문섬을 추천하고, 지도에 바다 7곳이 신호등 색으로 표시됨"></div></div>
+      <div class="phone front"><div class="scr"><img src="images/app-home.png" alt="첫 화면: 체험다이빙을 고른 사람에게 오늘의 추천 포인트 문섬과 이유, 파고·조류·시야·수온을 보여 줌"></div></div>
       <div class="bubble"><small>숨비 삼촌</small>오늘은 문섬이우다!<br>북서풍을 섬이 막아 줘요.</div>
     </div>
   </div>
@@ -169,75 +170,87 @@
 <section>
   <div class="wrap">
     <div class="eyebrow">이런 분께 추천해요</div>
-    <h2>“어디 가지?” 하고 길가에 서 본 적 있다면</h2>
+    <h2>내가 들어갈 바다, 이름은 알고 있나요?</h2>
+    <p class="sec-lead">제주에서 다이빙을 즐기다 시작한 앱이에요. 처음 온 사람은 어떤 포인트인지 모르고 강사만 따라가는 일이 많아서, 들어가기 전에 알려 주고 싶었어요.</p>
     <div class="people">
-      <div class="person core"><span class="badge">⭐ 가장 먼저 챙기는 분</span>
-        <div class="who"><span class="av">👵</span><div><b>최영숙 님, 56세</b><span class="meta">동창 넷 여행의 총무 · 모두 수영은 서툴러요</span></div></div>
-        <q>바람이 세져서 넷이 길가에서 검색만 하다 두 시간이 갔어요. 하나로 딱 정해 주면 좋겠어요.</q>
-        <div class="when">🍽️ 점심 먹고 식당에서, 친구들에게 화면을 돌려 보여 주며</div>
+      <div class="person core"><span class="badge">🫧 체험다이빙</span>
+        <div class="who"><span class="av">👫</span><div><b>이도현, 28세</b><span class="meta">연인과 첫 체험다이빙 · 자격증 없음</span></div></div>
+        <p class="q">내일 어떤 바다에 들어가는지, 얼마나 깊은지, 무엇을 볼 수 있는지 알고 싶어요.</p>
+        <div class="when">🌙 전날 밤 숙소에서, 센터로 가는 길에</div>
+      </div>
+      <div class="person core"><span class="badge">🤿 펀다이빙</span>
+        <div class="who"><span class="av">🧑‍💻</span><div><b>강민재, 37세</b><span class="meta">어드밴스드 · 다이빙 30회쯤 · 제주는 두 번째</span></div></div>
+        <p class="q">새끼섬과 한개창이 어떻게 다른지, 오늘 조류와 시야는 어떤지 미리 알고 싶어요.</p>
+        <div class="when">☀️ 센터를 고를 때, 당일 아침에</div>
       </div>
       <div class="person">
-        <div class="who"><span class="av">👫</span><div><b>이도현 님, 28세</b><span class="meta">연인과 3주년 여행 · 첫 체험다이빙</span></div></div>
-        <q>비싸게 잡은 여행이라 실패하기 싫어요. 내일 실제로 들어갈 수 있는 바다를 알고 싶어요.</q>
-        <div class="when">🌙 전날 밤 11시, 숙소 침대에서</div>
-      </div>
-      <div class="person">
-        <div class="who"><span class="av">🎒</span><div><b>한서윤 님, 34세</b><span class="meta">차 없이 혼자 여행 · 바닷속이 궁금해요</span></div></div>
-        <q>버스로 한 시간 반 갔는데 파도 때문에 취소됐어요. 출발 전에 알았다면…</q>
-        <div class="when">☀️ 아침 7시 반, 게스트하우스 라운지에서</div>
+        <div class="who"><span class="av">🎒</span><div><b>한서윤, 34세</b><span class="meta">차 없이 혼자 · 첫 체험다이빙이 떨려요</span></div></div>
+        <p class="q">버스로 한 시간 반을 가기 전에, 오늘 들어갈 수 있는 포인트를 알고 싶어요.</p>
+        <div class="when">🚌 아침 게스트하우스에서, 버스 안에서</div>
       </div>
     </div>
+    <p class="fic">만든 사람의 다이빙 경험에서 출발한 가상 인물이에요.</p>
   </div>
 </section>
 
 <!-- ───── 주요 기능 ───── -->
 <section class="features">
   <div class="wrap">
-    <div class="eyebrow">주요 기능 3가지</div>
-    <h2>열자마자, 오늘 들어갈 바다가 보여요</h2>
+    <div class="eyebrow">주요 기능 4가지</div>
+    <h2>들어가기 전에 알아야 할 것만 챙겼어요</h2>
 
     <div class="feat">
-      <div class="media"><div class="phone"><div class="scr"><img src="images/app-detail.png" alt="문섬 상세 화면: 추천 표시, 파고·수온·조류·시야, 세부 포인트와 만날 수 있는 친구들" loading="lazy"></div></div></div>
+      <div class="media"><div class="phone"><div class="scr"><img src="images/app-detail.png" alt="문섬 안내 화면: 추천 표시와 이유, 파고·조류·시야·수온, 세부 포인트" loading="lazy"></div></div></div>
       <div>
         <span class="num">1</span>
-        <h3>⭐ 오늘의 한 곳</h3>
-        <p>숨비 삼촌이 바람·파도·수온·조류를 읽고 오늘 들어갈 바다를 골라요. 왜 그곳인지 한 줄 이유와 만날 수 있는 바다 친구까지 한 화면에 보여 줘요.</p>
-        <span class="say">“오늘은 문섬! 바람을 섬이 막아 줘요.”</span>
+        <h3>⭐ 내 경험에 맞는 오늘의 포인트</h3>
+        <p>체험다이빙, 오픈워터, 어드밴스드 중에서 고르면 추천이 달라져요. 왜 그곳인지 이유를 먼저 말하고 수심, 조류, 시야, 수온, 만날 생물까지 보여 줘요. 내일 바다도 볼 수 있어요.</p>
+        <span class="say">“문섬 추천이우다! 북서풍을 섬이 막아 줘요.”</span>
       </div>
     </div>
 
     <div class="feat">
-      <div class="media peekbox"><div class="phone peek"><div class="scr"><img src="images/app-wind-map.png" alt="북서풍 날의 지도: 서쪽 협재·차귀도는 쉬어요(빨강), 바람을 등진 서귀포와 성산은 추천(초록)" loading="lazy"></div></div></div>
+      <div class="media peekbox"><div class="phone peek"><div class="scr"><img src="images/app-wind-map.png" alt="북서풍 날의 지도: 서쪽 협재·비양도와 차귀도는 쉬어요(빨강), 문섬과 섶섬은 추천(초록)" loading="lazy"></div></div></div>
       <div>
         <span class="num">2</span>
-        <h3>💨 바람 바뀌면 반대편 바다로</h3>
-        <p>제주는 바람 방향에 따라 섬 한쪽이 거칠어도 반대쪽은 잔잔해요. 바다 7곳을 신호등 색으로 보여 주고, 거친 날엔 “오늘은 안 돼마씸!” 하고 바람 등진 바다를 알려 줘요.</p>
-        <div class="chips"><span class="no">● 북서풍 날 서쪽은 쉬어요</span><span class="ok">● 서귀포는 추천</span></div>
+        <h3>💨 바람 따라 달라지는 포인트 7곳</h3>
+        <p>제주는 한쪽 바다가 거칠어도 반대쪽은 잔잔할 수 있어요. 포인트 7곳을 신호등 색으로 나누고, 고른 곳이 쉬는 날이면 대신 갈 포인트를 보여 줘요.</p>
+        <div class="chips"><span class="no">● 북서풍 날 서쪽은 쉬어요</span><span class="ok">● 문섬·섶섬은 추천</span></div>
+      </div>
+    </div>
+
+    <div class="feat">
+      <div class="media"><div class="phone"><div class="scr"><img src="images/app-ask.png" alt="강사에게 물어볼 것: 포인트, 바람, 깊이에 대한 질문 3개와 복사 버튼" loading="lazy"></div></div></div>
+      <div>
+        <span class="num">3</span>
+        <h3>🙋 강사에게 물어볼 질문 3개</h3>
+        <p>포인트와 오늘 바다에 맞춰 질문을 만들어 줘요. 처음인 사람에게는 깊이와 신호를, 펀다이버에게는 조류와 필요한 자격을 묻게 도와요. 복사해서 센터에 보내도 돼요.</p>
+        <span class="say">“오늘 문섬 새끼섬으로 가나요?”</span>
       </div>
     </div>
 
     <div class="feat">
       <div class="media dark"><div class="phone"><div class="scr"><img src="images/app-dive.png" alt="3D 다이빙 화면: 수심 계기판, 퀘스트, 숨비 삼촌 안내" loading="lazy"></div></div></div>
       <div>
-        <span class="num">3</span>
+        <span class="num">4</span>
         <h3>🤿 3D 미리 다이빙</h3>
-        <p>가는 차 안에서 숨비 삼촌이 되어 오늘 그 바다에 미리 들어가 봐요. 바다 친구를 만나 도감을 채우고, 안전정지 같은 기본도 놀면서 익혀요.</p>
+        <p>숨비 삼촌이 되어 오늘 조건 그대로 먼저 들어가 봐요. 지형과 생물을 구경하고, 공기 확인과 안전정지도 놀면서 익혀요.</p>
         <span class="say">“처음이라 떨려도 괜찮아요. 숨 한 번 크게! 후~”</span>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ───── 숫자 ───── -->
+<!-- ───── 안전 기준 ───── -->
 <section class="numbers">
   <div class="wrap">
-    <div class="eyebrow">설문에서 나온 숫자</div>
-    <h2>날씨 때문에 계획이 바뀌는 건, <br>제주에선 흔한 일이에요</h2>
+    <div class="eyebrow">숨비 삼촌의 안전선</div>
+    <h2>이 선을 넘으면, <br>누구에게나 “오늘은 쉬어요”</h2>
     <div class="stats">
-      <div class="stat"><div class="big">60<small>%</small></div><b>날씨 때문에 계획을 바꾼 적 있어요</b><p>그중 절반 넘게(57%)는 대신 갈 곳을 찾기 어려웠다고 했어요.</p></div>
-      <div class="stat"><div class="big">73<small>%</small></div><b>어른끼리 온 가족·단체가 ‘날씨에 맞는 장소 추천’을 원해요</b><p>전체에서도 가장 원하는 기능 1위(36%)예요.</p></div>
+      <div class="stat"><div class="big">2.5<small>m</small></div><b>파고가 이만큼 높으면 쉬어요</b><p>펀다이버라고 풀어 주지 않아요.</p></div>
+      <div class="stat"><div class="big">14<small>m/s</small></div><b>바람이 이만큼 세도 쉬어요</b><p>대신 내일 갈 만한 포인트를 찾아 줘요.</p></div>
     </div>
-    <p class="note">* 제주 여행 경험 설문, AI로 만든 가상 응답 50건 기준이에요. 실제 응답으로 다시 확인할 예정이에요.</p>
+    <p class="note">* 앱이 쓰는 임시 기준이에요. 이보다 잔잔해도 안전하다는 뜻은 아니에요. 실제 입수는 다이빙센터와 강사가 정해요.</p>
   </div>
 </section>
 
@@ -245,14 +258,14 @@
 <section class="final">
   <div class="wrap">
     <div class="face"><img src="images/sumbi-face.png" alt="숨비 삼촌"></div>
-    <h2>오늘 바다, 숨비 삼촌이랑 같이 볼까요?</h2>
-    <p>할망이 그랬수다, “바람 등지고 들어가라.” 오늘 바다는 숨비가 볼게요.</p>
+    <h2>다음 다이빙, 어떤 바다인지 먼저 볼까요?</h2>
+    <p>할망이 그랬수다, “바람 등지고 들어가라.” 오늘 바다는 숨비가 같이 볼게요.</p>
     <a class="cta" href="prototype_오늘의제주바다/index.html">🤿 지금 써 보기</a>
   </div>
 </section>
 
 <footer>
-  바다 데이터: Open-Meteo 예보값이라 현장과 다를 수 있어요. 실제 입수는 다이빙센터와 강사의 판단을 따라 주세요. 체험다이빙은 꼭 강사와 함께해요.<br>
+  바다 데이터: Open-Meteo 예보값이라 현장과 다를 수 있어요. 포인트 설명은 아직 기획용 예시이고, 펀다이빙 추천은 확인 전 임시 기준이에요. 체험다이빙은 꼭 강사와, 펀다이빙은 버디·가이드와 함께해요.<br>
   오늘의 제주 바다 · 제주 콘텐츠 AI 부트캠프 3기 프로젝트
 </footer>
 
