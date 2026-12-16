@@ -110,6 +110,24 @@
     .mission div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .toast{top:168px;max-width:88vw}
   }
+  /* ===== 모바일 앱: 휴대폰(터치·좁은 화면)이 기본 ===== */
+  .mo{display:none}
+  @media (max-width:600px), (pointer:coarse){
+    .mo{display:list-item}.pc{display:none}
+    .hint{display:none}
+    .top{padding-top:calc(10px + env(safe-area-inset-top))}
+    .dc{left:10px;bottom:calc(12px + env(safe-area-inset-bottom));width:128px;padding:7px 10px;border-radius:14px}
+    .dc .depth{font-size:23px}.dc .row{font-size:11px;margin-top:2px}.dc .lbl{font-size:9px}
+    .ctrl{right:10px;bottom:calc(12px + env(safe-area-inset-bottom));grid-template-columns:60px 60px}
+    .ctrl button{width:60px;height:60px}
+    /* 숨비 자막은 하단 계기판·버튼 위 한 줄로 */
+    .sub{left:10px;right:10px;transform:none;max-width:none;bottom:calc(150px + env(safe-area-inset-bottom));font-size:13.5px;padding:7px 12px 7px 7px}
+    .sub .av{width:38px;height:38px}
+    /* 브리핑: 입수 버튼은 엄지 닿는 아래에 고정 */
+    .ov{padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+    .ov .cta{position:sticky;bottom:calc(10px + env(safe-area-inset-bottom));z-index:2;max-width:none}
+    .ov p{font-size:14px}
+  }
   .guide{position:fixed;left:50%;top:118px;transform:translateX(-50%);display:none;align-items:center;gap:8px;background:rgba(10,30,45,.55);backdrop-filter:blur(4px);color:#fff;font-size:12.5px;font-weight:700;padding:6px 12px 6px 8px;border-radius:999px;pointer-events:none;z-index:5}
   .guide .arr{display:inline-block;color:#FFB15C;font-size:16px;transition:transform .15s}
 </style>
@@ -1110,8 +1128,10 @@ $('intro').innerHTML = `<div class="av">${sumbiSVG(NOGO?'firm':'happy')}</div>
   <div class="cond">${SEE.map(n=>`<span>${SPECIES[n]&&SPECIES[n].danger?'⚠️ ':''}${n}</span>`).join('')}</div>
   ${BONUS.length?`<div class="cond bonus"><b>🎁 오늘 놀러 온 손님</b>${BONUS.map(n=>`<span>${n}</span>`).join('')}</div>`:''}
   <ul class="brief">
-    <li>🖱️ 화면을 드래그해서 둘러봐요 (휴대폰은 손가락으로)</li>
-    <li>⌨️ W 앞 · S 뒤 · A 왼쪽 · D 오른쪽 · ↑ 위로 · ↓ 아래로 (휴대폰은 오른쪽 버튼)</li>
+    <li class="mo">👆 화면을 손가락으로 끌어서 숨비 방향을 돌려요</li>
+    <li class="mo">🔘 오른쪽 아래 <b>앞으로 헤엄 · 위로 · 아래로</b> 버튼을 꾹 눌러요</li>
+    <li class="pc">🖱️ 화면을 드래그해서 둘러봐요</li>
+    <li class="pc">⌨️ W 앞 · S 뒤 · A 왼쪽 · D 오른쪽 · ↑ 위로 · ↓ 아래로</li>
     <li>🐠 바다 친구에게 가까이 가면 <b>도감</b>에 기록돼요</li>
     <li>🏅 왼쪽 위 <b>퀘스트판</b>: ${QUESTS.length}가지 퀘스트를 깨 봐요 (친구 찾기 · 관찰 · 구슬 · 플로깅 · 안전)</li>
     <li>🔍 친구 옆에서 <b>3초 지켜보면</b> 자세히 관찰돼요</li>
