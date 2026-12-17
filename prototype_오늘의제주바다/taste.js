@@ -1,5 +1,5 @@
 /* 오늘의 제주 바다 · 취향으로 고르기
-   질문 4개 → 확인 → 추천 한 곳. index.html의 EVAL·setLv·openSpot과 spots.js의 SPOTS를 써요.
+   질문 4개 → 확인 → 고르는 중 → 추천 한 곳(맞는 곳이 없으면 안내). index.html의 EVAL·setLv·openSpot과 spots.js의 SPOTS를 써요.
    휴대폰의 뒤로 가기로도 이전 질문에 갈 수 있게 단계마다 기록(history)을 남겨요. */
 (function(){
 const QS=[
@@ -39,9 +39,17 @@ function rank(){
   }).sort((a,b)=>b.v-a.v);
 }
 
+// 보여 줄 목록. fit: 조건에 맞는 곳만, wide: 지역과 취향을 넓혀서, calm: 거친 날 나중에 가 볼 곳
+function pickList(){
+  const all=rank();
+  if(mode==='calm') return all;
+  return all.filter(x=>!x.stop&&(mode==='wide'||((A.area==='any'||x.here)&&(x.see||x.tags.length))));
+}
+
 /* ---------- 그리기 ---------- */
 const box=document.getElementById('taste');
-let cur=null, at=-1, list=[], nth=0;
+let cur=null, at=-1, list=[], nth=0, mode='fit', ready=false, over=false;
+function fresh(){ nth=0; mode='fit'; ready=false; over=false; aiAns=null; }      // 답이 바뀌면 처음부터 다시 골라요
 function frame(step,body){
   const done=step>=N;
   box.innerHTML=`<div class="tw">
@@ -62,7 +70,7 @@ function ask(i){
   let once=false;      // 두 번 눌러도 한 번만 넘어가요
   box.querySelectorAll('.to button').forEach(b=>b.onclick=()=>{
     if(once) return; once=true;
-    A[Q.k]=b.dataset.v;
+    A[Q.k]=b.dataset.v; fresh();
     box.querySelectorAll('.to button').forEach(x=>{ const on=x===b; x.classList.toggle('on',on); x.setAttribute('aria-pressed',on); });
     setTimeout(()=>{ if(box.hidden||at!==i) return; history.state.edit?history.back():go(i+1); },180);
   });
@@ -72,74 +80,147 @@ function check(){
     `<div class="tc">${QS.map((Q,i)=>{ const a=pickOf(Q.k); return `<button data-i="${i}"><span>${Q.label}</span><b>${a[1]} ${a[2]}</b><em>바꾸기</em></button>`; }).join('')}</div>
      <button class="cta" id="tGo">추천 받기</button>`);
   box.querySelectorAll('.tc button').forEach(b=>b.onclick=()=>go(+b.dataset.i,true));
-  $('tGo').onclick=()=>{
-    if(EVAL.length) setLv(A.lv); else { LV=A.lv; try{ localStorage.setItem('jejuSea.lv',LV); }catch(e){} }
-    nth=0; aiAns=null; go(N+1);
-  };
+  $('tGo').onclick=()=>{ fresh(); go(N+1); };
 }
+function applyLv(){
+  if(LV===A.lv&&EVAL.length) return;
+  if(EVAL.length) setLv(A.lv); else { LV=A.lv; try{ localStorage.setItem('jejuSea.lv',LV); }catch(e){} }
+}
+
+/* ---------- 고르는 동안 ---------- */
+const wait=ms=>new Promise(f=>setTimeout(f,ms));
+const STEPS=['숨 한 번 크게! 후~','바람과 파도를 살펴봐요','내 취향에 맞는 바다를 골라요'];
+let run=0;
+const alive=my=>my===run&&!box.hidden&&at===N+1;
+function loading(){
+  frame(N+1,say('바당(바다)에 얼른 다녀오쿠다!','추천을 고르는 중…').replace('class="ts"','class="ts only"')+
+    `<div class="tsea" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><div class="avatar">${sumbiSVG('happy')}</div></div>
+     <ol class="tsteps" role="status" aria-label="추천을 고르는 중">${STEPS.map(x=>`<li>${x}</li>`).join('')}</ol>`);
+}
+function step(i){ box.querySelectorAll('.tsteps li').forEach((li,k)=>{ li.className=k<i?'ok':k===i?'on':''; }); }
+async function forecast(){ for(let i=0;i<20&&!EVAL.length;i++) await wait(500); applyLv(); }      // 바다 예보를 먼저 받아요
+async function search(){
+  const my=++run;
+  loading(); step(0); await wait(700); if(!alive(my)) return;
+  step(1); await Promise.all([forecast(),wait(700)]); if(!alive(my)) return;
+  step(2); await wait(700); if(!alive(my)) return;
+  ready=true; result();
+}
+
 // 오늘 바다 상태 한 줄: [색, 글]
 function nowOf(r,w){
   return r.stop?['var(--stop)',`<b>${w}은 쉬어요.</b> ${reason(r.e||EVAL[0])} 잔잔한 날 가 볼 곳으로 남겨 둬요.`]
     :!r.e?['var(--muted)',`여기는 아직 ${w} 예보를 보지 못해요. 바다 상태를 센터에 꼭 물어봐요.`]
     :[ST[r.e.st][1],`<b>${w} ${r.e.p.name} 쪽 바다는 ‘${ST[r.e.st][0]}’${r.e.st==='care'?'예요':'이에요'}.</b> ${reason(r.e)}`];
 }
+// 인터넷이 안 되거나 시연용 날씨를 골랐으면 진짜 바다 상태가 아니라고 알려 줘요
+const fake=()=>MODE!=='live'||/실패/.test(SRC);
+const guide=()=>A.lv==='intro'?'강사와 꼭 함께! 숨 한 번 크게! 후~':'버디, 가이드와 함께! 숨 한 번 크게! 후~';
 function result(note){
-  list=rank();
-  const r=list[nth], s=r.s, w=dayWord(), why=[], none=list.every(x=>x.stop);
+  list=pickList();
+  if(!list.length||over) return empty();
+  const r=list[nth], s=r.s, w=dayWord(), why=[], calm=mode==='calm';
   if(r.see) why.push(r.see);
   if(r.tags.length) why.push(`${r.tags.map(t=>'#'+t.replace(/ /g,'')).join(' ')} 분위기예요`);
-  why.push(`${s.level} 난이도라 ${A.lv==='intro'?'처음인 사람':LEVELS[A.lv].name+' 자격'}에게 맞춰 골랐어요`.replace('자격에게','자격에'));
-  if(A.area!=='any'&&!r.here){ const there=list.filter(x=>x.here), name=pickOf('area')[2];
-    why.push(!there.length?`${name}에는 내 경험에 맞는 스팟이 아직 없어서 다른 바다로 골랐어요`:!none&&there.every(x=>x.stop)?`${name} 바다는 ${w} 쉬어야 해서 다른 바다로 골랐어요`:there.some(x=>x.stop)?`남은 ${name} 바다는 ${w} 쉬어야 해서 다른 바다로 골랐어요`:`${name}은 다 봐서 다른 바다를 골랐어요`); }
+  why.push(`${s.level} 난이도라 ${A.lv==='intro'?'처음인 사람에게':LEVELS[A.lv].name+' 자격에'} 맞춰 골랐어요`);
+  if(!r.see) why.push(`‘${pickOf('see')[2]}’에 대한 자료는 아직 찾지 못했어요`);
+  if(A.area!=='any'&&!r.here) why.push(`${pickOf('area')[2]} 말고 다른 지역까지 넓혀서 골랐어요`);
   const now=nowOf(r,w);
-  frame(N+1,say(none?`${w}은 안 돼마씸! 바당(바다)이 거칠어요.`:`${nth?'그럼':'내 취향엔'} <b>${s.name}</b> 추천이우다!`,none?'대신 잔잔한 날 가 볼 곳을 골라 뒀어요.':A.lv==='intro'?'강사와 꼭 함께! 숨 한 번 크게! 후~':'버디, 가이드와 함께! 숨 한 번 크게! 후~',none?'firm':'happy')+
-    `<div class="pick tr ${r.stop?'stop':''}"><small>${r.stop?'잔잔한 날 가 볼 곳':'⭐ 내 취향에 맞는 한 곳'}</small><h3>${s.name}</h3>
+  frame(N+1,say(calm?`잔잔한 날엔 <b>${s.name}</b> 어떻수과?`:`${nth?'그럼':'내 취향엔'} <b>${s.name}</b> 추천이우다!`,calm?`${w}은 쉬고, 다음에 가 봐요.`:guide(),calm?'firm':'happy')+
+    `<div class="pick tr ${r.stop?'stop':''}">${spotPic(s)}<small>${r.stop?'잔잔한 날 가 볼 곳':'⭐ 내 취향에 맞는 한 곳'}</small><h3>${s.name}</h3>
       <p class="meta">${s.area} · ${s.level} · ${s.entry} 입수</p><p class="why">${s.intro}</p>
       <ul>${why.map(x=>`<li>${x}</li>`).join('')}</ul>
-      <p class="tn" style="--c:${now[0]}">${now[1]}</p>
+      <p class="tn" style="--c:${now[0]}">${now[1]}${fake()?' <b>(예시 날씨예요)</b>':''}</p>
       <button class="cta" id="tSpot">어떤 바다인지 보기</button></div>
-    ${nth+1<list.length?'<button class="ghost" id="tNext">다른 바다 보기</button>':''}
-    <button class="ghost" id="tAgain">처음부터 다시 고르기</button>
+    ${actions()}
     ${note?`<p class="fine">${note}</p>`:''}
     <p class="fine">난이도와 생물은 아직 확인이 필요한 정보가 있어요. 들어갈 수 있는지는 다이빙센터와 강사가 정해요.</p>`);
   $('tSpot').onclick=()=>openSpot(s.id);
-  if($('tNext')) $('tNext').onclick=()=>{ nth++; result(note); };
-  $('tAgain').onclick=again;
+  wire(()=>{ if(nth+1<list.length) nth++; else over=true; result(note); },()=>shareText([{s,why:why.filter(x=>x.startsWith('#')||x===r.see),now:now[1]}]));
 }
-const again=()=>{ QS.forEach(Q=>delete A[Q.k]); history.go(1-history.state.d); };
+
+/* ---------- 결과 아래 버튼 ---------- */
+const actions=()=>`<div class="tact"><button class="ghost" id="tRetry">🔄 다시 받기</button><button class="ghost" id="tEdit">✏️ 입력 바꾸기</button></div>
+    <button class="ghost tcopy" id="tCopy" aria-live="polite">결과 복사하기</button>`;
+function wire(retry,text){
+  $('tRetry').onclick=retry;
+  $('tEdit').onclick=()=>history.back();      // 바로 앞이 답을 모아 둔 확인 화면이에요
+  $('tCopy').onclick=()=>copy(text());
+}
+const plain=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.trim(); };
+function shareText(items){
+  const t=new Date(Date.now()+(DAY==='tom'?864e5:0)), web=location.protocol==='https:'?location.origin+location.pathname:'https://a034243-source.github.io/jeju-survey/app/';
+  return ['🌊 제주 다이빙, 여기 어때요?',
+    ...items.map(({s,why,now},i)=>`${items.length>1?i+1+'. ':''}📍 ${s.name}\n${s.area} · ${s.level} · ${s.entry} 입수\n${s.intro}${why.length?'\n'+why.map(x=>'✔ '+x).join('\n'):''}\n\n${t.getMonth()+1}월 ${t.getDate()}일 바다 (${fake()?'예시 날씨':'예보 기준'})\n${plain(now).replace(/^(오늘|내일)은? /,'')}`),
+    '들어갈 수 있는지는 다이빙센터와 강사에게 꼭 물어봐요.',
+    `나한테 맞는 바다도 찾아봐요 👉 ${web}?taste=1`].join('\n\n');
+}
+async function copy(text){
+  const b=$('tCopy'); let ok=false;
+  try{ await navigator.clipboard.writeText(text); ok=true; }
+  catch(e){ const a=document.createElement('textarea'); a.value=text; a.style.cssText='position:fixed;opacity:0'; box.append(a); a.select(); try{ ok=document.execCommand('copy'); }catch(e2){} a.remove(); }
+  if(!b.isConnected) return;
+  if(ok){ b.textContent='복사했어요 ✓ 친구에게 붙여 넣어요'; clearTimeout(b.t); b.t=setTimeout(()=>{ b.textContent='결과 복사하기'; },3500); return; }
+  b.textContent='복사가 안 돼요. 아래 글을 길게 눌러요';
+  if(!$('tText')){ b.insertAdjacentHTML('afterend','<textarea class="tcopytx" id="tText" readonly aria-label="친구에게 보낼 글"></textarea>'); $('tText').value=text; }
+}
+
+/* ---------- 맞는 바다가 없을 때 ---------- */
+function empty(){
+  const all=rank(), w=dayWord(), name=pickOf('area')[2], near=all.filter(x=>A.area==='any'||x.here), rest=all.every(x=>x.stop);
+  // 왜 없는지, 어떤 답을 바꾸면 좋은지
+  const [q,sub,bad]=rest?[`${w}은 안 돼마씸! 바당(바다)이 거칠어요.`,`${w}은 들어갈 바다가 없어요. ${reason(EVAL[0])}`,[]]
+    :over?['맞는 바다는 이게 다우다!',`보여 준 ${list.length}곳 말고는 조건에 맞는 곳이 없어요.`,[]]
+    :!near.length?['딱 맞는 바다를 못 찾았수다.',`${name}에는 내 경험에 맞는 곳이 아직 없어요.`,['area']]
+    :near.every(x=>x.stop)?[`${name} 바다는 ${w} 쉬어야 해마씸.`,reason((near.find(x=>x.e)||{e:EVAL[0]}).e),['area']]
+    :['딱 맞는 바다를 못 찾았수다.','보고 싶은 것과 기분에 맞는 곳이 없어요.',['see','mood']];
+  const tom=rest&&DAY==='today'&&SETS.tom, wide=!rest&&mode==='fit'&&all.some(x=>!x.stop&&!list.includes(x)), back=over&&list.length;
+  frame(N+1,say(q,sub,rest?'firm':'worry')+
+    `<div class="tno"><h3>${bad.length?'빨간 답을 바꾸면 찾기 쉬워요':'내가 고른 답'}</h3>
+      <div class="tc">${QS.map((Q,i)=>{ const a=pickOf(Q.k); return `<button data-i="${i}" class="${bad.includes(Q.k)?'bad':''}"><span>${Q.label}${bad.includes(Q.k)?' · 바꿔 보세요':''}</span><b>${a[1]} ${a[2]}</b><em>바꾸기</em></button>`; }).join('')}</div></div>
+     ${tom?'<button class="cta" id="tTom">내일 바다로 찾기</button>':''}
+     ${rest?'<button class="ghost" id="tCalm">잔잔한 날 가 볼 곳 보기</button>':''}
+     ${wide?`<button class="cta" id="tWide">${A.area==='any'?'취향을 넓혀서 찾기':'다른 지역까지 찾기'}</button>`:''}
+     ${back?'<button class="ghost" id="tFirst">추천을 처음부터 다시 보기</button>':''}`);
+  box.querySelectorAll('.tno [data-i]').forEach(b=>b.onclick=()=>go(+b.dataset.i,true));
+  const on=(id,f)=>{ if($(id)) $(id).onclick=f; };
+  on('tTom',()=>{ DAY='tom'; showSrc(); render(); search(); });
+  on('tCalm',()=>{ mode='calm'; nth=0; over=false; result(); });
+  on('tWide',()=>{ mode='wide'; nth=0; over=false; search(); });
+  on('tFirst',()=>{ nth=0; over=false; result(); });
+}
 
 /* ---------- AI 추천 (내 컴퓨터의 테스트 서버에서만) ----------
    주소에 ai=1이 있고 localhost일 때만 켜져요. 공개 앱은 위의 점수 추천을 그대로 써요. */
 const AI=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('ai');
 const esc=x=>String(x).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
-let aiRun=0, aiAns=null;
+let aiAns=null;
 async function aiResult(){
   if(aiAns) return aiShow(aiAns);
-  const run=++aiRun, mine=()=>run===aiRun&&!box.hidden&&at===N+1;
-  frame(N+1,say('추천을 고르는 중…','숨비가 바당(바다)을 하나하나 살펴보고 있수다. 조금만 기다려 줘요.')+
-    '<div class="tload" role="status" aria-label="추천을 고르는 중"><i></i><i></i><i></i></div>');
+  const my=++run, mine=()=>alive(my);
+  loading(); step(1);
   try{
-    for(let i=0;i<20&&!EVAL.length;i++) await new Promise(f=>setTimeout(f,500));      // 바다 예보를 먼저 받아요
+    await forecast(); step(2);
     const rows=rank(), seaNow={}, rest=rows.every(x=>x.stop), day=DAY;
     rows.forEach(x=>{ if(x.e||x.stop) seaNow[x.s.id]={st:x.stop?'stop':x.e.st,why:reason(x.e||EVAL[0])}; });
     const res=await fetch('/api/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({taste:A,day,rest,sea:seaNow})});
     const data=await res.json();
     if(!res.ok) throw new Error(data.error);
     if(mine()) aiShow(aiAns={data,rows,rest,w:dayWord()});
-  }catch(e){ console.warn('AI 추천 실패:',e.message); if(mine()) result('테스트 AI가 답하지 못해서 점수로 고른 추천을 보여 줘요.'); }
+  }catch(e){ console.warn('AI 추천 실패:',e.message); if(mine()){ ready=true; result('테스트 AI가 답하지 못해서 점수로 고른 추천을 보여 줘요.'); } }
 }
 function aiShow({data,rows,rest,w}){
   frame(N+1,say(esc(data.say),A.lv==='intro'?'강사와 꼭 함께해요.':'버디, 가이드와 꼭 함께해요.',rest?'firm':'happy')+
     data.picks.map((p,i)=>{ const r=rows.find(x=>x.s.id===p.id), s=r.s, now=nowOf(r,w);
-      return `<div class="pick tr ${r.stop?'stop':i?'sub':''}"><small>${r.stop?'잔잔한 날 가 볼 곳':i?`${i+1}번째 추천`:'⭐ 가장 잘 맞는 곳'}</small><h3>${s.name}</h3>
+      return `<div class="pick tr ${r.stop?'stop':i?'sub':''}">${spotPic(s)}<small>${r.stop?'잔잔한 날 가 볼 곳':i?`${i+1}번째 추천`:'⭐ 가장 잘 맞는 곳'}</small><h3>${s.name}</h3>
       <p class="meta">${s.area} · ${s.level} · ${s.entry} 입수</p>
       <p class="tl">추천 이유</p><p class="tx">${esc(p.why)}</p><p class="tl">코스 설명</p><p class="tx">${esc(p.course)}</p>
       <p class="tn" style="--c:${now[0]}">${now[1]}</p>
       <button class="${i?'ghost':'cta'}" data-s="${s.id}">어떤 바다인지 보기</button></div>`; }).join('')+
-    `<button class="ghost" id="tAgain">처음부터 다시 고르기</button>
+    `${actions()}
     <p class="fine">AI 테스트 화면이에요. 틀린 내용이 있을 수 있어요. 들어갈 수 있는지는 다이빙센터와 강사가 정해요.</p>`);
   box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSpot(b.dataset.s));
-  $('tAgain').onclick=again;
+  wire(()=>{ aiAns=null; aiResult(); },()=>shareText(data.picks.map(p=>{ const r=rows.find(x=>x.s.id===p.id); return {s:r.s,why:[p.why],now:nowOf(r,w)[1]}; })));
 }
 
 /* ---------- 이동 ---------- */
@@ -148,7 +229,7 @@ function show(step){
   const miss=QS.findIndex(Q=>!A[Q.k]);
   if(miss>=0&&step>miss) step=miss;
   at=step; box.hidden=false; document.body.classList.add('tasting');
-  step<N?ask(step):step===N?check():AI?aiResult():result();
+  step<N?ask(step):step===N?check():ready?result():AI?aiResult():search();
 }
 function hide(){ at=-1; box.hidden=true; document.body.classList.remove('tasting'); $('tasteBtn').focus({preventScroll:true}); }
 function go(step,edit){ cur={t:step,d:((history.state&&history.state.d)||0)+1,edit:!!edit}; history.pushState(cur,''); show(step); }
@@ -158,7 +239,7 @@ addEventListener('popstate',e=>{
   if(on){ cur=st; show(st.t); } else if(!box.hidden) hide();
 });
 if(history.state&&history.state.t!=null) history.replaceState(null,'');
-function openTaste(){ QS.forEach(Q=>delete A[Q.k]); go(0); }
+function openTaste(){ fresh(); QS.forEach(Q=>delete A[Q.k]); go(0); }
 $('tasteBtn').onclick=openTaste;
 if(new URLSearchParams(location.search).has('taste')) openTaste();
 })();
