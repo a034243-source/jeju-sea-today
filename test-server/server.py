@@ -16,6 +16,7 @@ WAIT = 240                                              # 답을 기다리는 �
 HOME = '/prototype_오늘의제주바다/index.html'
 
 LEVELS = {'intro': ['입문'], 'ow': ['입문', '초급'], 'aow': ['입문', '초급', '중급']}   # taste.js와 같아요
+AREA = {'south': ['서귀포'], 'west': ['서쪽', '남서쪽'], 'north': ['북쪽'], 'east': ['동쪽']}                  # taste.js와 같아요
 WORDS = {
     'lv': {'intro': '처음(체험다이빙)', 'ow': '오픈워터 자격', 'aow': '어드밴스드 이상'},
     'see': {'coral': '알록달록 산호', 'fish': '물고기', 'land': '신기한 지형', 'small': '해초와 작은 생물'},
@@ -47,6 +48,7 @@ def build_job(body):
             continue                                    # 쉬는 바다는 AI에게 보여 주지도 않아요
         c = {k: v for k, v in s.items() if k not in ('src', 'app', 'check')}
         c['바다 상태'] = f"{STATE[st]} · {str(e.get('why', ''))[:80]}" if st else '예보 없음'
+        c['고른 지역에 맞음'] = taste['area'] == 'any' or s['area'] in AREA[taste['area']]
         c['확인 필요'] = s.get('check') or {}
         out.append(c)
     return {'id': uuid.uuid4().hex[:12], '날': '내일' if body.get('day') == 'tom' else '오늘', '오늘은 쉬는 날': rest,
