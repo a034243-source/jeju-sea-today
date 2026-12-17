@@ -146,7 +146,8 @@
   .sp .top{display:flex; justify-content:space-between; align-items:center; gap:8px}
   .sp .top b{font-size:16px}
   .sp .m{font-size:13px; color:var(--muted); margin-top:1px}
-  .sp .one{font-size:14.5px; line-height:1.5; margin-top:6px}
+  .sp img{float:left; width:56px; height:56px; margin:0 12px 2px 0; border-radius:12px; object-fit:cover; background:var(--foam)}
+  .sp .one{clear:both; font-size:14.5px; line-height:1.5; margin-top:6px}
   .tags{display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:6px; font-size:13px; font-weight:700; color:var(--sea)}
   .env{display:grid; grid-template-columns:auto 1fr; gap:8px 12px; margin-top:8px; font-size:15px; line-height:1.5}
   .env dt{font-weight:700; color:var(--muted); white-space:nowrap}
@@ -155,6 +156,9 @@
   .rainbox b{color:color-mix(in srgb,var(--c) 70%,#000)}
   .ck{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; background:#FFF1E2; color:#8A4B0F; font-size:12px; font-weight:700; vertical-align:1px; white-space:nowrap}
   .srcs a{color:var(--sea)}
+
+  .pic{display:block; width:100%; height:auto; aspect-ratio:16/10; object-fit:cover; border-radius:14px; background:var(--foam)}
+  .piccap{font-size:12.5px; color:var(--muted); margin:5px 0 8px}
 
   /* 취향으로 고르기 (taste.js) */
   .tastebtn{display:flex; align-items:center; gap:12px; width:calc(100% - 32px); margin:14px 16px 0; padding:14px 16px; min-height:64px; border-radius:18px; background:var(--foam); border:1px solid #C6E8EC; text-align:left; font-size:14.5px; color:var(--muted); line-height:1.45}
@@ -191,11 +195,37 @@
   .tr.sub{border-color:var(--line)}
   .tl{margin-top:12px; font-size:14.5px; font-weight:700; color:var(--sea)}
   .tx{font-size:16px; line-height:1.6}
-  .tload{display:flex; justify-content:center; gap:12px; padding:40px 0}
-  .tload i{width:16px; height:16px; border-radius:50%; background:var(--aqua); animation:tload 1.2s ease-in-out infinite}
-  .tload i:nth-child(2){animation-delay:.2s} .tload i:nth-child(3){animation-delay:.4s}
-  @keyframes tload{50%{transform:translateY(-12px); opacity:.5}}
-  @media (prefers-reduced-motion:reduce){.tload i{animation:none}}
+  .ts.only .avatar{display:none}      /* 숨비는 아래 바닷속에 있어요 */
+  .ts.only .bubble{border-radius:18px}
+  /* 고르는 동안: 숨비가 바다에 들어갔다 와요 */
+  .tsea{position:relative; height:250px; border-radius:20px; overflow:hidden; background:linear-gradient(180deg,#3FC1C9 0%,#1479A3 45%,#0B3954 100%)}
+  .tsea .avatar{position:absolute; left:50%; top:50%; width:118px; height:118px; margin:-59px 0 0 -59px; animation:tdive 2.6s ease-in-out infinite}
+  .tsea i{position:absolute; bottom:-20px; width:12px; height:12px; border-radius:50%; border:2px solid rgba(255,255,255,.75); animation:tbub 2.4s linear infinite}
+  .tsea i:nth-of-type(1){left:14%} .tsea i:nth-of-type(2){left:27%; width:8px; height:8px; animation-delay:-1.5s}
+  .tsea i:nth-of-type(3){left:70%; width:16px; height:16px; animation-delay:-.8s} .tsea i:nth-of-type(4){left:81%; animation-delay:-1.9s} .tsea i:nth-of-type(5){left:90%; width:8px; height:8px; animation-delay:-.3s}
+  @keyframes tdive{50%{transform:translateY(34px) rotate(-5deg)}}
+  @keyframes tbub{to{transform:translateY(-280px); opacity:.2}}
+  .tsteps{list-style:none; margin-top:14px; padding:6px 16px; border-radius:18px; background:#fff}
+  .tsteps li{display:flex; align-items:center; gap:12px; min-height:46px; font-size:16.5px; color:var(--muted)}
+  .tsteps li+li{border-top:1px solid var(--line)}
+  .tsteps li::before{content:""; flex:none; width:22px; height:22px; border-radius:50%; border:2px solid var(--line); text-align:center; font-size:13px; line-height:18px; font-weight:800; color:#fff}
+  .tsteps li.on{font-weight:700; color:var(--ink)}
+  .tsteps li.on::before{border-color:var(--aqua); background:var(--foam)}
+  .tsteps li.ok{color:var(--ink)}
+  .tsteps li.ok::before{content:"✓"; border-color:var(--best); background:var(--best)}
+  @media (prefers-reduced-motion:reduce){.tsea .avatar,.tsea i{animation:none} .tsea i{bottom:auto; top:30%}}
+  /* 결과 아래 버튼 */
+  .tact{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+  .tact .ghost{margin-top:0}
+  #taste .tcopy{border:2px solid var(--sea); color:var(--sea); margin-top:10px}
+  .tcopytx{width:100%; height:190px; margin-top:10px; padding:12px; border:1px solid var(--line); border-radius:14px; font:inherit; font-size:16px; line-height:1.5}
+  /* 맞는 바다가 없을 때 */
+  .tno{padding:18px 16px 6px; border-radius:20px; background:#fff}
+  .tno h3{font-size:18px}
+  .tno .tc{margin-top:8px}
+  .tno .tc button{padding:10px 0}
+  .tno .tc .bad b{color:#A33B37}
+  .tno .tc .bad span{color:#A33B37; font-weight:700}
   .tr h3{font-size:27px; letter-spacing:-.8px; line-height:1.3; margin-top:2px}
   .tr ul{margin:12px 0 0 20px; font-size:16px; line-height:1.55}
   .tr li+li{margin-top:3px}
@@ -237,7 +267,7 @@
 
   <section id="spotSec">
     <h2>제주 다이빙 스팟 둘러보기</h2>
-    <p class="sub">지역, 난이도, 분위기로 골라 보세요. 난이도와 비 오는 날은 아직 확인이 필요한 임시 값이에요.</p>
+    <p class="sub">지역, 난이도, 분위기로 골라 보세요. 난이도와 비 오는 날은 아직 확인이 필요한 임시 값이고, 그림은 AI로 상상해서 그렸어요.</p>
     <div class="flt">
       <select id="fArea" aria-label="지역"></select>
       <select id="fLevel" aria-label="난이도"></select>
@@ -776,6 +806,8 @@ const RAIN_C={'가능':'var(--best)','조건부':'var(--care)','비추천':'var(
 const LIFE_N={fish:'🐟 물고기',coral:'🪸 산호',shell:'🐚 뿔소라·전복',plant:'🌿 바다숲',etc:'🐙 다른 생물'};
 const SF={area:'',level:'',mood:'',rain:false,all:false};
 const depthText=s=>{ const [a,b]=s.depth; return b==null?(a==null?'수심':`수심 ${a}m부터`):`수심 ${a==null?'':a}~${b}m`; };
+// 스팟 그림 (spots 폴더). 실제 사진이 아니라서 설명을 꼭 같이 보여 줘요
+const spotPic=s=>`<img class="pic" src="spots/${s.id}.webp" width="500" height="500" alt="${s.name}을 상상해서 그린 그림"><p class="piccap">AI로 상상한 그림이에요. 실제와 다를 수 있어요.</p>`;
 const ck=(s,k)=>s.check[k]?'<span class="ck">확인 필요</span>':'';
 const tagText=s=>s.mood.map(m=>`<span>#${m.replace(/ /g,'')}</span>`).join('');
 function renderSpots(){
@@ -783,6 +815,7 @@ function renderSpots(){
   const show=SF.all?hit:hit.slice(0,5);
   $('spotCount').textContent=hit.length?`${hit.length}곳`:'맞는 스팟이 없어요. 조건을 하나 줄여 보세요.';
   $('spotList').innerHTML=show.map(s=>`<button class="sp" data-id="${s.id}">
+      <img src="spots/${s.id}.webp" width="56" height="56" alt="" loading="lazy">
       <span class="top"><b>${s.name}</b><span class="badge" style="--c:${RAIN_C[s.rain]}">☔ ${s.rain}</span></span>
       <p class="m">${s.area} · ${s.level} · ${s.entry}</p>
       <p class="one">${s.intro}</p><p class="tags">${tagText(s)}</p></button>`).join('');
@@ -795,7 +828,7 @@ function openSpot(id){
   Object.keys(LIFE_N).forEach(k=>{ if(s.life[k].length) rows.push([LIFE_N[k],s.life[k].join(', ')]); });
   if(s.maybe.length) rows.push(['🔎 확인 필요',`<i>${s.maybe.join(', ')}</i>`]);
   const src=s.src.map(k=>SPOT_SRC[k]).map(v=>v[1]?`<a href="${v[1]}" target="_blank" rel="noopener">${v[0]}</a>`:v[0]).join(', ');
-  $('sheet').innerHTML=`<div class="grab"></div>
+  $('sheet').innerHTML=`<div class="grab"></div>${spotPic(s)}
     <h3>${s.name}</h3>
     <div class="meta">${s.place}<br>${s.entry} 입수${ck(s,'entry')} · ${depthText(s)}${ck(s,'depth')}</div>
     <p class="desc"><b>${s.intro}</b>${ck(s,'intro')}</p><p class="tags">${tagText(s)}</p>
@@ -882,7 +915,7 @@ document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',
   const pid=POINTS.some(p=>p.id===q.get('p'))?q.get('p'):EVAL[0].p.id;
   if(shot==='ask') answer('where');
   if(shot==='detail') openSheet(pid);
-  if(!LEVELS[saved] && !shot && $('taste').hidden) openLevel();   // 취향 화면이 경험을 먼저 물어봐요
+  if(!LEVELS[saved] && !shot && !q.has('taste') && $('taste').hidden) openLevel();   // 취향 화면이 경험을 먼저 물어봐요
   if(q.has('cap')){ // 화면 캡처용: 왼쪽 정렬
     document.body.style.justifyContent='flex-start';
     const st=document.createElement('style'); st.textContent='.sheet,.sheet.on{left:0;transform:none}'; document.head.appendChild(st);
