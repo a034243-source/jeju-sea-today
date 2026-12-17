@@ -153,6 +153,7 @@
   .env i{font-style:normal; color:#6B7C89}
   .rainbox{margin-top:8px; padding:11px 13px; border-radius:12px; background:color-mix(in srgb,var(--c) 10%,#fff); font-size:14.5px; line-height:1.55}
   .rainbox b{color:color-mix(in srgb,var(--c) 70%,#000)}
+  .ck{display:inline-block; margin-left:6px; padding:1px 7px; border-radius:99px; background:#FFF1E2; color:#8A4B0F; font-size:12px; font-weight:700; vertical-align:1px; white-space:nowrap}
   .srcs a{color:var(--sea)}
 
 </style>
@@ -189,7 +190,7 @@
 
   <section id="spotSec">
     <h2>제주 다이빙 스팟 둘러보기</h2>
-    <p class="sub">지역, 난이도, 분위기로 골라 보세요.</p>
+    <p class="sub">지역, 난이도, 분위기로 골라 보세요. 난이도와 비 오는 날은 아직 확인이 필요한 임시 값이에요.</p>
     <div class="flt">
       <select id="fArea" aria-label="지역"></select>
       <select id="fLevel" aria-label="난이도"></select>
@@ -726,7 +727,8 @@ addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
 const RAIN_C={'가능':'var(--best)','조건부':'var(--care)','비추천':'var(--stop)'};
 const LIFE_N={fish:'🐟 물고기',coral:'🪸 산호',shell:'🐚 뿔소라·전복',plant:'🌿 바다숲',etc:'🐙 다른 생물'};
 const SF={area:'',level:'',mood:'',rain:false,all:false};
-const depthText=s=>s.depth[1]==null?'수심 확인 필요':'수심 '+(s.depth[0]==null?'~':s.depth[0]+'~')+s.depth[1]+'m';
+const depthText=s=>{ const [a,b]=s.depth; return b==null?(a==null?'수심':`수심 ${a}m부터`):`수심 ${a==null?'':a}~${b}m`; };
+const ck=(s,k)=>s.check[k]?'<span class="ck">확인 필요</span>':'';
 const tagText=s=>s.mood.map(m=>`<span>#${m.replace(/ /g,'')}</span>`).join('');
 function renderSpots(){
   const hit=SPOTS.filter(s=>(!SF.area||s.area===SF.area)&&(!SF.level||s.level===SF.level)&&(!SF.mood||s.mood.includes(SF.mood))&&(!SF.rain||s.rain==='가능'));
@@ -741,26 +743,27 @@ function renderSpots(){
   $('spotMore').textContent=`${hit.length-show.length}곳 더 보기`;
 }
 function openSpot(id){
-  const s=SPOTS.find(x=>x.id===id), rows=[['🪨 지형',s.terrain.join(', ')]];
+  const s=SPOTS.find(x=>x.id===id), rows=[['🪨 지형',s.terrain.join(', ')+ck(s,'terrain')]];
   Object.keys(LIFE_N).forEach(k=>{ if(s.life[k].length) rows.push([LIFE_N[k],s.life[k].join(', ')]); });
   if(s.maybe.length) rows.push(['🔎 확인 필요',`<i>${s.maybe.join(', ')}</i>`]);
   const src=s.src.map(k=>SPOT_SRC[k]).map(v=>v[1]?`<a href="${v[1]}" target="_blank" rel="noopener">${v[0]}</a>`:v[0]).join(', ');
   $('sheet').innerHTML=`<div class="grab"></div>
     <h3>${s.name}</h3>
-    <div class="meta">${s.place} · ${s.entry} 입수 · ${depthText(s)}</div>
-    <p class="desc"><b>${s.intro}</b></p><p class="tags">${tagText(s)}</p>
+    <div class="meta">${s.place}<br>${s.entry} 입수${ck(s,'entry')} · ${depthText(s)}${ck(s,'depth')}</div>
+    <p class="desc"><b>${s.intro}</b>${ck(s,'intro')}</p><p class="tags">${tagText(s)}</p>
     <div class="lbl">난이도</div>
-    <p class="desc" style="margin-top:4px">${s.level} (${SPOT_LEVEL[s.level]})</p>
+    <p class="desc" style="margin-top:4px">${s.level} (${SPOT_LEVEL[s.level]})${ck(s,'level')}</p>
     <div class="lbl">물속 환경</div>
     <dl class="env">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
     ${s.maybe.length?'<p class="fine">‘확인 필요’는 제주 바다에 흔해서 짐작한 생물이에요. 아직 이 스팟에서 확인하지 못했어요.</p>':''}
     <div class="lbl">비 오는 날</div>
-    <div class="rainbox" style="--c:${RAIN_C[s.rain]}"><b>☔ ${s.rain}</b> ${s.rainWhy}<br>번개가 치거나 풍랑특보가 내리면 어디든 쉬어요.</div>
-    ${s.note?`<div class="lbl">알아 둘 것</div><p class="desc" style="margin-top:4px">${s.note}</p>`:''}
+    <div class="rainbox" style="--c:${RAIN_C[s.rain]}"><b>☔ ${s.rain}</b>${ck(s,'rain')}<br>${s.rainWhy}<br>번개가 치거나 풍랑특보가 내리면 어디든 쉬어요.</div>
+    ${s.note?`<div class="lbl">알아 둘 것</div><p class="desc" style="margin-top:4px">${s.note}${ck(s,'note')}</p>`:''}
+    ${s.check.open?`<p class="fine">지금 이용할 수 있는지${ck(s,'open')} ${s.check.open}.</p>`:''}
     <p class="fine">전복, 뿔소라, 산호는 눈으로만 봐요. 가져가면 법에 걸릴 수 있어요.</p>
     ${s.app?`<button class="cta" id="spotGo">${POINTS.find(p=>p.id===s.app[0]).name} 오늘 바다와 3D 보기</button>`:'<p class="fine">오늘 바다 상태와 3D는 아직 준비 중인 스팟이에요.</p>'}
     <button class="ghost" id="closeSheet">닫기</button>
-    <p class="fine srcs">참고: ${src}. 난이도와 비 오는 날 판단은 다이버와 강사에게 확인하기 전의 임시 값이에요.</p>`;
+    <p class="fine srcs">참고: ${src}. ‘확인 필요’는 근거 자료가 없거나 오래된 정보예요. 들어가기 전에 다이빙센터에 물어봐요.</p>`;
   $('sheet').scrollTop=0; showSheet();
   $('closeSheet').onclick=closeSheet;
   if(s.app) $('spotGo').onclick=()=>{ if(s.app[1]) PICK[s.app[0]]=s.app[1]; openSheet(s.app[0]); };
