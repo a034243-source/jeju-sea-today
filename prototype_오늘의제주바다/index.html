@@ -135,6 +135,26 @@
   .levels b{display:block; font-size:17.5px; color:var(--ink)}
   .warn{margin-top:12px; padding:10px 12px; border-radius:12px; background:#FDECEA; color:#A33B37; font-size:12.5px; line-height:1.5}
 
+  /* 스팟 둘러보기 */
+  .flt{display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px}
+  .flt select{flex:1 1 0; min-width:0; min-height:44px; padding:0 10px; border-radius:12px; border:1px solid #C6E8EC; background:var(--foam); color:var(--deep); font:inherit; font-size:14px; font-weight:700}
+  .flt select:focus-visible{outline:3px solid var(--tewak); outline-offset:2px}
+  .flt button{flex:1 1 100%; min-height:44px; border-radius:12px; border:1px solid #C6E8EC; background:#fff; color:var(--deep); font-size:14px; font-weight:700}
+  .flt button.on{background:var(--deep); color:#fff}
+  .scount{font-size:14px; color:var(--muted); margin-bottom:8px}
+  .sp{display:block; width:100%; text-align:left; padding:13px 14px; border:1px solid var(--line); border-radius:16px; background:#fff}
+  .sp .top{display:flex; justify-content:space-between; align-items:center; gap:8px}
+  .sp .top b{font-size:16px}
+  .sp .m{font-size:13px; color:var(--muted); margin-top:1px}
+  .sp .one{font-size:14.5px; line-height:1.5; margin-top:6px}
+  .tags{display:flex; flex-wrap:wrap; gap:4px 8px; margin-top:6px; font-size:13px; font-weight:700; color:var(--sea)}
+  .env{display:grid; grid-template-columns:auto 1fr; gap:8px 12px; margin-top:8px; font-size:15px; line-height:1.5}
+  .env dt{font-weight:700; color:var(--muted); white-space:nowrap}
+  .env i{font-style:normal; color:#6B7C89}
+  .rainbox{margin-top:8px; padding:11px 13px; border-radius:12px; background:color-mix(in srgb,var(--c) 10%,#fff); font-size:14.5px; line-height:1.55}
+  .rainbox b{color:color-mix(in srgb,var(--c) 70%,#000)}
+  .srcs a{color:var(--sea)}
+
 </style>
 </head>
 <body>
@@ -165,6 +185,20 @@
 
   <section>
     <div class="list" id="list"></div>
+  </section>
+
+  <section id="spotSec">
+    <h2>제주 다이빙 스팟 둘러보기</h2>
+    <p class="sub">지역, 난이도, 분위기로 골라 보세요.</p>
+    <div class="flt">
+      <select id="fArea" aria-label="지역"></select>
+      <select id="fLevel" aria-label="난이도"></select>
+      <select id="fMood" aria-label="분위기"></select>
+      <button id="fRain" aria-pressed="false">☔ 비 오는 날 가능한 곳만</button>
+    </div>
+    <p class="scount" id="spotCount" aria-live="polite"></p>
+    <div class="list" id="spotList"></div>
+    <button class="ghost" id="spotMore"></button>
   </section>
 
   <section>
@@ -204,6 +238,8 @@
 
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet"></div>
+
+<script src="spots.js"></script>
 
 <script>
 /* 오늘의 제주 바다 — 공용 데이터 (index.html, dive.html) */
@@ -685,6 +721,60 @@ function showSheet(){ $('dim').classList.add('on'); $('sheet').classList.add('on
 function closeSheet(){ $('dim').classList.remove('on'); $('sheet').classList.remove('on'); document.body.style.overflow=''; }
 $('dim').addEventListener('click',closeSheet);
 addEventListener('keydown',e=>{ if(e.key==='Escape') closeSheet(); });
+
+/* ---------------- 스팟 둘러보기 (spots.js) ---------------- */
+const RAIN_C={'가능':'var(--best)','조건부':'var(--care)','비추천':'var(--stop)'};
+const LIFE_N={fish:'🐟 물고기',coral:'🪸 산호',shell:'🐚 뿔소라·전복',plant:'🌿 바다숲',etc:'🐙 다른 생물'};
+const SF={area:'',level:'',mood:'',rain:false,all:false};
+const depthText=s=>s.depth[1]==null?'수심 확인 필요':'수심 '+(s.depth[0]==null?'~':s.depth[0]+'~')+s.depth[1]+'m';
+const tagText=s=>s.mood.map(m=>`<span>#${m.replace(/ /g,'')}</span>`).join('');
+function renderSpots(){
+  const hit=SPOTS.filter(s=>(!SF.area||s.area===SF.area)&&(!SF.level||s.level===SF.level)&&(!SF.mood||s.mood.includes(SF.mood))&&(!SF.rain||s.rain==='가능'));
+  const show=SF.all?hit:hit.slice(0,5);
+  $('spotCount').textContent=hit.length?`${hit.length}곳`:'맞는 스팟이 없어요. 조건을 하나 줄여 보세요.';
+  $('spotList').innerHTML=show.map(s=>`<button class="sp" data-id="${s.id}">
+      <span class="top"><b>${s.name}</b><span class="badge" style="--c:${RAIN_C[s.rain]}">☔ ${s.rain}</span></span>
+      <p class="m">${s.area} · ${s.level} · ${s.entry}</p>
+      <p class="one">${s.intro}</p><p class="tags">${tagText(s)}</p></button>`).join('');
+  $('spotList').querySelectorAll('.sp').forEach(b=>b.onclick=()=>openSpot(b.dataset.id));
+  $('spotMore').hidden=hit.length<=show.length;
+  $('spotMore').textContent=`${hit.length-show.length}곳 더 보기`;
+}
+function openSpot(id){
+  const s=SPOTS.find(x=>x.id===id), rows=[['🪨 지형',s.terrain.join(', ')]];
+  Object.keys(LIFE_N).forEach(k=>{ if(s.life[k].length) rows.push([LIFE_N[k],s.life[k].join(', ')]); });
+  if(s.maybe.length) rows.push(['🔎 확인 필요',`<i>${s.maybe.join(', ')}</i>`]);
+  const src=s.src.map(k=>SPOT_SRC[k]).map(v=>v[1]?`<a href="${v[1]}" target="_blank" rel="noopener">${v[0]}</a>`:v[0]).join(', ');
+  $('sheet').innerHTML=`<div class="grab"></div>
+    <h3>${s.name}</h3>
+    <div class="meta">${s.place} · ${s.entry} 입수 · ${depthText(s)}</div>
+    <p class="desc"><b>${s.intro}</b></p><p class="tags">${tagText(s)}</p>
+    <div class="lbl">난이도</div>
+    <p class="desc" style="margin-top:4px">${s.level} (${SPOT_LEVEL[s.level]})</p>
+    <div class="lbl">물속 환경</div>
+    <dl class="env">${rows.map(r=>`<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join('')}</dl>
+    ${s.maybe.length?'<p class="fine">‘확인 필요’는 제주 바다에 흔해서 짐작한 생물이에요. 아직 이 스팟에서 확인하지 못했어요.</p>':''}
+    <div class="lbl">비 오는 날</div>
+    <div class="rainbox" style="--c:${RAIN_C[s.rain]}"><b>☔ ${s.rain}</b> ${s.rainWhy}<br>번개가 치거나 풍랑특보가 내리면 어디든 쉬어요.</div>
+    ${s.note?`<div class="lbl">알아 둘 것</div><p class="desc" style="margin-top:4px">${s.note}</p>`:''}
+    <p class="fine">전복, 뿔소라, 산호는 눈으로만 봐요. 가져가면 법에 걸릴 수 있어요.</p>
+    ${s.app?`<button class="cta" id="spotGo">${POINTS.find(p=>p.id===s.app[0]).name} 오늘 바다와 3D 보기</button>`:'<p class="fine">오늘 바다 상태와 3D는 아직 준비 중인 스팟이에요.</p>'}
+    <button class="ghost" id="closeSheet">닫기</button>
+    <p class="fine srcs">참고: ${src}. 난이도와 비 오는 날 판단은 다이버와 강사에게 확인하기 전의 임시 값이에요.</p>`;
+  $('sheet').scrollTop=0; showSheet();
+  $('closeSheet').onclick=closeSheet;
+  if(s.app) $('spotGo').onclick=()=>{ if(s.app[1]) PICK[s.app[0]]=s.app[1]; openSheet(s.app[0]); };
+}
+(function(){
+  const uniq=a=>[...new Set(a)], opts=(el,first,a)=>{ el.innerHTML=`<option value="">${first}</option>`+a.map(v=>`<option>${v}</option>`).join(''); };
+  opts($('fArea'),'지역',uniq(SPOTS.map(s=>s.area)));
+  opts($('fLevel'),'난이도',Object.keys(SPOT_LEVEL));
+  opts($('fMood'),'분위기',uniq(SPOTS.flatMap(s=>s.mood)));
+  [['fArea','area'],['fLevel','level'],['fMood','mood']].forEach(([id,k])=>$(id).onchange=e=>{ SF[k]=e.target.value; SF.all=false; renderSpots(); });
+  $('fRain').onclick=()=>{ SF.rain=!SF.rain; SF.all=false; $('fRain').classList.toggle('on',SF.rain); $('fRain').setAttribute('aria-pressed',SF.rain); renderSpots(); };
+  $('spotMore').onclick=()=>{ SF.all=true; renderSpots(); };
+  renderSpots();
+})();
 
 /* ---------------- 다이빙 경험 고르기 ---------------- */
 function readLv(){ try{ return localStorage.getItem('jejuSea.lv'); }catch(e){ return null; } }
