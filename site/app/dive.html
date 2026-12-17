@@ -206,14 +206,14 @@ function sumbiSVG(mood){
 
 /* ---------------- 데이터 ---------------- */
 const POINTS = [
-  {id:'mun', name:'문섬', area:'서귀포', lat:33.2276, lon:126.5672, face:180, level:'입문', entry:'보트', maxDepth:18,
+  {id:'mun', name:'문섬', area:'서귀포', lat:33.2276, lon:126.5672, face:180, level:'초급', entry:'보트', maxDepth:18,
    desc:'천연기념물 연산호 군락이 꽃밭처럼 펼쳐지는 제주 대표 포인트예요. 새끼섬·난파선·한개창, 세 곳이 모두 달라요.',
    see:['연산호','자리돔','파랑돔','거북복'], tip:'보트에서 내릴 땐 강사 신호를 꼭 기다려요.',
    spots:[
-    {id:'saekki', name:'새끼섬', level:'입문', depth:18, terrain:'islet',
+    {id:'saekki', name:'새끼섬', level:'초급', depth:18, terrain:'islet',
      desc:'문섬에 딸린 작은 섬이에요. 수면부터 바닥까지 뚝 떨어지는 직벽에 연산호와 해송이 가득 피어 있어요. 벽을 따라 천천히 내려가 봐요!',
      see:['연산호','해송','자리돔','파랑돔','갯민숭달팽이','청줄청소놀래기']},
-    {id:'wreck', name:'난파선', level:'초급', depth:20, terrain:'wreck',
+    {id:'wreck', name:'난파선', level:'중급', depth:20, terrain:'wreck', only3d:true,
      desc:'바닷속에 가라앉은 배가 물고기들의 집이 됐어요. 배 안쪽 그늘에 줄도화돔 떼가 반짝여요.',
      see:['줄도화돔','돌돔','혹돔','쏠배감펭','곰치','자리돔']},
     {id:'hangae', name:'한개창', level:'중급', depth:30, terrain:'wall', only3d:true,
