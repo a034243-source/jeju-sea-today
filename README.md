@@ -17,7 +17,7 @@
 | [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-survey/app/ |
 | [docs/소개글.md](docs/소개글.md) | 서비스 소개글 |
 | [site/](site/) | 공개 웹 페이지 묶음. 공개 저장소 `jeju-survey`의 내용을 같은 폴더 구조로 옮겨 온 것. 이 저장소의 웹 주소: https://a034243-source.github.io/jeju-sea-today/site/app/ (끝의 `app`을 `landing`, `presentation`, `report`, `flow`, `concept`로 바꾸면 다른 페이지) (설문 첫 화면, app, landing, presentation, report, flow, concept, docs) |
-| [docs/기획서.md](docs/기획서.md) | 기획서 (체험다이빙·펀다이빙 하는 사람 중심: 만든 이유, 대상, 추천 기준, 기능, 화면, 안전 원칙. 바뀐 곳에 ‘업데이트’ 표시) · 공개 주소: https://github.com/a034243-source/jeju-survey/blob/main/docs/기획서.md |
+| [docs/기획서.md](docs/기획서.md) | 기획서 (체험다이빙·펀다이빙 하는 사람 중심: 만든 이유, 대상, 추천 기준, 기능, 화면, 안전 원칙. 바뀐 곳에 ‘업데이트’, ‘4일차 반영’ 표시) · 공개 주소: https://github.com/a034243-source/jeju-survey/blob/main/docs/기획서.md |
 | [docs/페르소나.md](docs/페르소나.md) | 다이버 페르소나 3명 (체험다이빙·펀다이빙), 이전 여행객 페르소나 4명은 참고로 보관 |
 | [docs/기능목록.md](docs/기능목록.md) | 기능 후보 10개 (꼭 필요 5 · 있으면 좋음 5, 인사이트·페르소나 근거) |
 | [landing.html](landing.html) | 홍보 랜딩페이지 (한 줄 소개, 체험·펀다이빙 대상 3명, 주요 기능 4가지, 안전 기준, '지금 써 보기' 버튼) · 공개 주소: https://a034243-source.github.io/jeju-survey/landing/ |
@@ -162,6 +162,7 @@ Git 저장소 · 서비스 소개글(정보형 / 감성형 두 버전) · GitHub
 - **스팟 그림 30장:** Gemini로 2×2 시트 8장을 만들고(`images/sheets/`) 칸별로 잘라(`images/`) 가볍게 줄인 뒤(`spots/`) 앱의 추천 결과·스팟 안내·목록에 넣음. 실제 사진이 아니라고 화면에 적음
 - **추천 결과 화면 다듬기:** 숨비가 잠수하는 로딩 화면, 다시 받기, 입력 바꾸기, 친구에게 보낼 글로 결과 복사하기, 맞는 바다가 없을 때의 안내(이유와 다음에 할 일)
 - **랜딩페이지에 새 기능 소개:** 실제 화면 캡처 2장과 취향 질문으로 바로 들어가는 버튼 추가
+- **기획서에 4일차 반영(`docs/기획서.md`):** ‘해결 방법’을 새로 쓰고 ‘하고 싶은 기능’을 지금 상태에 맞게 고침. 바뀐 곳에 ‘4일차 반영’ 표시
 
 ---
 
