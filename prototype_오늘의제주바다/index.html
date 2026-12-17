@@ -187,6 +187,15 @@
   #taste .cta{font-size:18px; min-height:56px}
   #taste .ghost{background:#fff; color:var(--deep); min-height:48px; font-size:16px}
   .tr{margin:0}
+  .tr+.tr{margin-top:14px}
+  .tr.sub{border-color:var(--line)}
+  .tl{margin-top:12px; font-size:14.5px; font-weight:700; color:var(--sea)}
+  .tx{font-size:16px; line-height:1.6}
+  .tload{display:flex; justify-content:center; gap:12px; padding:40px 0}
+  .tload i{width:16px; height:16px; border-radius:50%; background:var(--aqua); animation:tload 1.2s ease-in-out infinite}
+  .tload i:nth-child(2){animation-delay:.2s} .tload i:nth-child(3){animation-delay:.4s}
+  @keyframes tload{50%{transform:translateY(-12px); opacity:.5}}
+  @media (prefers-reduced-motion:reduce){.tload i{animation:none}}
   .tr h3{font-size:27px; letter-spacing:-.8px; line-height:1.3; margin-top:2px}
   .tr ul{margin:12px 0 0 20px; font-size:16px; line-height:1.55}
   .tr li+li{margin-top:3px}

@@ -74,10 +74,16 @@ function check(){
   box.querySelectorAll('.tc button').forEach(b=>b.onclick=()=>go(+b.dataset.i,true));
   $('tGo').onclick=()=>{
     if(EVAL.length) setLv(A.lv); else { LV=A.lv; try{ localStorage.setItem('jejuSea.lv',LV); }catch(e){} }
-    nth=0; go(N+1);
+    nth=0; aiAns=null; go(N+1);
   };
 }
-function result(){
+// 오늘 바다 상태 한 줄: [색, 글]
+function nowOf(r,w){
+  return r.stop?['var(--stop)',`<b>${w}은 쉬어요.</b> ${reason(r.e||EVAL[0])} 잔잔한 날 가 볼 곳으로 남겨 둬요.`]
+    :!r.e?['var(--muted)',`여기는 아직 ${w} 예보를 보지 못해요. 바다 상태를 센터에 꼭 물어봐요.`]
+    :[ST[r.e.st][1],`<b>${w} ${r.e.p.name} 쪽 바다는 ‘${ST[r.e.st][0]}’${r.e.st==='care'?'예요':'이에요'}.</b> ${reason(r.e)}`];
+}
+function result(note){
   list=rank();
   const r=list[nth], s=r.s, w=dayWord(), why=[], none=list.every(x=>x.stop);
   if(r.see) why.push(r.see);
@@ -85,9 +91,7 @@ function result(){
   why.push(`${s.level} 난이도라 ${A.lv==='intro'?'처음인 사람':LEVELS[A.lv].name+' 자격'}에게 맞춰 골랐어요`.replace('자격에게','자격에'));
   if(A.area!=='any'&&!r.here){ const there=list.filter(x=>x.here), name=pickOf('area')[2];
     why.push(!there.length?`${name}에는 내 경험에 맞는 스팟이 아직 없어서 다른 바다로 골랐어요`:!none&&there.every(x=>x.stop)?`${name} 바다는 ${w} 쉬어야 해서 다른 바다로 골랐어요`:there.some(x=>x.stop)?`남은 ${name} 바다는 ${w} 쉬어야 해서 다른 바다로 골랐어요`:`${name}은 다 봐서 다른 바다를 골랐어요`); }
-  const now=r.stop?['var(--stop)',`<b>${w}은 쉬어요.</b> ${reason(r.e||EVAL[0])} 잔잔한 날 가 볼 곳으로 남겨 둬요.`]
-    :!r.e?['var(--muted)',`여기는 아직 ${w} 예보를 보지 못해요. 바다 상태를 센터에 꼭 물어봐요.`]
-    :[ST[r.e.st][1],`<b>${w} ${r.e.p.name} 쪽 바다는 ‘${ST[r.e.st][0]}’예요.</b> ${reason(r.e)}`];
+  const now=nowOf(r,w);
   frame(N+1,say(none?`${w}은 안 돼마씸! 바당(바다)이 거칠어요.`:`${nth?'그럼':'내 취향엔'} <b>${s.name}</b> 추천이우다!`,none?'대신 잔잔한 날 가 볼 곳을 골라 뒀어요.':A.lv==='intro'?'강사와 꼭 함께! 숨 한 번 크게! 후~':'버디, 가이드와 함께! 숨 한 번 크게! 후~',none?'firm':'happy')+
     `<div class="pick tr ${r.stop?'stop':''}"><small>${r.stop?'잔잔한 날 가 볼 곳':'⭐ 내 취향에 맞는 한 곳'}</small><h3>${s.name}</h3>
       <p class="meta">${s.area} · ${s.level} · ${s.entry} 입수</p><p class="why">${s.intro}</p>
@@ -96,10 +100,46 @@ function result(){
       <button class="cta" id="tSpot">어떤 바다인지 보기</button></div>
     ${nth+1<list.length?'<button class="ghost" id="tNext">다른 바다 보기</button>':''}
     <button class="ghost" id="tAgain">처음부터 다시 고르기</button>
+    ${note?`<p class="fine">${note}</p>`:''}
     <p class="fine">난이도와 생물은 아직 확인이 필요한 정보가 있어요. 들어갈 수 있는지는 다이빙센터와 강사가 정해요.</p>`);
   $('tSpot').onclick=()=>openSpot(s.id);
-  if($('tNext')) $('tNext').onclick=()=>{ nth++; result(); };
-  $('tAgain').onclick=()=>{ QS.forEach(Q=>delete A[Q.k]); history.go(1-history.state.d); };
+  if($('tNext')) $('tNext').onclick=()=>{ nth++; result(note); };
+  $('tAgain').onclick=again;
+}
+const again=()=>{ QS.forEach(Q=>delete A[Q.k]); history.go(1-history.state.d); };
+
+/* ---------- AI 추천 (내 컴퓨터의 테스트 서버에서만) ----------
+   주소에 ai=1이 있고 localhost일 때만 켜져요. 공개 앱은 위의 점수 추천을 그대로 써요. */
+const AI=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('ai');
+const esc=x=>String(x).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+let aiRun=0, aiAns=null;
+async function aiResult(){
+  if(aiAns) return aiShow(aiAns);
+  const run=++aiRun, mine=()=>run===aiRun&&!box.hidden&&at===N+1;
+  frame(N+1,say('추천을 고르는 중…','숨비가 바당(바다)을 하나하나 살펴보고 있수다. 조금만 기다려 줘요.')+
+    '<div class="tload" role="status" aria-label="추천을 고르는 중"><i></i><i></i><i></i></div>');
+  try{
+    for(let i=0;i<20&&!EVAL.length;i++) await new Promise(f=>setTimeout(f,500));      // 바다 예보를 먼저 받아요
+    const rows=rank(), seaNow={}, rest=rows.every(x=>x.stop), day=DAY;
+    rows.forEach(x=>{ if(x.e||x.stop) seaNow[x.s.id]={st:x.stop?'stop':x.e.st,why:reason(x.e||EVAL[0])}; });
+    const res=await fetch('/api/recommend',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({taste:A,day,rest,sea:seaNow})});
+    const data=await res.json();
+    if(!res.ok) throw new Error(data.error);
+    if(mine()) aiShow(aiAns={data,rows,rest,w:dayWord()});
+  }catch(e){ console.warn('AI 추천 실패:',e.message); if(mine()) result('테스트 AI가 답하지 못해서 점수로 고른 추천을 보여 줘요.'); }
+}
+function aiShow({data,rows,rest,w}){
+  frame(N+1,say(esc(data.say),A.lv==='intro'?'강사와 꼭 함께해요.':'버디, 가이드와 꼭 함께해요.',rest?'firm':'happy')+
+    data.picks.map((p,i)=>{ const r=rows.find(x=>x.s.id===p.id), s=r.s, now=nowOf(r,w);
+      return `<div class="pick tr ${r.stop?'stop':i?'sub':''}"><small>${r.stop?'잔잔한 날 가 볼 곳':i?`${i+1}번째 추천`:'⭐ 가장 잘 맞는 곳'}</small><h3>${s.name}</h3>
+      <p class="meta">${s.area} · ${s.level} · ${s.entry} 입수</p>
+      <p class="tl">추천 이유</p><p class="tx">${esc(p.why)}</p><p class="tl">코스 설명</p><p class="tx">${esc(p.course)}</p>
+      <p class="tn" style="--c:${now[0]}">${now[1]}</p>
+      <button class="${i?'ghost':'cta'}" data-s="${s.id}">어떤 바다인지 보기</button></div>`; }).join('')+
+    `<button class="ghost" id="tAgain">처음부터 다시 고르기</button>
+    <p class="fine">AI 테스트 화면이에요. 틀린 내용이 있을 수 있어요. 들어갈 수 있는지는 다이빙센터와 강사가 정해요.</p>`);
+  box.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>openSpot(b.dataset.s));
+  $('tAgain').onclick=again;
 }
 
 /* ---------- 이동 ---------- */
@@ -108,7 +148,7 @@ function show(step){
   const miss=QS.findIndex(Q=>!A[Q.k]);
   if(miss>=0&&step>miss) step=miss;
   at=step; box.hidden=false; document.body.classList.add('tasting');
-  step<N?ask(step):step===N?check():result();
+  step<N?ask(step):step===N?check():AI?aiResult():result();
 }
 function hide(){ at=-1; box.hidden=true; document.body.classList.remove('tasting'); $('tasteBtn').focus({preventScroll:true}); }
 function go(step,edit){ cur={t:step,d:((history.state&&history.state.d)||0)+1,edit:!!edit}; history.pushState(cur,''); show(step); }
