@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 다이빙 스팟 데이터 · 오늘의 제주 바다</title>
+<meta name="description" content="제주 스쿠버다이빙 스팟 30곳의 난이도, 수심, 지형, 생물, 분위기, 비 오는 날 정보를 정리한 표">
+<style>
+  :root{--deep:#0B3954;--sea:#12698D;--ink:#10273A;--muted:#526674;--line:#DCE7EC;--foam:#EEF7F9;--ok:#14774F;--care:#8A5B00;--stop:#B23A36}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;color:var(--ink);background:#fff;font-size:15px;line-height:1.55;word-break:keep-all;overflow-wrap:break-word}
+  header{background:var(--deep);color:#fff;padding:26px 28px 22px}
+  h1{font-size:28px;letter-spacing:-.8px;line-height:1.3}
+  header p{margin-top:6px;color:#D5E6EE;max-width:72ch}
+  .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:14px 28px}
+  .bar input,.bar select{min-height:44px;padding:0 12px;border:1px solid #B9D3DC;border-radius:10px;background:#fff;color:var(--ink);font:inherit}
+  .bar input{flex:1 1 220px;max-width:340px}
+  .bar output{margin-left:auto;font-weight:700;color:var(--muted)}
+  :focus-visible{outline:3px solid #F08A24;outline-offset:2px}
+  main{padding:0 28px 40px}
+  table{width:100%;border-collapse:collapse}
+  thead th{position:sticky;top:0;z-index:1;background:var(--foam);color:var(--deep);text-align:left;font-size:14px;padding:10px;border-bottom:2px solid #9CC3D0;white-space:nowrap}
+  td,tbody th{vertical-align:top;text-align:left;padding:12px 10px;border-bottom:1px solid var(--line);font-weight:400}
+  tr.area th{background:#fff;padding:24px 10px 8px;font-size:19px;font-weight:800;color:var(--sea);border-bottom:2px solid var(--line)}
+  tr.area small{font-size:14px;font-weight:600;color:var(--muted);margin-left:6px}
+  .name{width:23%} .name b{display:block;font-size:16.5px}
+  .lv,.dp{white-space:nowrap}
+  .dp small{display:block;color:var(--muted);font-size:14px}
+  .life{width:24%} .life p+p{margin-top:2px} .life .q{color:var(--muted)}
+  .mood{color:var(--sea)} .mood span{display:block;white-space:nowrap}
+  .rain b{display:block} .rain{width:17%}
+  .가능{color:var(--ok)} .조건부{color:var(--care)} .비추천{color:var(--stop)}
+  .ck{font-style:normal;cursor:help}
+  details{margin-top:6px;font-size:14px} summary{cursor:pointer;color:var(--sea);font-weight:700;min-height:28px}
+  details ul{margin:4px 0 0 18px;color:var(--muted)} a{color:var(--sea)}
+  .none{padding:40px 10px;color:var(--muted)}
+  footer{padding:18px 28px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;max-width:90ch}
+  @media(max-width:1000px){
+    header,.bar,main,footer{padding-left:16px;padding-right:16px} h1{font-size:24px}
+    .bar input{flex-basis:100%;max-width:none} .bar select{flex:1 1 0;min-width:0}.bar output{margin:0;width:100%}
+    thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    table,tbody,tr,td,tbody th{display:block;width:auto!important}
+    tbody tr{padding:14px 0;border-bottom:1px solid var(--line)} tr.area{border:0;padding:12px 0 0}
+    td,tbody th{border:0;padding:3px 0} tr.area th{padding:8px 0}
+    td[data-l]{display:grid;grid-template-columns:76px 1fr;gap:8px}
+    td[data-l]::before{content:attr(data-l);color:var(--muted);font-weight:700;font-size:14px}
+    .mood span{display:inline;margin-right:8px} .dp small{display:inline;margin-left:6px}
+  }
+  @media print{.bar{display:none} thead th{position:static} tr{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+  <h1>제주 다이빙 스팟 <span id="total"></span>곳</h1>
+  <p>🔎 표시는 아직 확인이 필요한 값이에요. 스팟 이름 아래 ‘확인할 것과 출처’를 누르면 이유를 볼 수 있어요.</p>
+</header>
+<div class="bar">
+  <input id="q" type="search" placeholder="이름이나 생물 찾기 (예: 돌돔)" aria-label="이름이나 생물 찾기">
+  <select id="fa" aria-label="지역"></select><select id="fl" aria-label="난이도"></select><select id="fr" aria-label="비 오는 날"></select>
+  <output id="n"></output>
+</div>
+<main>
+  <table>
+    <thead><tr><th scope="col">스팟</th><th scope="col">난이도</th><th scope="col">수심 · 입수</th><th scope="col">지형</th><th scope="col">생물</th><th scope="col">분위기</th><th scope="col">비 오는 날</th></tr></thead>
+    <tbody id="tb"></tbody>
+  </table>
+  <p class="none" id="none" hidden>맞는 스팟이 없어요. 조건을 하나 줄여 보세요.</p>
+</main>
+<footer>
+  <p id="lv"></p>
+  <p>번개가 치거나 풍랑특보가 내리면 모든 스팟을 쉬어요. 전복, 뿔소라, 산호는 눈으로만 봐요. 실제 입수는 다이빙센터와 강사가 정해요.</p>
+  <p>2026년 12월 17일 조사. 뿔소라와 전복은 제주 바다 어디에나 있다는 다이버의 확인으로 모든 스팟에 넣었어요.</p>
+</footer>
+<script src="prototype_오늘의제주바다/spots.js"></script>
+<script>
+const $=id=>document.getElementById(id), KIND={fish:'🐟',coral:'🪸',shell:'🐚',plant:'🌿',etc:'🐙'};
+const ck=(s,k)=>s.check[k]?` <i class="ck" role="img" aria-label="확인 필요" title="${s.check[k]}">🔎</i>`:'';
+const depth=s=>{ const [a,b]=s.depth; return b==null?(a==null?'모름':a+'m부터'):`${a==null?'':a}~${b}m`; };
+const text=s=>[s.name,s.place,s.intro,...s.terrain,...Object.values(s.life).flat(),...s.maybe,...s.mood].join(' ');
+function row(s){
+  const src=s.src.map(k=>SPOT_SRC[k]).map(v=>v[1]?`<a href="${v[1]}" target="_blank" rel="noopener">${v[0]}</a>`:v[0]).join(', ');
+  return `<tr><th scope="row" class="name"><b>${s.name}</b>${s.intro}${ck(s,'intro')}
+      <details><summary>확인할 것과 출처</summary><ul>${Object.entries(s.check).map(([k,v])=>`<li><b>${SPOT_CHECK[k]}</b>: ${v}</li>`).join('')}${s.note?`<li><b>알아 둘 것</b>: ${s.note}</li>`:''}<li><b>출처</b>: ${src}</li></ul></details></th>
+    <td class="lv" data-l="난이도"><span>${s.level}${ck(s,'level')}</span></td>
+    <td class="dp" data-l="수심·입수"><span>${depth(s)}${ck(s,'depth')}<small>${s.entry}${ck(s,'entry')}</small></span></td>
+    <td data-l="지형"><span>${s.terrain.join(', ')}${ck(s,'terrain')}</span></td>
+    <td class="life" data-l="생물"><div>${Object.keys(KIND).filter(k=>s.life[k].length).map(k=>`<p>${KIND[k]} ${s.life[k].join(', ')}</p>`).join('')}${s.maybe.length?`<p class="q">🔎 ${s.maybe.join(', ')}</p>`:''}</div></td>
+    <td class="mood" data-l="분위기"><div>${s.mood.map(m=>`<span>#${m.replace(/ /g,'')}</span>`).join(' ')}</div></td>
+    <td class="rain" data-l="비 오는 날"><div><b class="${s.rain}">${s.rain}${ck(s,'rain')}</b>${s.rainWhy}</div></td></tr>`;
+}
+function draw(){
+  const q=$('q').value.trim(), hit=SPOTS.filter(s=>(!q||text(s).includes(q))&&(!$('fa').value||s.area===$('fa').value)&&(!$('fl').value||s.level===$('fl').value)&&(!$('fr').value||s.rain===$('fr').value));
+  $('tb').innerHTML=[...new Set(hit.map(s=>s.area))].map(a=>{ const g=hit.filter(s=>s.area===a); return `<tr class="area"><th colspan="7" scope="colgroup">${a}<small>${g.length}곳</small></th></tr>`+g.map(row).join(''); }).join('');
+  $('n').textContent=hit.length+'곳'; $('none').hidden=hit.length>0;
+}
+const opt=(id,first,a)=>{ $(id).innerHTML=`<option value="">${first}</option>`+[...new Set(a)].map(v=>`<option>${v}</option>`).join(''); $(id).onchange=draw; };
+opt('fa','지역',SPOTS.map(s=>s.area)); opt('fl','난이도',Object.keys(SPOT_LEVEL)); opt('fr','비 올 때',['가능','조건부','비추천']);
+$('q').oninput=draw; $('total').textContent=SPOTS.length;
+$('lv').textContent='난이도: '+Object.entries(SPOT_LEVEL).map(([k,v])=>`${k}(${v})`).join(' · ');
+draw();
+</script>
+</body>
+</html>
