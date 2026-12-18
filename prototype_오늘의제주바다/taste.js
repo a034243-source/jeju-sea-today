@@ -242,4 +242,6 @@ if(history.state&&history.state.t!=null) history.replaceState(null,'');
 function openTaste(){ fresh(); QS.forEach(Q=>delete A[Q.k]); go(0); }
 $('tasteBtn').onclick=openTaste;
 if(new URLSearchParams(location.search).has('taste')) openTaste();
+// 숨비에게 묻기(chat.js)가 스팟의 오늘 바다를 빌려 봐요
+window.spotSea=s=>{ if(!EVAL.length) return null; const e=sea(s), stop=e?e.st==='stop':allStopped(); return {e,stop,line:nowOf({e,stop},dayWord())}; };
 })();
