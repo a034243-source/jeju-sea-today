@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리자 메뉴 · 오늘의 제주 바다</title>
+<meta name="robots" content="noindex">
+<!-- 관리자 메뉴: 내 컴퓨터 테스트 서버(test-server/server.py)에서만 열려요.
+     서버가 관리자가 아니면 이 화면을 주지 않고, 화면이 보내는 모든 /api/admin 요청도 서버가 관리자인지 다시 확인해요.
+     비밀번호와 비밀번호 해시는 서버가 보내지 않아서 이 화면 어디에도 없어요. -->
+<style>
+  :root{--ink:#10273A; --sub:#5A6E7D; --line:#E3DCCF; --bg:#F6F1E7; --card:#FFFDF8; --sea:#1479A3; --sea2:#0B5F7A;
+    --ok:#1E9E6A; --warn:#C77A12; --stop:#D9534F; --soft:#E6F4F7}
+  *{box-sizing:border-box}
+  body{margin:0; font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; -webkit-text-size-adjust:100%}
+  .wrap{max-width:560px; margin:0 auto; padding:0 14px 60px}
+  header{position:sticky; top:0; z-index:5; background:var(--ink); color:#fff; margin:0 -14px; padding:12px 16px 0}
+  .top{display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .top h1{font-size:17px; margin:0}
+  .top a{color:#fff; font-size:13px; white-space:nowrap}
+  .who{font-size:12.5px; opacity:.8; margin:2px 0 10px}
+  nav{display:flex; gap:4px}
+  nav button{flex:1; border:0; background:transparent; color:rgba(255,255,255,.75); font:inherit; font-weight:700; padding:10px 4px 11px;
+    border-bottom:3px solid transparent; cursor:pointer}
+  nav button[aria-selected=true]{color:#fff; border-color:#FFD678}
+  .note{font-size:12.5px; color:var(--sub); margin:12px 2px}
+  h2{font-size:16px; margin:20px 2px 8px}
+  .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; margin:10px 0}
+  .tiles{display:grid; grid-template-columns:repeat(2,1fr); gap:8px}
+  .tile{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px}
+  .tile b{display:block; font-size:24px; line-height:1.2}
+  .tile span{font-size:12.5px; color:var(--sub)}
+  .bars{list-style:none; margin:0; padding:0}
+  .bars li{display:grid; grid-template-columns:7.5em 1fr 3em; align-items:center; gap:8px; font-size:13.5px; padding:4px 0}
+  .bars .k{overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+  .bars .t{height:12px; background:#EFE8DA; border-radius:6px; overflow:hidden}
+  .bars .t i{display:block; height:100%; background:var(--sea); border-radius:0 4px 4px 0}
+  .bars .v{text-align:right; font-variant-numeric:tabular-nums; font-weight:700}
+  .empty{color:var(--sub); font-size:13.5px; padding:6px 0}
+  .list{list-style:none; margin:0; padding:0}
+  .list li+li{border-top:1px solid var(--line)}
+  .list button{width:100%; text-align:left; background:none; border:0; font:inherit; color:inherit; padding:11px 2px; cursor:pointer;
+    display:flex; justify-content:space-between; align-items:center; gap:10px}
+  .list .m{font-size:12.5px; color:var(--sub); display:block}
+  .badge{font-size:11.5px; font-weight:800; padding:2px 8px; border-radius:99px; background:var(--soft); color:var(--sea2); white-space:nowrap}
+  .badge.admin{background:#FFF1D6; color:#8A5A00}
+  .badge.chk{background:#FFF1E4; color:#B5590A}
+  .back{background:none; border:0; color:var(--sea); font:inherit; font-weight:700; padding:12px 0 0; cursor:pointer}
+  .r{display:flex; justify-content:space-between; gap:12px; font-size:13.5px; line-height:28px; border-bottom:1px dashed var(--line)}
+  .r span{color:var(--sub)} .r b{text-align:right}
+  .chips{display:flex; flex-wrap:wrap; gap:5px; padding:6px 0}
+  .chips span{font-size:12px; padding:3px 9px; border-radius:99px; background:#FFF1E4; color:#B5590A; font-weight:700}
+  .sec{font-size:12.5px; font-weight:800; color:var(--sea); margin-top:8px}
+  .bar{display:flex; gap:8px; margin:12px 0}
+  input,select,textarea{font:inherit; font-size:16px; color:var(--ink); background:#fff; border:1px solid #CFC6B6; border-radius:10px; padding:9px 11px; width:100%}
+  textarea{min-height:64px; resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:3px solid rgba(20,121,163,.25); border-color:var(--sea)}
+  .btn{border:0; border-radius:12px; padding:11px 14px; font:inherit; font-weight:800; cursor:pointer; background:var(--sea); color:#fff; white-space:nowrap}
+  .btn.ghost{background:#fff; color:var(--ink); border:1px solid #CFC6B6}
+  .btn.del{background:#fff; color:var(--stop); border:1px solid #F0C4C2}
+  .btn.danger{background:var(--stop)}
+  .btn:disabled{opacity:.5; cursor:default}
+  form .f{margin:12px 0}
+  form label,.lab{display:block; font-size:13px; font-weight:800; margin-bottom:4px}
+  form .h{font-size:12px; color:var(--sub); margin-top:3px}
+  .two{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .checks{display:flex; flex-wrap:wrap; gap:6px}
+  .checks label{display:flex; align-items:center; gap:6px; font-size:13.5px; font-weight:600; background:#fff; border:1px solid #CFC6B6;
+    border-radius:99px; padding:5px 11px; margin:0; cursor:pointer}
+  .checks input{width:auto; margin:0}
+  .err{color:var(--stop); font-weight:700; font-size:13.5px; min-height:1em; margin:8px 0}
+  .confirm{border:2px solid var(--warn); background:#FFF8EC}
+  .confirm.danger{border-color:var(--stop); background:#FFF3F2}
+  .diff{width:100%; border-collapse:collapse; font-size:13px; margin:8px 0}
+  .diff th,.diff td{text-align:left; vertical-align:top; padding:6px 4px; border-bottom:1px solid var(--line)}
+  .diff th{white-space:nowrap; color:var(--sub); font-weight:700; width:6.5em}
+  .diff del{color:var(--stop)} .diff ins{color:var(--ok); text-decoration:none; font-weight:700}
+  .acts{display:flex; gap:8px; justify-content:flex-end; flex-wrap:wrap}
+  .toast{position:fixed; left:50%; bottom:20px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px;
+    border-radius:12px; font-size:14px; font-weight:700; max-width:92vw; z-index:9}
+  .log li{font-size:12.5px; padding:6px 0}
+  .stop{text-align:center; padding:60px 10px}
+  @media (prefers-reduced-motion:no-preference){ .card,.tile{animation:up .18s ease-out} @keyframes up{from{opacity:0;transform:translateY(4px)}} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="top"><h1>🛠 관리자 메뉴</h1><a href="index.html">앱으로 돌아가기</a></div>
+    <div class="who" id="who">관리자인지 확인하는 중…</div>
+    <nav role="tablist" id="tabs">
+      <button role="tab" data-v="stats" aria-selected="true">통계</button>
+      <button role="tab" data-v="members" aria-selected="false">회원</button>
+      <button role="tab" data-v="spots" aria-selected="false">스팟 데이터</button>
+    </nav>
+  </header>
+  <main id="main" aria-live="polite"></main>
+</div>
+<script>
+const $=id=>document.getElementById(id), main=$('main');
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const LV={intro:'체험다이빙',ow:'오픈워터',aow:'어드밴스드'};
+const RESULT={great:['다이빙 성공','var(--ok)'],ok:['수면 도착','var(--warn)'],emergency:['비상 상승','var(--stop)']};
+const date=s=>s?s.slice(0,16).replace('T',' ').replace(/-/g,'.'):'-';
+const time=s=>`${Math.floor(s/60)}분 ${s%60}초`;
+let S=null;      // 스팟 자료 (rev, spots, options, log)
+
+async function api(path,opt={}){
+  const res=await fetch('/api/admin/'+path,{credentials:'same-origin',...opt,headers:{'Content-Type':'application/json'}});
+  let d=null; try{ d=await res.json(); }catch(e){}
+  if(res.status===401||res.status===403){ stop(d&&d.error); throw new Error('stop'); }
+  if(!res.ok||!d) throw new Error((d&&d.error)||'서버와 이야기하지 못했어요');
+  return d;
+}
+function stop(msg){
+  document.querySelector('nav').hidden=true; $('who').textContent='';
+  main.innerHTML=`<div class="stop"><p><b>${esc(msg||'관리자만 쓸 수 있어요')}</b></p><p><a href="index.html">앱으로 돌아가기</a></p></div>`;
+}
+function toast(t){ const d=document.createElement('div'); d.className='toast'; d.setAttribute('role','status'); d.textContent=t; document.body.append(d); setTimeout(()=>d.remove(),2600); }
+function bars(rows,label=x=>x){
+  if(!rows.length) return '<p class="empty">아직 없어요</p>';
+  const max=Math.max(...rows.map(r=>r[1]));
+  return `<ul class="bars">${rows.map(([k,v])=>`<li><span class="k" title="${esc(label(k))}">${esc(label(k))}</span><span class="t"><i style="width:${Math.max(4,100*v/max)}%"></i></span><span class="v">${v}</span></li>`).join('')}</ul>`;
+}
+
+/* ---------------- 통계 ---------------- */
+async function viewStats(){
+  main.innerHTML='<p class="note">불러오는 중…</p>';
+  const s=await api('stats');
+  const tile=(v,k)=>`<div class="tile"><b>${v}</b><span>${k}</span></div>`;
+  main.innerHTML=`<p class="note">3D 미리 다이빙 기록을 모은 숫자예요. 한 사람씩의 기록은 ‘회원’에서 봐요.</p>
+    <div class="tiles">
+      ${tile(s.members.total+'명',`가입자 (관리자 ${s.members.admin}명)`)}${tile(s.records+'개',`기록 (기록 남긴 회원 ${s.members.withRecords}명)`)}
+      ${tile(s.great+'%','다이빙 성공')}${tile(s.emergency+'%','비상 상승')}
+      ${tile(s.safetyStop+'%','안전정지 완료')}${tile(s.fastAscent+'%','빠른 상승 경고가 있었던 다이빙')}
+      ${tile(s.avgDepth+'m','평균 최대 수심')}${tile(time(s.avgTime),'평균 다이빙 시간')}
+    </div>
+    <h2>포인트별 기록 수</h2><div class="card">${bars(s.byPoint)}</div>
+    <h2>빠른 상승 경고가 나온 포인트</h2><div class="card">${bars(s.fastByPoint)}<p class="note">많은 곳은 숨비의 안전 안내를 더 강하게 고칠 후보예요.</p></div>
+    <h2>경험별 기록 수</h2><div class="card">${bars(s.byLevel,k=>LV[k]||k)}</div>
+    <h2>자주 본 생물 (상위 10)</h2><div class="card">${bars(s.species)}</div>
+    <h2>주운 쓰레기 ${s.trash.total}개</h2><div class="card">${bars(s.trash.by)}</div>
+    <h2>날짜별 기록 수 (최근 14일)</h2><div class="card">${bars(s.byDay)}</div>`;
+}
+
+/* ---------------- 회원 ---------------- */
+async function viewMembers(){
+  main.innerHTML='<p class="note">불러오는 중…</p>';
+  const {members}=await api('members');
+  main.innerHTML=`<p class="note">가입자 ${members.length}명. 아이디, 구분, 가입일, 기록만 보여요. 비밀번호는 서버가 보내지 않아요.</p>
+    <div class="card"><ul class="list">${members.map(m=>`<li><button data-id="${esc(m.id)}">
+      <span><b>${esc(m.username)}</b> <span class="badge ${m.role}">${m.role==='admin'?'관리자':'일반'}</span>
+      <span class="m">가입 ${date(m.created)} · 마지막 기록 ${date(m.last)}</span></span><span class="badge">기록 ${m.records}</span></button></li>`).join('')}</ul></div>`;
+  main.querySelectorAll('.list button').forEach(b=>b.onclick=()=>viewMember(b.dataset.id));
+}
+async function viewMember(id){
+  const {member:m,records:R}=await api('members/'+encodeURIComponent(id)+'/records');
+  main.innerHTML=`<button class="back" id="bk">‹ 회원 목록</button>
+    <h2>${esc(m.username)} <span class="badge ${m.role}">${m.role==='admin'?'관리자':'일반'}</span> · 기록 ${R.length}개</h2>
+    ${R.length?`<div class="card"><ul class="list">${R.map((r,i)=>{ const [lab,c]=RESULT[r.result];
+      return `<li><button data-i="${i}"><span><b>${esc(r.point.name)}</b><span class="m">${date(r.saved)} · <i style="color:${c};font-style:normal">●</i> ${lab} · 최대 ${r.maxDepth}m · 생물 ${r.species.length}종</span></span><span aria-hidden="true">›</span></button></li>`; }).join('')}</ul></div>`
+      :'<p class="empty">아직 기록이 없어요</p>'}`;
+  $('bk').onclick=viewMembers;
+  main.querySelectorAll('.list button').forEach(b=>b.onclick=()=>viewRecord(m,R[+b.dataset.i],id));
+}
+function viewRecord(m,r,id){
+  const [lab,c]=RESULT[r.result], row=(k,v)=>`<div class="r"><span>${k}</span><b>${v}</b></div>`;
+  const chips=a=>`<div class="chips">${a.length?a.map(x=>`<span>${esc(x)}</span>`).join(''):'<span>없어요</span>'}</div>`;
+  main.innerHTML=`<button class="back" id="bk">‹ ${esc(m.username)}의 기록</button>
+    <div class="card"><h2 style="margin:0 0 6px;display:flex;justify-content:space-between"><span>${esc(r.point.name)}</span><span style="color:${c}">${lab}</span></h2>
+    ${row('저장한 때',date(r.saved))}${row('그때 경험',LV[r.lv]||r.lv)}${row('수온 · 시야',`${r.sea.sst}°C · ${r.sea.vis}m${r.sea.mode==='live'?'':' (예시 날씨)'}`)}
+    ${row('최대 수심',r.maxDepth+' m')}${row('다이빙 시간',time(r.diveTime))}${row('남은 공기',r.airLeft+' bar')}
+    ${row('안전정지',r.safetyStop?'완료 ✓':'못 함 ✗')}${row('빠른 상승 경고',r.fastAscent+'회')}
+    <div class="sec">관찰한 생물</div>${chips(r.species)}<div class="sec">탐사한 지형</div>${chips(r.landmarks)}
+    <div class="sec">끝낸 퀘스트</div>${chips(r.quests)}<div class="sec">주운 쓰레기 ${r.trash.total}개</div>${chips(Object.entries(r.trash.by).map(([k,v])=>`${k} ×${v}`))}</div>
+    <p class="note">관리자는 회원의 기록을 보기만 해요. 지우기는 회원이 ‘내 기록’에서 해요.</p>`;
+  $('bk').onclick=()=>viewMember(id);
+}
+
+/* ---------------- 스팟 데이터 ---------------- */
+const F={id:'id',name:'이름',area:'지역',place:'위치',level:'난이도',entry:'입수 방법',depth:'수심',intro:'한 줄 소개',terrain:'지형',
+  life:'생물',maybe:'짐작한 생물',mood:'분위기',rain:'비 오는 날',rainWhy:'비 오는 날 설명',note:'알아 둘 것',src:'출처',app:'3D 연결',check:'확인 필요'};
+const LIFE={fish:'물고기',coral:'산호',plant:'해조류',etc:'그 밖의 생물'};
+const show=(k,v)=>{
+  if(v==null||v==='') return '(비어 있음)';
+  if(k==='depth') return v[0]==null&&v[1]==null?'모름':`${v[0]??'?'}~${v[1]??'?'}m`;
+  if(k==='life') return Object.entries(LIFE).map(([x,n])=>`${n}: ${(v[x]||[]).join(', ')||'-'}`).join(' / ');
+  if(k==='check') return Object.keys(v).map(x=>S.options.check[x]).join(', ')||'없음';
+  return Array.isArray(v)?(v.join(', ')||'(없음)'):String(v);
+};
+async function loadSpots(){ S=await api('spots'); }
+async function viewSpots(q=''){
+  if(!S) await loadSpots();
+  const words=q.trim();
+  const rows=S.spots.filter(s=>!words||(s.name+s.area+s.place+s.id).includes(words));
+  main.innerHTML=`<p class="note">스팟 ${S.spots.length}곳. 여기서 고치면 앱의 스팟 둘러보기와 숨비 대화창 자료가 같이 바뀌어요.</p>
+    <div class="bar"><input id="q" type="search" placeholder="이름, 지역으로 찾기" value="${esc(words)}" aria-label="스팟 찾기"><button class="btn" id="add">+ 새 스팟</button></div>
+    <div class="card"><ul class="list">${rows.map(s=>`<li><button data-id="${esc(s.id)}"><span><b>${esc(s.name)}</b>
+      <span class="m">${esc(s.area)} · ${esc(s.level)} · ${esc(s.entry)}${s.app?' · 3D':''}</span></span>
+      ${Object.keys(s.check).length?`<span class="badge chk">확인 필요 ${Object.keys(s.check).length}</span>`:'<span class="badge">확인 끝</span>'}</button></li>`).join('')||'<li class="empty">찾는 스팟이 없어요</li>'}</ul></div>
+    <h2>최근 바꾼 기록</h2><div class="card"><ul class="list log">${S.log.map(l=>`<li>${date(l.time)} · <b>${esc(l.admin)}</b> · ${{add:'추가',edit:'수정',delete:'삭제'}[l.action]} · ${esc(l.name)}${l.fields.length&&l.action==='edit'?` (${l.fields.map(f=>F[f]||f).join(', ')})`:''}</li>`).join('')||'<li class="empty">아직 없어요</li>'}</ul></div>`;
+  $('q').oninput=e=>{ const p=e.target.selectionStart; viewSpots(e.target.value); $('q').focus(); $('q').setSelectionRange(p,p); };
+  $('add').onclick=()=>editSpot(null);
+  main.querySelectorAll('.list button').forEach(b=>b.onclick=()=>editSpot(S.spots.find(s=>s.id===b.dataset.id)));
+}
+function editSpot(old,draft){
+  const o=S.options, v=draft||old||{id:'',name:'',area:'서귀포',place:'',level:'입문',entry:'보트',depth:[null,null],intro:'',terrain:[],
+    life:{fish:[],coral:[],shell:['뿔소라','전복'],plant:[],etc:[]},maybe:[],mood:[],rain:'조건부',rainWhy:'',note:'',check:{level:1,rain:1,depth:1}};
+  const sel=(id,list,val)=>`<select id="${id}">${list.map(x=>`<option${x===val?' selected':''}>${esc(x)}</option>`).join('')}</select>`;
+  const txt=(id,lab,val,h='',area)=>`<div class="f"><label for="${id}">${lab}</label>${area?`<textarea id="${id}">${esc(val)}</textarea>`:`<input id="${id}" value="${esc(val)}">`}${h?`<div class="h">${h}</div>`:''}</div>`;
+  const list=a=>(a||[]).join(', ');
+  main.innerHTML=`<button class="back" id="bk">‹ 스팟 목록</button>
+    <h2>${old?`‘${esc(old.name)}’ 고치기`:'새 스팟 추가'}</h2>
+    <form class="card" id="sf" novalidate>
+      ${old?`<p class="note" style="margin:0">id <b>${esc(old.id)}</b>${old.app?' · 3D 미리 다이빙과 연결된 스팟이에요':''}</p>`:txt('f_id','id',v.id,'영문 소문자, 숫자, - 로 3~30자. 저장한 뒤에는 바꿀 수 없어요 (예: seop-east)')}
+      ${txt('f_name','이름',v.name)}
+      <div class="two"><div class="f"><label for="f_area">지역</label>${sel('f_area',o.area,v.area)}</div>${txt('f_place','위치',v.place)}</div>
+      <div class="two"><div class="f"><label for="f_level">난이도</label>${sel('f_level',o.level,v.level)}</div><div class="f"><label for="f_entry">입수 방법</label>${sel('f_entry',o.entry,v.entry)}</div></div>
+      <div class="two"><div class="f"><label for="f_d0">얕은 곳 수심(m)</label><input id="f_d0" type="number" inputmode="numeric" min="0" max="100" value="${v.depth[0]??''}"></div>
+        <div class="f"><label for="f_d1">깊은 곳 수심(m)</label><input id="f_d1" type="number" inputmode="numeric" min="0" max="100" value="${v.depth[1]??''}"></div></div>
+      <div class="h" style="margin-top:-6px">모르면 비워 두세요</div>
+      ${txt('f_intro','한 줄 소개',v.intro,'80자까지',1)}
+      ${txt('f_terrain','지형',list(v.terrain),'쉼표로 나눠요 (예: 직벽, 작은 섬)')}
+      ${Object.entries(LIFE).map(([k,n])=>txt('f_'+k,n,list(v.life[k]),k==='fish'?'쉼표로 나눠요. 뿔소라·전복은 모든 스팟에 자동으로 들어가요':'')).join('')}
+      ${txt('f_maybe','짐작한 생물(확인 필요)',list(v.maybe))}
+      <div class="f"><span class="lab">분위기 (하나 이상)</span><div class="checks">${o.mood.map(m=>`<label><input type="checkbox" name="mood" value="${esc(m)}"${v.mood.includes(m)?' checked':''}>${esc(m)}</label>`).join('')}</div></div>
+      <div class="f"><label for="f_rain">비 오는 날</label>${sel('f_rain',o.rain,v.rain)}</div>
+      ${txt('f_rainWhy','비 오는 날 설명',v.rainWhy,'',1)}
+      ${txt('f_note','알아 둘 것',v.note,'비워 둬도 돼요',1)}
+      <div class="f"><span class="lab">아직 확인이 필요한 항목</span><div class="checks">${Object.entries(o.check).map(([k,n])=>`<label><input type="checkbox" name="check" value="${k}"${k in v.check?' checked':''}>${n}</label>`).join('')}</div>
+        <div class="h">확인을 마친 항목은 체크를 풀어요. 앱에서 ‘확인 필요’ 표시가 사라져요</div></div>
+      <p class="err" id="ferr" role="alert"></p>
+      <div class="acts">${old?'<button type="button" class="btn del" id="del">이 스팟 지우기</button>':''}<button class="btn" id="go">${old?'바뀐 내용 확인하기':'추가할 내용 확인하기'}</button></div>
+    </form>`;
+  $('bk').onclick=()=>viewSpots();
+  $('sf').onsubmit=e=>{ e.preventDefault(); const n=readForm(old); const why=check(n,old); if(why){ $('ferr').textContent=why; return; } confirmSave(old,n); };
+  if(old) $('del').onclick=()=>confirmDelete(old);
+}
+function readForm(old){
+  const val=id=>$(id).value.trim(), split=id=>[...new Set(val(id).split(/[,，]/).map(x=>x.trim()).filter(Boolean))];
+  const num=id=>val(id)===''?null:Number(val(id));
+  return {id:old?old.id:val('f_id'), name:val('f_name'), area:val('f_area'), place:val('f_place'), level:val('f_level'), entry:val('f_entry'),
+    depth:[num('f_d0'),num('f_d1')], intro:val('f_intro'), terrain:split('f_terrain'),
+    life:{fish:split('f_fish'),coral:split('f_coral'),shell:['뿔소라','전복'],plant:split('f_plant'),etc:split('f_etc')},
+    maybe:split('f_maybe'), mood:[...document.querySelectorAll('input[name=mood]:checked')].map(x=>x.value),
+    rain:val('f_rain'), rainWhy:val('f_rainWhy'), note:val('f_note'),
+    check:Object.fromEntries([...document.querySelectorAll('input[name=check]:checked')].map(x=>[x.value,(old&&old.check[x.value])||'새로 확인 필요'])),
+    src:old?old.src:['admin'], app:old?old.app:null};
+}
+function check(n,old){       // 화면에서 먼저 알려 주는 검사. 진짜 검사는 서버가 다시 해요
+  if(!old&&!/^[a-z0-9-]{3,30}$/.test(n.id)) return 'id는 영문 소문자, 숫자, - 로 3~30자예요';
+  if(!n.name) return '이름을 적어 주세요';
+  if(!n.place) return '위치를 적어 주세요';
+  if(!n.intro) return '한 줄 소개를 적어 주세요';
+  if(!n.rainWhy) return '비 오는 날 설명을 적어 주세요';
+  if(n.depth.some(d=>d!=null&&(!Number.isInteger(d)||d<0||d>100))) return '수심은 0~100 사이 정수예요';
+  if(n.depth[0]!=null&&n.depth[1]!=null&&n.depth[0]>n.depth[1]) return '얕은 곳 수심이 깊은 곳보다 커요';
+  if(!n.mood.length) return '분위기를 하나 이상 골라요';
+  return '';
+}
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+function confirmSave(old,n){
+  const eq=(k,a,b)=>k==='check'?same(Object.keys(a).sort(),Object.keys(b).sort()):same(a,b);
+  const keys=Object.keys(F).filter(k=>!['src','app'].includes(k)&&(!old||!eq(k,old[k],n[k])));
+  if(old&&!keys.length){ $('ferr').textContent='바뀐 것이 없어요'; return; }
+  const form=$('sf'); form.hidden=true;
+  const box=document.createElement('div'); box.className='card confirm'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-labelledby','ct');
+  box.innerHTML=`<h2 id="ct" style="margin:0">${old?`‘${esc(old.name)}’을(를) 이렇게 고칠까요?`:`‘${esc(n.name)}’을(를) 새로 추가할까요?`}</h2>
+    <p class="note">저장하면 앱의 스팟 둘러보기와 숨비 대화창이 바로 이 자료를 써요.</p>
+    <table class="diff"><tbody>${keys.map(k=>`<tr><th>${F[k]}</th><td>${old?`<del>${esc(show(k,old[k]))}</del><br>→ `:''}<ins>${esc(show(k,n[k]))}</ins></td></tr>`).join('')}</tbody></table>
+    <p class="err" id="cerr" role="alert"></p>
+    <div class="acts"><button class="btn ghost" id="cNo">다시 고치기</button><button class="btn" id="cYes">이대로 저장</button></div>`;
+  form.after(box); box.scrollIntoView({block:'start'}); scrollBy(0,-120); $('cYes').focus({preventScroll:true});
+  $('cNo').onclick=()=>{ box.remove(); form.hidden=false; };
+  $('cYes').onclick=async()=>{
+    $('cYes').disabled=true;
+    try{
+      S=await api(old?'spots/'+encodeURIComponent(old.id):'spots',{method:old?'PUT':'POST',body:JSON.stringify({rev:S.rev,spot:{...n,check:Object.keys(n.check)}})});
+      toast(old?'고쳤어요. 앱과 대화창 자료도 다시 만들었어요':'추가했어요. 앱과 대화창 자료도 다시 만들었어요'); viewSpots();
+    }catch(e){ if(e.message==='stop') return; $('cerr').textContent=e.message; $('cYes').disabled=false; }
+  };
+}
+function confirmDelete(old){
+  const form=$('sf'); form.hidden=true;
+  const box=document.createElement('div'); box.className='card confirm danger'; box.setAttribute('role','alertdialog'); box.setAttribute('aria-labelledby','dt');
+  box.innerHTML=`<h2 id="dt" style="margin:0">‘${esc(old.name)}’을(를) 지울까요?</h2>
+    <p>앱의 스팟 둘러보기와 숨비 대화창에서 사라져요. ${old.app?'<b>3D 미리 다이빙과 연결된 스팟</b>이라 3D 화면의 포인트는 남지만, 스팟 자료로는 찾을 수 없게 돼요.':''}</p>
+    <p class="note">되돌리려면 같은 내용으로 다시 추가해야 해요. (GitHub에 올리기 전이면 git으로 되돌릴 수도 있어요)</p>
+    <p class="err" id="cerr" role="alert"></p>
+    <div class="acts"><button class="btn ghost" id="cNo">그만두기</button><button class="btn danger" id="cYes">지우기</button></div>`;
+  form.after(box); box.scrollIntoView({block:'start'}); scrollBy(0,-120); $('cNo').focus({preventScroll:true});
+  $('cNo').onclick=()=>{ box.remove(); form.hidden=false; };
+  $('cYes').onclick=async()=>{
+    $('cYes').disabled=true;
+    try{ S=await api('spots/'+encodeURIComponent(old.id),{method:'DELETE',body:JSON.stringify({rev:S.rev})}); toast('지웠어요'); viewSpots(); }
+    catch(e){ if(e.message==='stop') return; $('cerr').textContent=e.message; $('cYes').disabled=false; }
+  };
+}
+
+/* ---------------- 시작 ---------------- */
+const VIEWS={stats:viewStats,members:viewMembers,spots:()=>viewSpots()};
+function go(v){
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  VIEWS[v]().catch(e=>{ if(e.message!=='stop') main.innerHTML=`<p class="err">${esc(e.message)}</p>`; });
+  scrollTo(0,0);
+}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+(async()=>{
+  try{
+    const d=await (await fetch('/api/me',{credentials:'same-origin'})).json();
+    if(!d.user||d.user.role!=='admin') return stop('관리자만 쓸 수 있어요');
+    $('who').textContent=`${d.user.username} · 관리자로 로그인 중 · 비밀번호는 어디에도 보이지 않아요`;
+    go('stats');
+  }catch(e){ stop('관리자 메뉴는 내 컴퓨터 테스트 서버에서만 열려요'); }
+})();
+</script>
+</body>
+</html>

@@ -30,10 +30,16 @@ async function loadRecords(){
 /* ---------- 위쪽 버튼 ---------- */
 function showAcc(){
   const b=$('accBtn'); if(!b) return;
-  b.innerHTML=ACC.user?`<span>👤 <b>${esc(ACC.user.username)}</b> · 기록 저장 중</span><em>내 기록</em>`
+  b.innerHTML=ACC.user?`<span>${ACC.user.role==='admin'?'🛠':'👤'} <b>${esc(ACC.user.username)}</b> · ${ACC.user.role==='admin'?'관리자':'기록 저장 중'}</span><em>내 기록</em>`
     :readMode()==='guest'?`<span>🚫 로그인 없이 쓰는 중 · 기록을 남기지 않아요</span><em>바꾸기</em>`
     :`<span>👤 로그인할지 골라 주세요</span><em>고르기</em>`;
   b.onclick=ACC.user?openRecords:openStart;
+  // 관리자 메뉴 버튼은 관리자에게만 만들어요. 서버도 요청마다 관리자인지 다시 확인해요
+  let a=$('adminLink');
+  if(ACC.user&&ACC.user.role==='admin'){
+    if(!a){ a=document.createElement('a'); a.id='adminLink'; a.className='accbtn adminlink'; a.href='admin.html'; b.after(a); }
+    a.innerHTML='<span>🛠 관리자 메뉴</span><em>열기</em>';
+  } else if(a) a.remove();
 }
 
 /* ---------- 처음 고르기 ---------- */
@@ -80,7 +86,7 @@ function openLogin(tab){
     $('accGo').disabled=true; $('accErr').textContent='';
     try{
       const d=await api(join?'/api/signup':'/api/login',{method:'POST',body:JSON.stringify({username,password})});
-      ACC.user={username:d.username}; writeMode('user'); showAcc(); await loadRecords(); closeSheet(); next();
+      ACC.user={username:d.username, role:d.role==='admin'?'admin':'user'}; writeMode('user'); showAcc(); await loadRecords(); closeSheet(); next();
     }catch(err){ $('accErr').textContent=err.message; $('accGo').disabled=false; }
   };
 }

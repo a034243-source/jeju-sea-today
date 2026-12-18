@@ -272,6 +272,7 @@
   .calts img{width:100%; aspect-ratio:4/3; object-fit:cover; border-radius:10px; display:block}
   .calts b{display:block; margin-top:6px; font-size:15px} .calts span{display:block; font-size:12.5px; color:var(--muted)}
   .accbtn{position:relative; z-index:1; width:100%; margin:-10px 0 14px; min-height:40px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 14px; border-radius:12px; background:rgba(8,38,58,.3); color:#fff; font-size:13px; text-align:left}
+  .adminlink{margin-top:-6px; text-decoration:none; background:rgba(255,214,120,.22)}
   .accbtn em{font-style:normal; font-size:12.5px; font-weight:600; text-decoration:underline; text-underline-offset:3px; white-space:nowrap}
   .levels button:disabled{opacity:.55; cursor:not-allowed}
   .acctab{display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-top:12px; background:#F1F4F6; padding:4px; border-radius:14px}
@@ -893,7 +894,7 @@ const LIFE_N={fish:'🐟 물고기',coral:'🪸 산호',shell:'🐚 뿔소라·�
 const SF={area:'',level:'',mood:'',rain:false,all:false};
 const depthText=s=>{ const [a,b]=s.depth; return b==null?(a==null?'수심':`수심 ${a}m부터`):`수심 ${a==null?'':a}~${b}m`; };
 // 스팟 그림 (spots 폴더). 실제 사진이 아니라서 설명을 꼭 같이 보여 줘요
-const spotPic=s=>`<img class="pic" src="spots/${s.id}.webp" width="500" height="500" alt="${s.name}을 상상해서 그린 그림"><p class="piccap">AI로 상상한 그림이에요. 실제와 다를 수 있어요.</p>`;
+const spotPic=s=>`<img class="pic" src="spots/${s.id}.webp" width="500" height="500" alt="${s.name}을 상상해서 그린 그림" onerror="this.nextElementSibling.textContent='아직 그림이 없는 스팟이에요.';this.remove()"><p class="piccap">AI로 상상한 그림이에요. 실제와 다를 수 있어요.</p>`;
 const ck=(s,k)=>s.check[k]?'<span class="ck">확인 필요</span>':'';
 const tagText=s=>s.mood.map(m=>`<span>#${m.replace(/ /g,'')}</span>`).join('');
 function renderSpots(){
@@ -901,7 +902,7 @@ function renderSpots(){
   const show=SF.all?hit:hit.slice(0,5);
   $('spotCount').textContent=hit.length?`${hit.length}곳`:'맞는 스팟이 없어요. 조건을 하나 줄여 보세요.';
   $('spotList').innerHTML=show.map(s=>`<button class="sp" data-id="${s.id}">
-      <img src="spots/${s.id}.webp" width="56" height="56" alt="" loading="lazy">
+      <img src="spots/${s.id}.webp" width="56" height="56" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <span class="top"><b>${s.name}</b><span class="badge" style="--c:${RAIN_C[s.rain]}">☔ ${s.rain}</span></span>
       <p class="m">${s.area} · ${s.level} · ${s.entry}</p>
       <p class="one">${s.intro}</p><p class="tags">${tagText(s)}</p></button>`).join('');

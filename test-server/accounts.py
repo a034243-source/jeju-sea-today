@@ -1,6 +1,7 @@
 """가입·로그인과 '내 기록'. 내 컴퓨터 테스트 서버(server.py)에서만 써요.
 
-private/users.json    가입자: 아이디와 비밀번호 해시 (비밀번호 원문은 저장하지 않아요)
+private/users.json    가입자: 아이디, 비밀번호 해시(원문은 저장하지 않아요), 구분(role: 'user' 일반 / 'admin' 관리자)
+                      관리자는 가입 화면으로 만들 수 없고, 내 컴퓨터에서 make_admin.py로만 정해요
 private/records.json  3D 다이빙 기록: 기록마다 누구의 것인지(user) 적어 두고, 그 사람에게만 보여 줘요
 private/ 폴더는 .gitignore에 있어서 GitHub에 올라가지 않아요.
 """
@@ -17,6 +18,7 @@ FAILS = {}                            # 아이디별 로그인 실패 시각 (�
 ID_RE = re.compile(r'^[A-Za-z0-9_]{4,20}$')
 LV = ('intro', 'ow', 'aow')
 RESULT = ('great', 'ok', 'emergency')
+ROLES = ('user', 'admin')
 
 
 class Fail(Exception):
@@ -70,10 +72,20 @@ def creds(body):
     return u, p
 
 
+def role_of(user):
+    """구분이 적혀 있지 않은 예전 가입자는 일반이에요"""
+    return 'admin' if user and user.get('role') == 'admin' else 'user'
+
+
+def public_user(user):
+    """화면에 보내는 가입자 정보. 비밀번호 해시는 절대 넣지 않아요"""
+    return {'username': user['username'], 'role': role_of(user)}
+
+
 def new_session(user):
     token = secrets.token_urlsafe(32)
     SESSIONS[token] = user['id']
-    return token, {'username': user['username']}
+    return token, public_user(user)
 
 
 # ---------- 가입·로그인 ----------
@@ -83,7 +95,8 @@ def signup(body):
         users = load(USERS, 'users')
         if any(x['username'].lower() == u.lower() for x in users):
             raise Fail(409, '이미 쓰고 있는 아이디예요')
-        user = {'id': 'u_' + secrets.token_hex(4), 'username': u, 'pw_hash': hash_pw(p), 'created': now()}
+        # 화면이 무엇을 보내든 가입 화면으로 만든 계정은 늘 '일반'이에요
+        user = {'id': 'u_' + secrets.token_hex(4), 'username': u, 'pw_hash': hash_pw(p), 'role': 'user', 'created': now()}
         users.append(user)
         save(USERS, 'users', users)
     return new_session(user)

@@ -3,12 +3,14 @@
 /api/recommend  취향 추천 (prompts/taste-recommend-prompt.md)
 /api/chat       숨비에게 묻기 대화창 (prompts/system-prompt.md)
 /api/me, /api/signup, /api/login, /api/logout, /api/records  가입·로그인과 내 기록 (accounts.py, private/ 폴더)
+/api/admin/...  관리자 메뉴: 회원, 회원별 기록, 통계, 스팟 자료 고치기 (admin.py). 요청마다 관리자인지 다시 확인해요
+admin.html      관리자 화면. 관리자가 아니면 앱 첫 화면으로 돌려보내요
 
 화면 ─POST /api/recommend→ 이 서버 ─요청 파일→ AI 역할(worker.py) ─답 파일→ 이 서버 ─→ 화면
 실제 AI 서비스나 비밀 키는 쓰지 않아요.
 """
 import json, os, sys, tempfile, time, uuid
-import accounts
+import accounts, admin
 from accounts import Fail
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -215,19 +217,21 @@ class Handler(SimpleHTTPRequestHandler):
 
     def account(self, method, path):
         """/api/me · signup · login · logout · records. 처리했으면 True"""
-        if path != '/api/me' and not path.startswith(('/api/signup', '/api/login', '/api/logout', '/api/records')):
+        if path != '/api/me' and not path.startswith(('/api/signup', '/api/login', '/api/logout', '/api/records', '/api/admin/')):
             return False
         cookie = None
         try:
             user = accounts.who(self.token())
             if method == 'GET' and path == '/api/me':
-                data = {'server': True, 'user': {'username': user['username']} if user else None}
+                data = {'server': True, 'user': accounts.public_user(user) if user else None}
             elif method == 'POST' and path in ('/api/signup', '/api/login'):
                 tok, data = (accounts.signup if path == '/api/signup' else accounts.login)(self.body())
                 cookie = f'jsid={tok}; HttpOnly; SameSite=Strict; Path=/'
             elif method == 'POST' and path == '/api/logout':
                 accounts.logout(self.token())
                 data, cookie = {'ok': True}, 'jsid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'
+            elif path.startswith('/api/admin/'):
+                data = self.admin_api(method, path[len('/api/admin/'):])
             elif path == '/api/records' or path.startswith('/api/records/'):
                 if not user:
                     raise Fail(401, '로그인이 필요해요')
@@ -257,6 +261,28 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(raw)
         return True
 
+    def admin_api(self, method, sub):
+        """관리자 요청. 어떤 요청이든 먼저 관리자인지 users.json에서 다시 확인해요"""
+        me = admin.require_admin(self.token())
+        part = sub.split('/')
+        if method == 'GET' and sub == 'members':
+            return {'members': admin.members()}
+        if method == 'GET' and len(part) == 3 and part[0] == 'members' and part[2] == 'records':
+            return admin.member_records(part[1])
+        if method == 'GET' and sub == 'stats':
+            return admin.stats()
+        if sub == 'spots' and method == 'GET':
+            return admin.spots_view()
+        if sub == 'spots' and method == 'POST':
+            return admin.change_spots(me, 'add', self.body())
+        if len(part) == 2 and part[0] == 'spots' and method in ('PUT', 'DELETE'):
+            return admin.change_spots(me, 'edit' if method == 'PUT' else 'delete', self.body(), part[1])
+        raise Fail(404, '없는 관리자 요청이에요')
+
+    def do_PUT(self):
+        if not self.local() or not self.account('PUT', self.path.split('?')[0]):
+            self.send_error(403)
+
     def do_DELETE(self):
         if not self.local() or not self.account('DELETE', self.path.split('?')[0]):
             self.send_error(403)
@@ -268,6 +294,13 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403)                 # 가입자·기록 파일과 서버 코드는 열어 주지 않아요
         if self.account('GET', path):
             return
+        if path.endswith('/admin.html'):
+            user = accounts.who(self.token())
+            if accounts.role_of(user) != 'admin':          # 관리자가 아니면 관리자 화면을 주지 않아요
+                self.send_response(302)
+                self.send_header('Location', quote(HOME))
+                self.end_headers()
+                return
         if path == '/':
             self.send_response(302)
             self.send_header('Location', quote(HOME) + '?ai=1&taste=1')
