@@ -984,7 +984,9 @@ async function setMode(m){
     $('src').textContent='실시간 불러오는 중…';
     let sets, src;
     try{
-      sets=await liveData();
+      // 바다 정보가 한 번 늦거나 끊겨도 바로 예시 데이터로 넘어가지 않게, 잠깐 쉬고 한 번 더 받아 봐요
+      try{ sets=await liveData(); }
+      catch(e1){ if(my!==LOAD) return; $('src').textContent='다시 불러오는 중…'; await new Promise(r=>setTimeout(r,1500)); sets=await liveData(); }
       const now=new Date(); src=`실시간 · ${now.getMonth()+1}/${now.getDate()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
     }catch(err){ sets={today:scenarioData('nw'), tom:null}; src='연결 실패 · 예시 데이터'; }
     if(my!==LOAD) return;      // 그사이 다른 날씨를 골랐으면 버려요
