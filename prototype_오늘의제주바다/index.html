@@ -406,6 +406,8 @@
 <div class="sheet" id="sheet"></div>
 
 <script src="spots.js"></script>
+<script src="supabase-config.js"></script>
+<script src="backend.js"></script>
 
 <script>
 /* 오늘의 제주 바다 — 공용 데이터 (index.html, dive.html) */
@@ -940,9 +942,11 @@ function openSpot(id){
 }
 (function(){
   const uniq=a=>[...new Set(a)], opts=(el,first,a)=>{ el.innerHTML=`<option value="">${first}</option>`+a.map(v=>`<option>${v}</option>`).join(''); };
-  opts($('fArea'),'지역',uniq(SPOTS.map(s=>s.area)));
+  const fill=()=>{ opts($('fArea'),'지역',uniq(SPOTS.map(s=>s.area))); opts($('fMood'),'분위기',uniq(SPOTS.flatMap(s=>s.mood)));
+    $('fArea').value=SF.area||''; $('fMood').value=SF.mood||''; };
+  fill();
   opts($('fLevel'),'난이도',Object.keys(SPOT_LEVEL));
-  opts($('fMood'),'분위기',uniq(SPOTS.flatMap(s=>s.mood)));
+  window.refreshSpots=()=>{ fill(); renderSpots(); };      // Supabase에서 스팟을 받아 오면 backend.js가 불러요
   [['fArea','area'],['fLevel','level'],['fMood','mood']].forEach(([id,k])=>$(id).onchange=e=>{ SF[k]=e.target.value; SF.all=false; renderSpots(); });
   $('fRain').onclick=()=>{ SF.rain=!SF.rain; SF.all=false; $('fRain').classList.toggle('on',SF.rain); $('fRain').setAttribute('aria-pressed',SF.rain); renderSpots(); };
   $('spotMore').onclick=()=>{ SF.all=true; renderSpots(); };

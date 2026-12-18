@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <script src="phone-frame.js"></script>
 <title>3D 다이빙 · 오늘의 제주 바다</title>
+<script src="supabase-config.js"></script>
+<script src="backend.js"></script>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;background:#04263a;color:#fff;
@@ -1581,9 +1583,9 @@ function finish(reason){
   saveRecord(grade, spGot, lmGot);
 }
 
-/* ============ 내 기록에 저장 (로그인했을 때만, 테스트 서버의 파일에) ============ */
+/* ============ 내 기록에 저장 (로그인했을 때만, backend.js가 고른 서버에) ============ */
 // 로그인한 사람. 로그인 없이 쓰거나 서버가 없으면 null
-const LOGIN_P=fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>d&&d.user).catch(()=>null);
+const LOGIN_P=jejuFetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>d&&d.user).catch(()=>null);
 async function saveRecord(grade, spGot, lmGot){
   const m=$('saveMsg'), LOGIN=await LOGIN_P;
   // 화면 캡처용 시연(?shot=log)은 저장하지 않아요. 점검할 땐 &save=1
@@ -1594,7 +1596,7 @@ async function saveRecord(grade, spGot, lmGot){
     maxDepth:+S.maxDepth.toFixed(1), diveTime:Math.round(S.diveTime), airLeft:Math.max(0,Math.round(S.air)),
     safetyStop:!!S.stopDone, fastAscent:S.ascWarn, quests:QUESTS.filter(q=>S.qDone.has(q.id)).map(q=>q.t),
     species:spGot, landmarks:lmGot, trash:{total:S.trash, by:S.trashBy} };
-  fetch('/api/records',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
+  jejuFetch('/api/records',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
     .then(r=>r.json().then(d=>{ if(!r.ok) throw new Error(d.error); }))
     .then(()=>{ m.innerHTML=`✓ <b>${LOGIN.username}</b> 님의 내 기록에 저장했어요.`; })
     .catch(e=>{ m.textContent='기록을 저장하지 못했어요. '+(e.message||''); });
