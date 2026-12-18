@@ -2,3 +2,8 @@
 test-server/
 tools/
 *.py
+# 내 컴퓨터 설정과 비밀 파일도 올리지 않아요
+.claude/
+.vercel/
+.env*
+__pycache__/
