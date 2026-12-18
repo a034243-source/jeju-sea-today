@@ -22,6 +22,7 @@ BOX = Path(tempfile.gettempdir()) / 'jeju-ai-test'      # 요청과 답을 주�
 BEAT = BOX / 'worker.beat'
 WAIT = 240                                              # 답을 기다리는 시간(초)
 HOME = '/prototype_오늘의제주바다/index.html'
+ADMIN_PAGE = ROOT / 'prototype_오늘의제주바다' / 'admin.html'      # 관리자에게만 주는 화면
 
 LEVELS = {'intro': ['입문'], 'ow': ['입문', '초급'], 'aow': ['입문', '초급', '중급']}   # taste.js와 같아요
 AREA = {'south': ['서귀포'], 'west': ['서쪽', '남서쪽'], 'north': ['북쪽'], 'east': ['동쪽']}                  # taste.js와 같아요
@@ -279,6 +280,14 @@ class Handler(SimpleHTTPRequestHandler):
             return admin.change_spots(me, 'edit' if method == 'PUT' else 'delete', self.body(), part[1])
         raise Fail(404, '없는 관리자 요청이에요')
 
+    def is_admin_page(self):
+        """주소 글자(대문자, 짧은 이름, 끝의 점 등)가 아니라 실제로 열릴 파일이 admin.html인지 봐요"""
+        try:
+            fp = self.translate_path(self.path)
+            return os.path.isfile(fp) and os.path.samefile(fp, ADMIN_PAGE)
+        except OSError:
+            return False
+
     def do_PUT(self):
         if not self.local() or not self.account('PUT', self.path.split('?')[0]):
             self.send_error(403)
@@ -294,7 +303,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.send_error(403)                 # 가입자·기록 파일과 서버 코드는 열어 주지 않아요
         if self.account('GET', path):
             return
-        if path.endswith('/admin.html'):
+        if self.is_admin_page():
             user = accounts.who(self.token())
             if accounts.role_of(user) != 'admin':          # 관리자가 아니면 관리자 화면을 주지 않아요
                 self.send_response(302)
