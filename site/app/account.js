@@ -84,6 +84,7 @@ function openLogin(tab){
     if(!/^[A-Za-z0-9_]{4,20}$/.test(username)) return $('accErr').textContent='아이디는 영문, 숫자, _ 로 4~20자예요';
     if(password.length<8) return $('accErr').textContent='비밀번호는 8자 이상이에요';
     $('accGo').disabled=true; $('accErr').textContent='';
+    $('accPw').value='';      // 보낸 뒤에는 화면(입력칸)에 비밀번호를 남기지 않아요. 틀리면 다시 입력해요
     try{
       const d=await api(join?'/api/signup':'/api/login',{method:'POST',body:JSON.stringify({username,password})});
       ACC.user={username:d.username, role:d.role==='admin'?'admin':'user'}; writeMode('user'); showAcc(); await loadRecords(); closeSheet(); next();
