@@ -1,4 +1,7 @@
-"""AI 추천 테스트 서버. 내 컴퓨터(127.0.0.1)에서만 열려요.
+"""AI 테스트 서버. 내 컴퓨터(127.0.0.1)에서만 열려요.
+
+/api/recommend  취향 추천 (prompts/taste-recommend-prompt.md)
+/api/chat       숨비에게 묻기 대화창 (prompts/system-prompt.md)
 
 화면 ─POST /api/recommend→ 이 서버 ─요청 파일→ AI 역할(worker.py) ─답 파일→ 이 서버 ─→ 화면
 실제 AI 서비스나 비밀 키는 쓰지 않아요.
@@ -79,6 +82,87 @@ def check_answer(job, ans):
     return next((e for e in errs if e), None)
 
 
+NEEDS = ('spot', 'level', 'day')
+
+
+def spot_info(s, lv, sea):
+    """AI에게 보여 줄 스팟 자료 한 개. 출처와 앱 연결 값은 빼요."""
+    c = {k: v for k, v in s.items() if k not in ('src', 'app', 'check')}
+    e = sea.get(s['id']) or {}
+    st = e.get('st') if e.get('st') in STATE else None
+    c['바다 상태'] = f"{STATE[st]} · {str(e.get('why', ''))[:80]}" if st else '예보 없음'
+    num = lambda k: e.get(k) if isinstance(e.get(k), (int, float)) else None
+    if num('sst') is not None:
+        c['수온'] = f"약 {num('sst'):.0f}°"
+    if num('vis') is not None:
+        c['예상 시야'] = f"약 {num('vis'):.0f}m (파고·바람·조류로 계산한 추정치)"
+    if num('cur') is not None:
+        c['조류'] = '세요' if num('cur') >= .5 else '약해요' if num('cur') < .3 else '보통'
+    c['경험에 맞음'] = s['level'] in LEVELS[lv]
+    c['확인 필요'] = s.get('check') or {}
+    return c
+
+
+def build_chat(body):
+    """대화창이 보낸 조건을 확인하고, AI가 볼 자료를 spots.json에서 다시 꺼내요."""
+    by = {s['id']: s for s in spots()}
+    lv, day, need = body['lv'], body.get('day'), body['need']
+    if lv not in LEVELS or day not in (None, 'today', 'tom'):
+        raise ValueError('경험이나 날 값이 이상해요')
+    if not isinstance(need, list) or any(n not in NEEDS for n in need):
+        raise ValueError('빠진 조건 값이 이상해요')
+    ids = lambda k, n: [i for i in body.get(k) or [] if i in by][:n]
+    sea, spot = body.get('sea') or {}, body.get('spot')
+    if spot is not None and spot not in by:
+        raise ValueError('없는 스팟이에요')
+    return {'id': uuid.uuid4().hex[:12], '종류': 'chat',
+            '질문': str(body.get('msg', ''))[:80],
+            '경험': WORDS['lv'][lv] + ('' if body.get('lvKnown') else ' (아직 사용자가 고르지 않음)'),
+            '날': {'today': '오늘', 'tom': '내일', None: '아직 모름'}[day],
+            '빠진 조건': need,
+            '고를 수 있는 스팟': [{'id': i, 'name': by[i]['name']} for i in ids('choices', 3)],
+            '스팟': spot_info(by[spot], lv, sea) if spot else None,
+            '질문 종류': [str(k)[:10] for k in body.get('kinds') or []][:5],
+            '자료에 없는 곳': str(body.get('odd') or '')[:20],
+            '자료에 없는 질문': body.get('noData') is True,
+            '대안 후보': [spot_info(by[i], lv, sea) for i in ids('alts', 3)],
+            '예시 날씨': body.get('fake') is True}
+
+
+def check_chat(job, ans):
+    """대화 답이 약속한 모양인지 확인해요."""
+    if not isinstance(ans, dict):
+        return 'JSON 객체가 아니에요'
+    def text(v, n, name):
+        if not isinstance(v, str) or not v.strip():
+            return f'{name}이(가) 비었어요'
+        if len(v) > n:
+            return f'{name}이(가) 너무 길어요({len(v)}자, {n}자까지)'
+        if '<' in v or '\n' in v:
+            return f'{name}에 HTML이나 줄바꿈이 있어요'
+    need = job['빠진 조건']
+    if ans.get('type') == 'ask':
+        if not need:
+            return '빠진 조건이 없으니 되묻지 말고 result로 답해요'
+        if ans.get('need') != need[0]:
+            return f"되물을 조건은 '{need[0]}'예요"
+        return text(ans.get('say'), 90, 'say')
+    if ans.get('type') != 'result':
+        return "type은 'ask'나 'result'여야 해요"
+    if need and not job['자료에 없는 곳']:
+        return f"'{need[0]}'을(를) 먼저 되물어야 해요"
+    sid = job['스팟']['id'] if job['스팟'] else None
+    if ans.get('spot') != sid:
+        return f'spot은 {sid!r}이어야 해요'
+    alt_ids = {c['id'] for c in job['대안 후보']}
+    alts = ans.get('alts')
+    if not isinstance(alts, list) or len(alts) > 2 or any(a not in alt_ids for a in alts) or len(set(alts)) != len(alts):
+        return 'alts는 대안 후보 안에서 2곳까지예요'
+    if not isinstance(ans.get('no_data'), bool) or not isinstance(ans.get('firm'), bool):
+        return 'no_data와 firm은 true나 false예요'
+    return text(ans.get('answer'), 300, 'answer')
+
+
 def write(path, data):
     tmp = path.with_suffix('.tmp')
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding='utf-8')
@@ -118,26 +202,27 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if not self.local() or self.path != '/api/recommend':
+        if not self.local() or self.path not in ('/api/recommend', '/api/chat'):
             return self.send_error(403)
         try:
             n = int(self.headers.get('Content-Length', 0))
             if n > 60000:
                 raise ValueError('요청이 너무 커요')
-            job = build_job(json.loads(self.rfile.read(n)))
+            body = json.loads(self.rfile.read(n))
+            job = build_chat(body) if self.path == '/api/chat' else build_job(body)
         except (ValueError, KeyError, TypeError, AttributeError) as e:
             return self.send_json(400, {'error': str(e)})
         if not BEAT.exists() or time.time() - BEAT.stat().st_mtime > WAIT:
             return self.send_json(503, {'error': 'AI 역할이 쉬고 있어요'})
         req, ans = BOX / f"{job['id']}.req.json", BOX / f"{job['id']}.ans.json"
         write(req, job)
-        print('요청', job['id'], job['취향'], '후보', len(job['후보']), flush=True)
+        print('요청', job['id'], job.get('취향') or job['질문'], flush=True)
         t = time.time()
         try:
             while time.time() - t < WAIT:
                 if ans.exists():
                     data = json.loads(ans.read_text(encoding='utf-8'))
-                    print('답', job['id'], f'{time.time() - t:.0f}초', [p['id'] for p in data['picks']], flush=True)
+                    print('답', job['id'], f'{time.time() - t:.0f}초', data.get('type') or [p['id'] for p in data['picks']], flush=True)
                     return self.send_json(200, data)
                 time.sleep(.3)
             print('시간 초과', job['id'], flush=True)
