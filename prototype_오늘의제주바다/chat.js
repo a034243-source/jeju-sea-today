@@ -1,5 +1,6 @@
-/* 오늘의 제주 바다 · 숨비에게 스팟 묻기 (챗봇)
-   인사 → 질문 받기 → 저장된 정보로 답하기. AI가 아니라 정해진 규칙으로 답해요.
+/* 오늘의 제주 바다 · 숨비에게 스팟 묻기 (AI Agent처럼 일해요)
+   인사 → 빠진 조건(스팟·경험·날) 되묻기 → 결과 카드. 맞지 않으면 가까운 대안을 보여 줘요.
+   AI 테스트 서버(localhost, ?ai=1)가 답하면 AI의 말을, 아니면 같은 흐름을 정해진 규칙과 버튼으로 보여 줘요. 프롬프트: prompts/system-prompt.md
    쓰는 자료: spots.js(SPOTS), chat-data.js(별명·되묻기), index.html(EVAL·LEVELS·suit·SPECIES), taste.js(spotSea)
    자료에 없는 것은 지어내지 않고 "자료에 없어요"라고 말해요. 안전 판단은 바꾸지 않아요. */
 (function(){
@@ -147,9 +148,36 @@ function compare(a,b){
     ${row('입수',s=>s.entry)}${row('지형',s=>list(s.terrain))}</table><p>🔎는 확인이 필요한 값이에요.</p>`;
 }
 
+/* ---------- 되물을 조건과 대안 ---------- */
+// 결과를 보여 주기 전에 꼭 알아야 하는 것: 스팟 → 경험 → 날. 빠진 것만 하나씩 되물어요
+const ctx={spot:null,day:null,lvKnown:false,q:null,wait:null};
+const STW={best:'추천',ok:'가능',care:'주의',stop:'쉬어요'};
+const hasTom=()=>!!SETS.tom;
+const SEA_Q=['today','temp','vis','current','level'];
+const LV_WORD=[['intro',/처음|체험|자격없|안해봤/],['ow',/오픈워터|ow|초급/],['aow',/어드밴스|aow|그이상|레스큐|강사/]];
+function missing(kinds){
+  const m=[];
+  if(!ctx.spot) m.push('spot');
+  if(!ctx.lvKnown) m.push('level');
+  if(!ctx.day&&hasTom()&&(!kinds.length||kinds.some(k=>SEA_Q.includes(k)))) m.push('day');
+  return m;
+}
+function setDay(d){ ctx.day=d; if(DAY!==d){ DAY=d; showSrc(); render(); } }
+function stOf(s){ const r=window.spotSea&&window.spotSea(s); return !r?null:r.stop?'stop':r.e?r.e.st:'none'; }
+function problem(s){ return s.level==='상급'?'hard':!fit(s)?'level':stOf(s)==='stop'?'stop':''; }
+// 가까운 대안: 내 경험에 맞고 그날 쉬지 않는 곳 중, 같은 지역과 비슷한 지형·생물을 먼저 골라요
+function alts(s,n=2){
+  const words=x=>[...x.terrain,...Object.values(x.life).flat()].filter(w=>!/뿔소라|전복/.test(w)), T=new Set(s?words(s):[]);
+  return SPOTS.filter(x=>x!==s&&fit(x)&&stOf(x)!=='stop').map(x=>{ const st=stOf(x);
+    return {x,v:(s&&x.area===s.area?10:0)+words(x).filter(w=>T.has(w)).length*2+(st==='best'?2:st==='ok'?1:st==='care'?-2:st==='none'?-1:0)-Object.keys(x.check).length*.3}; })
+    .sort((a,b)=>b.v-a.v).slice(0,n).map(a=>a.x);
+}
+const plain=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.trim(); };
+
 /* ---------- 화면 ---------- */
-const ctx={spot:null,wait:null};      // 지금 이야기하는 스팟, 되묻고 기다리는 질문
 let busy=false;
+const AI_ON=['localhost','127.0.0.1'].includes(location.hostname)&&new URLSearchParams(location.search).has('ai');      // 테스트 서버에서만 AI를 불러요
+let aiNoted=false;
 function frame(){
   box.innerHTML=`<div class="cw">
     <div class="tt"><span></span><b>숨비에게 묻기</b><button class="tb r" id="cClose">닫기</button></div>
@@ -158,7 +186,7 @@ function frame(){
     <form class="cin" id="cForm"><label class="sr" for="cText">숨비 삼촌에게 물어볼 말</label>
       <input id="cText" maxlength="80" autocomplete="off" enterkeyhint="send" placeholder="예: 콧구멍은 뭘 봐요?">
       <button class="csend" aria-label="보내기">↑</button></form>
-    <p class="cfine">스팟 30곳 자료로만 답해요. 들어갈지는 다이빙센터와 강사가 정해요.</p></div>`;
+    <p class="cfine">스팟 30곳 자료로만 답해요${AI_ON?' · AI 테스트 중':''}. 들어갈지는 다이빙센터와 강사가 정해요.</p></div>`;
   $('cClose').onclick=()=>history.back();
   $('cLv').onclick=openLevel;
   $('cForm').onsubmit=e=>{ e.preventDefault(); const t=$('cText').value.trim(); if(!t||busy) return; $('cText').value=''; ask(t); };
@@ -168,13 +196,15 @@ function showLv(){ if($('cLvNow')) $('cLvNow').textContent=`${LEVELS[LV].name} �
 const log=()=>$('cLog');
 function scroll(){ const l=log(); l.scrollTop=l.scrollHeight; }
 function me(t){ log().insertAdjacentHTML('beforeend',`<div class="cm me"><p>${esc(t)}</p></div>`); scroll(); }
-// 숨비 말 한 개: 글, 카드, 버튼
-function bot(html,{mood='happy',card='',chips=[]}={}){
-  const id='c'+Math.random().toString(36).slice(2,8);
-  log().insertAdjacentHTML('beforeend',`<div class="cm bot"><div class="cav">${sumbiSVG(mood)}</div><div class="cb"><small>숨비 삼촌</small>${html}</div></div>
+// 숨비 말 한 개: 글, 카드, 버튼. ai=true면 AI가 쓴 말이에요
+function bot(html,{mood='happy',card='',chips=[],ai=false,tag=true}={}){
+  $('cTyping')&&$('cTyping').remove();
+  const id='c'+Math.random().toString(36).slice(2,8), who=AI_ON&&tag?(ai?' · AI':' · 규칙'):'';
+  log().insertAdjacentHTML('beforeend',`<div class="cm bot"><div class="cav">${sumbiSVG(mood)}</div><div class="cb"><small>숨비 삼촌${who}</small>${html}</div></div>
     ${card}${chips.length?`<div class="chips cchips" id="${id}">${chips.map((c,i)=>`<button data-i="${i}">${esc(c[0])}</button>`).join('')}</div>`:''}`);
-  if(chips.length) $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{ const c=chips[+b.dataset.i]; $(id).remove(); c[1](); });
+  if(chips.length) $(id).querySelectorAll('button').forEach(b=>b.onclick=()=>{ if(busy) return; const c=chips[+b.dataset.i]; c[1](c[0]); });
   log().querySelectorAll('.ccard [data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go,b.dataset.s));
+  log().querySelectorAll('[data-alt]').forEach(b=>b.onclick=()=>{ if(busy) return; const s=BY_ID[b.dataset.alt]; step(s.name,()=>{ ctx.spot=s; next(); }); });
   scroll();
 }
 function go(what,id){
@@ -182,69 +212,143 @@ function go(what,id){
   if(what==='spot') openSpot(id);
   else { if(s.app[1]) PICK[s.app[0]]=s.app[1]; openSheet(s.app[0]); }
 }
+// 결과 카드: 내 경험, 그날 바다, 볼 것, 수심을 한눈에
 function card(s){
-  const ok=fit(s), tag=s.level==='상급'?'상급이라 그림과 자료로만 봐요':ok?`${lvName()}도 갈 수 있어요`:`${lvName()}에겐 어려워요${s.app?' · 3D로만 보기':''}`;
+  const ok=fit(s)&&s.level!=='상급', st=stOf(s), fake=MODE!=='live'||/실패/.test(SRC)?' (예시 날씨)':'';
+  const see=[...s.life.fish,...s.life.coral,...s.life.plant,...s.life.etc], n=Object.keys(s.check).length;
+  const sea=!st?['예보 받는 중','']:st==='none'?['예보 없음 · 센터에 물어봐요','']:[STW[st]+fake,ST[st][1]];
+  const row=(k,v,c='')=>`<li><span>${k}</span><b${c?` style="color:${c}"`:''}>${v}</b></li>`;
   return `<div class="ccard">${spotPic(s)}<h3>${s.name}</h3>
-    <p class="meta">${s.area} · ${s.level}${s.check.level?' 🔎':''} · ${s.entry} 입수 · ${s.depth.every(x=>x==null)?'수심 자료 없음':depthText(s)}</p>
-    <p class="cfit ${ok&&s.level!=='상급'?'ok':'no'}">${tag}</p>
-    <div class="cbtn"><button class="ghost" data-go="spot" data-s="${s.id}">스팟 안내 보기</button>${s.app?`<button class="ghost" data-go="dive" data-s="${s.id}">오늘 바다와 3D</button>`:''}</div></div>`;
+    <p class="meta">${s.area} · ${s.level}${s.check.level?' 🔎':''} · ${s.entry} 입수</p>
+    <ul class="crow">${row('내 경험',s.level==='상급'?'상급이라 권하지 않아요':ok?`${LEVELS[LV].name}도 갈 수 있어요`:`${LEVELS[LV].name}에겐 어려워요`,ok?'var(--best)':'#A33B37')}
+      ${row(`${dayWord()} 바다`,sea[0],sea[1])}${row('볼 수 있는 것',see.length?list(see.slice(0,3)):'뿔소라, 전복')}
+      ${row('수심',s.depth.every(x=>x==null)?'자료 없음':depthText(s).replace('수심 ',''))}</ul>
+    ${n?`<p class="cck">🔎 확인 필요 ${n}개는 강사에게 물어봐요</p>`:''}
+    <div class="cbtn"><button class="ghost" data-go="spot" data-s="${s.id}">스팟 안내 보기</button>${s.app?`<button class="ghost" data-go="dive" data-s="${s.id}">${dayWord()} 바다와 3D</button>`:''}</div></div>`;
 }
-const SAMPLE=[['콧구멍은 뭘 봐요?'],['섶섬 작은 한개창, 처음이어도 돼요?'],['문섬 새끼섬 얼마나 깊어요?'],['비양도 꽃동산은 비 와도 돼요?']];
+const altCards=a=>`<div class="calts">${a.map(x=>{ const st=stOf(x);
+  return `<button data-alt="${x.id}">${spotPic(x).replace(/<p[^>]*>.*?<\/p>/,'')}<b>${x.name}</b><span>${x.area} · ${x.level} · ${dayWord()} ${st&&st!=='none'?STW[st]:'예보 없음'}</span></button>`; }).join('')}</div>`;
+const SAMPLE=[['콧구멍은 뭘 봐요?'],['섶섬 작은 한개창, 처음이어도 돼요?'],['문섬 새끼섬 오늘 어때요?'],['비양도 꽃동산은 비 와도 돼요?']];
+const sampleChips=()=>[...SAMPLE.map(q=>[q[0],l=>ask(l)]),['바다 고르기',l=>step(l,()=>{ ctx.q={t:'',kinds:[]}; next(); })]];
 const about=s=>[[`뭘 볼 수 있어요?`],[`얼마나 깊어요?`],[`제 경험으로 가도 돼요?`],[`${dayWord()} 바다는 어때요?`]].map(q=>[q[0],()=>ask(q[0],s,q[0])]);
-function picker(then){
-  const areas=[...new Set(SPOTS.map(s=>s.area))];
-  bot('어느 쪽 바다예요?',{chips:areas.map(a=>[a,()=>bot(`${a} 스팟이에요. 하나 골라요.`,{chips:SPOTS.filter(s=>s.area===a).map(s=>[s.name,()=>then(s)])})])});
+
+/* ---------- 되묻기 (AI가 없어도 같은 흐름이 버튼으로 돌아요) ---------- */
+const ASKQ={spot:'어느 바다가 궁금해요? 이름을 쓰거나 아래에서 골라요.',level:'다이빙해 본 적 있수과? 경험에 맞춰 알려 줄게요.',day:'언제 들어갈 생각이우꽈? 그날 바다로 봐 줄게요.'};
+function askFor(need,say,choices=[],ai=false){
+  ctx.wait=need;
+  if(need==='spot'&&choices.length) return bot(say,{ai,chips:choices.map(i=>[BY_ID[i].name,l=>step(l,()=>{ ctx.spot=BY_ID[i]; next(); })])});
+  if(need==='spot'){ const areas=[...new Set(SPOTS.map(s=>s.area))];
+    return bot(say||ASKQ.spot,{ai,chips:areas.map(a=>[a,l=>step(l,()=>bot(`${a} 바다예요. 하나 골라요.`,{chips:SPOTS.filter(s=>s.area===a).map(s=>[s.name,l2=>step(l2,()=>{ ctx.spot=s; next(); })])}))])}); }
+  if(need==='level') return bot(say||ASKQ.level,{ai,chips:Object.keys(LEVELS).map(k=>[LEVELS[k].name,l=>step(l,()=>{ setLevel(k); next(); })])});
+  return bot(say||ASKQ.day,{ai,chips:[['오늘',l=>step(l,()=>{ setDay('today'); next(); })],['내일',l=>step(l,()=>{ setDay('tom'); next(); })]]});
 }
+function setLevel(k){ ctx.lvKnown=true; if(LV!==k) setLv(k); }
+// 버튼을 누르면: 지난 버튼을 치우고, 내 말로 남기고, 잠깐 생각한 뒤 이어 가요
+function step(label,then){
+  log().querySelectorAll('.cchips').forEach(c=>c.remove());
+  me(label); typing(); setTimeout(async()=>{ await then(); busy=false; },matchMedia('(prefers-reduced-motion:reduce)').matches?0:350);
+}
+function typing(){ busy=true; log().insertAdjacentHTML('beforeend','<div class="cm bot typing" id="cTyping"><div class="cav">'+sumbiSVG('happy')+'</div><div class="cb"><i></i><i></i><i></i></div></div>'); scroll(); }
+// 되물은 조건을 채웠으면 처음 질문을 이어 가요
+function next(){ const q=ctx.q||{t:'',kinds:[]}; return decide({t:q.t,kinds:q.kinds,need:need(q.kinds,q.noData),choices:[],noData:q.noData}); }
+const need=(kinds,noData)=>missing(kinds).filter(n=>!(noData&&n==='day'));      // 자료에 없는 질문엔 날을 묻지 않아요
 
 /* ---------- 묻고 답하기 ---------- */
 function ask(t,spot,label){
-  log().querySelectorAll('.cchips').forEach(c=>c.remove());      // 지난 버튼은 치워요
-  me(label||(spot?`${spot.name}, ${t}`:t));
-  busy=true; log().insertAdjacentHTML('beforeend','<div class="cm bot typing" id="cTyping"><div class="cav">'+sumbiSVG('happy')+'</div><div class="cb"><i></i><i></i><i></i></div></div>'); scroll();
-  setTimeout(()=>{ $('cTyping')&&$('cTyping').remove(); busy=false; reply(t,spot); },matchMedia('(prefers-reduced-motion:reduce)').matches?0:450);
+  log().querySelectorAll('.cchips').forEach(c=>c.remove());
+  me(label||(spot?`${spot.name}, ${t}`:t)); typing();
+  setTimeout(async()=>{ await handle(t,spot); busy=false; },matchMedia('(prefers-reduced-motion:reduce)').matches?0:450);
 }
-function reply(t,spot){
+async function handle(t,spot){
   const k=KEY(t);
-  for(const [,re,mood,msg] of FIXED) if(re.test(k)) return bot(msg,{mood});
-  const hit=spot?[{스팟:[spot.id],말:spot.name}]:findSpots(t), kinds=ASK.filter(([,re])=>re.test(k)).map(a=>a[0]);
-  if(!hit.length&&HELLO.test(k)) return bot('반갑수다! 궁금한 스팟 이름과 함께 물어봐요.',{chips:SAMPLE.map(q=>[q[0],()=>ask(q[0])])});
-  const odd=unknownPlace(t,hit);
-  if(odd) return bot(`‘${esc(odd)}’${J(odd,'은','는').slice(odd.length)} 제 자료 30곳에 없는 바다우다. 없는 걸 지어내서 말할 순 없어요.`,{mood:'worry',chips:[['자료에 있는 스팟 고르기',()=>picker(s=>ask(t,s,s.name))]]});
-  // 두 스팟을 견줘 달라고 할 때
-  const two=hit.filter(h=>h.스팟.length===1);
+  for(const [,re,mood,msg] of FIXED) if(re.test(k)) return bot(msg,{mood});      // 안전과 자료 밖 질문은 늘 정해진 말로
+  if(ctx.wait==='level'){ const w=LV_WORD.find(([,re])=>re.test(k)); if(w){ setLevel(w[0]); return next(); } }
+  const hit=spot?[{스팟:[spot.id],말:spot.name}]:findSpots(t);
+  let kinds=ASK.filter(([,re])=>re.test(k)).map(a=>a[0]);
+  if(!hit.length&&!kinds.length&&HELLO.test(k)) return bot('반갑수다! 궁금한 바다를 말해 줘요.',{chips:sampleChips()});
+  if(/내일/.test(k)&&hasTom()) setDay('tom'); else if(/오늘|지금/.test(k)) setDay('today');
+  const answering=ctx.wait&&ctx.q;                       // 되물은 것에 글로 답한 말
+  if(answering&&!kinds.filter(x=>!['today','level'].includes(x)).length) kinds=ctx.q.kinds;
+  const odd=unknownPlace(t,hit), two=hit.filter(h=>h.스팟.length===1), many=hit.find(h=>h.스팟.length>1);
   if(kinds.includes('compare')&&two.length>=2&&two[0].스팟[0]!==two[1].스팟[0]){
-    const [a,b]=[BY_ID[two[0].스팟[0]],BY_ID[two[1].스팟[0]]]; ctx.spot=a;
+    const [a,b]=[BY_ID[two[0].스팟[0]],BY_ID[two[1].스팟[0]]]; ctx.spot=a; ctx.wait=null;
     return bot(compare(a,b),{card:card(a)+card(b)});
   }
-  // 여러 곳이 맞는 이름이면 되물어요
-  const many=hit.find(h=>h.스팟.length>1);
-  if(many&&!two.length){
-    const q=CHAT_DATA.되묻기[many.말]||`${J(many.말,'은','는')} 여러 곳이 있수다. 어느 쪽이우꽈?`;
-    return bot(q.replace(/\s*\(.*\)$/,''),{chips:many.스팟.map(i=>[BY_ID[i].name,()=>ask(t,BY_ID[i],BY_ID[i].name)])});
-  }
-  const s=two.length?BY_ID[two[0].스팟[0]]:ctx.spot;
-  if(!s){
-    if(kinds.length||GENERIC.test(k)) return bot('어느 스팟이 궁금해요? 이름을 알려 주거나 아래에서 골라요.',{chips:[['스팟 고르기',()=>picker(x=>ask(t,x,x.name))]]});
-    return bot('그건 제가 모르는 이야기우다. 제주 다이빙 스팟 이야기만 할 수 있어요.',{mood:'worry',chips:SAMPLE.map(q=>[q[0],()=>ask(q[0])])});
-  }
-  const fresh=s!==ctx.spot; ctx.spot=s;
+  if(odd){ ctx.spot=null; ctx.q={t,kinds}; return decide({t,kinds,odd,need:[],choices:[]}); }
+  if(!hit.length&&!ctx.spot&&!kinds.length&&!GENERIC.test(k)&&!answering)
+    return bot('그건 저장된 정보에는 없어요. 제주 다이빙 스팟 이야기만 할 수 있수다.',{mood:'worry',chips:sampleChips()});
+  let choices=[], say='';
+  if(two.length) ctx.spot=BY_ID[two[0].스팟[0]];
+  else if(many){ ctx.spot=null; choices=many.스팟; say=(CHAT_DATA.되묻기[many.말]||`${J(many.말,'은','는')} 여러 곳이 있수다. 어느 쪽이우꽈?`).replace(/\s*\(.*\)$/,''); }
+  const rest=two.reduce((r,h)=>r.split(KEY(h.말)).join(''),k).replace(/[?!.~,·]/g,'').replace(/^(은|는|이|가|에|의|도)/,'');      // 스팟 이름을 빼고 남은 말
+  const noData=!kinds.length&&!answering&&!GENERIC.test(k)&&(two.length?rest.length>=2:!!ctx.spot);
+  ctx.q={t,kinds,noData};
+  return decide({t,kinds,need:need(kinds,noData),choices,say,noData});
+}
+// AI가 있으면 AI에게, 없거나 답이 없으면 같은 흐름을 규칙으로
+async function decide(p){
+  if(await aiTurn(p)) return;
+  if(AI_ON&&!aiNoted){ aiNoted=true; bot('AI가 답하지 않아서 정해진 규칙으로 이어 갈게요.',{mood:'worry'}); }
+  if(p.odd) return noPlace(p.odd);
+  if(p.need.length) return askFor(p.need[0],p.need[0]==='spot'?p.say:'',p.choices);
+  ctx.wait=null; result(ctx.spot,p.kinds,p.noData);
+}
+function result(s,kinds,noData){
   const use=kinds.filter(x=>x!=='compare'&&A[x]&&!(x==='look'&&(kinds.includes('turtle')||kinds.includes('coral')))).slice(0,3);
-  if(!use.length){
-    if(two.length&&(GENERIC.test(k)||KEY(t).length<=KEY(two[0].말).length+6)) return bot(A.overview(s),{card:card(s),chips:about(s)});
-    if(!two.length) return bot('그건 제 자료에 없는 이야기우다. 지어내서 말할 순 없어요.<p>스팟의 생물, 지형, 수심, 난이도, 바다 상태 같은 걸 물어봐 줘요.</p>',{mood:'worry',chips:about(s)});
-    return bot(`그건 ${named(s)} 자료에 없어요. 지어내서 말할 순 없으니 다이빙센터에 물어봐요.`,{mood:'worry',card:fresh?card(s):'',chips:about(s)});
-  }
-  const firm=use.includes('level')&&(!fit(s)||s.level==='상급');
-  const next=about(s).filter((c,i)=>!use.includes(['look','depth','level','today'][i]));      // 아직 안 물어본 것만
-  bot(use.map(x=>`<div class="cpart">${A[x](s)}</div>`).join(''),{mood:firm?'firm':'happy',card:fresh||use.includes('dive3d')?card(s):'',chips:next});
+  const html=noData?`그건 저장된 정보에는 없어요. 지어내서 말할 순 없수다.<p>대신 ${N(s,'은','는')} 아는 만큼 정리해 줄게요.</p>`
+    :use.length?use.map(x=>`<div class="cpart">${A[x](s)}</div>`).join(''):`${N(s,'은','는')} ${s.intro}.${s.check.intro?CK:''}`;
+  const p=problem(s);
+  bot(html,{mood:p?'firm':noData?'worry':'happy',card:card(s),chips:p?[]:nextChips(s,use)});
+  if(p) altsFor(s,p);
+}
+function nextChips(s,use){
+  const c=about(s).filter((x,i)=>!use.includes(['look','depth','level','today'][i]));
+  if(hasTom()){ const o=DAY==='today'?'tom':'today'; c.push([`${o==='tom'?'내일':'오늘'} 바다로 보기`,l=>step(l,()=>{ setDay(o); next(); })]); }
+  return c;
+}
+function altsFor(s,p){
+  const a=alts(s), why={hard:`${N(s,'은','는')} 상급이라 누구에게도 권하지 않아요.`,level:`${lvName()}에게 ${N(s,'은','는')} 아직 어려운 곳이우다.`,stop:`${dayWord()} ${s.name} 쪽 바다는 쉬어요.`}[p];
+  if(!a.length) return bot(`${why} 자료 안에서 대신 갈 만한 곳도 찾지 못했어요.${p==='stop'&&DAY==='today'&&hasTom()?' 내일 바다를 볼까요?':' 3D나 그림으로 먼저 둘러봐요.'}`,{mood:'worry',chips:p==='stop'&&DAY==='today'&&hasTom()?[['내일 바다로 보기',l=>step(l,()=>{ setDay('tom'); next(); })]]:[]});
+  const same=a.every(x=>x.area===s.area);
+  bot(`${why} 대신 가까운 곳은 어때요?<p>${same?`같은 ${s.area} 바다`:'내 경험에 맞는 바다'} 중에 ${dayWord()} 쉬지 않고 비슷한 걸 볼 수 있는 곳이에요. 눌러서 똑같이 물어볼게요.</p>`,{card:altCards(a)});
+}
+function noPlace(odd){
+  const a=alts(null);
+  bot(`‘${esc(odd)}’${J(odd,'은','는').slice(odd.length)} 저장된 정보에는 없는 바다우다. 없는 걸 지어내서 말할 순 없어요.${a.length?`<p>대신 자료 안에서 ${lvName()}에게 맞고 ${dayWord()} 바다가 괜찮은 곳이에요.</p>`:''}`,
+    {mood:'worry',card:a.length?altCards(a):'',chips:[['다른 바다 고르기',l=>step(l,()=>{ ctx.spot=null; next(); })]]});
+}
+
+/* ---------- AI 연결 (테스트 서버 /api/chat) ---------- */
+// 앱이 조건과 후보를 정리해 보내면, AI는 되물을지 결과를 보여 줄지 정해 말만 써요. 버튼과 카드는 앱이 만들어요
+async function aiTurn(p){
+  if(!AI_ON) return false;
+  const altList=p.odd?alts(null,3):ctx.spot&&problem(ctx.spot)?alts(ctx.spot,3):[];
+  const ids=[...new Set([ctx.spot&&ctx.spot.id,...p.choices,...altList.map(x=>x.id)].filter(Boolean))], sea={};
+  ids.forEach(id=>{ const s=BY_ID[id], st=stOf(s); if(st&&st!=='none'){ const e=spotSea(s).e; sea[id]={st,why:plain(spotSea(s).line[1]).slice(0,80),...(e?{sst:+e.d.sst,vis:+e.vis,cur:+e.d.cur}:{})}; } });
+  try{
+    const ctl=new AbortController(), tm=setTimeout(()=>ctl.abort(),150000);
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},signal:ctl.signal,body:JSON.stringify({
+      msg:p.t.slice(0,80),lv:LV,lvKnown:ctx.lvKnown,day:ctx.day||(hasTom()?null:DAY),need:p.need,choices:p.choices,spot:ctx.spot&&ctx.spot.id,
+      kinds:p.kinds,odd:p.odd||'',noData:!!p.noData,alts:altList.map(x=>x.id),sea,fake:MODE!=='live'||/실패/.test(SRC)})});
+    clearTimeout(tm);
+    if(!res.ok) return false;
+    const a=await res.json();
+    if(a.type==='ask'){ askFor(a.need,esc(a.say),p.choices,true); return true; }
+    ctx.wait=null;
+    const s=a.spot&&BY_ID[a.spot], al=(a.alts||[]).map(i=>BY_ID[i]);
+    bot(esc(a.answer),{ai:true,mood:a.firm?'firm':a.no_data?'worry':'happy',card:s?card(s):'',chips:s&&!al.length?nextChips(s,[]):al.length?[]:sampleChips()});
+    if(al.length) bot('눌러 보면 똑같이 물어볼게요.',{ai:true,card:altCards(al)});
+    return true;
+  }catch(e){ return false; }
 }
 
 /* ---------- 열고 닫기 ---------- */
 function show(spot){
   box.hidden=false; document.body.classList.add('tasting');
-  frame(); ctx.spot=null;
-  if(spot){ ctx.spot=spot; bot(`혼저옵서예! ${N(spot,'이','가')} 궁금하우꽈? 제 자료로 아는 만큼 알려 줄게요.`,{card:card(spot),chips:about(spot)}); }
-  else bot('혼저옵서예! 숨비 삼촌이우다. 궁금한 다이빙 스팟을 물어봐요.<p>제 자료에 있는 스팟 30곳 이야기만 할 수 있어요. 모르는 건 모른다고 말할게요.</p>',{chips:SAMPLE.map(q=>[q[0],()=>ask(q[0])])});
+  frame(); Object.assign(ctx,{spot:spot||null,day:null,q:null,wait:null});
+  try{ ctx.lvKnown=!!localStorage.getItem('jejuSea.lv')||new URLSearchParams(location.search).has('lv'); }catch(e){ ctx.lvKnown=false; }
+  if(spot){ ctx.q={t:'',kinds:[]}; bot(`혼저옵서예! ${N(spot,'이','가')} 궁금하우꽈? 제 자료로 아는 만큼 알려 줄게요.`,{tag:false,card:card(spot),chips:about(spot)}); }
+  else bot('혼저옵서예! 숨비 삼촌이우다. 궁금한 바다를 말해 줘요.<p>필요한 것만 몇 가지 되묻고, 스팟 30곳 자료 안에서 정리해 줄게요. 모르는 건 모른다고 말할게요.</p>',{tag:false,chips:sampleChips()});
 }
 function hide(){ box.hidden=true; box.innerHTML=''; if($('taste').hidden) document.body.classList.remove('tasting'); }
 function openChat(id){
@@ -257,7 +361,7 @@ addEventListener('popstate',e=>{
   if($('sheet').classList.contains('on')){ closeSheet(); history.pushState({c:1},''); return; }   // 안내가 펼쳐져 있으면 안내만 닫아요
   if(!(e.state&&e.state.c)) hide();
 });
-const oldLv=setLv; setLv=v=>{ oldLv(v); showLv(); };      // 경험을 바꾸면 위 표시도 바꿔요
+const oldLv=setLv; setLv=v=>{ oldLv(v); ctx.lvKnown=true; showLv(); };      // 경험을 바꾸면 위 표시도 바꿔요
 window.openChat=openChat;
 document.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat());
 if(history.state&&history.state.c) history.replaceState(null,'');
