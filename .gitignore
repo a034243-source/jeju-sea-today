@@ -25,3 +25,6 @@ node_modules/
 
 # Python 실행 캐시
 __pycache__/
+
+# 가입자와 기록 (내 컴퓨터 테스트 서버에서만 써요)
+test-server/private/
