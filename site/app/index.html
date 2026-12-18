@@ -231,6 +231,46 @@
   .tr li+li{margin-top:3px}
   .tn{margin-top:14px; padding:11px 13px; border-radius:12px; font-size:16px; line-height:1.5; background:color-mix(in srgb,var(--c) 10%,#fff)}
 
+  /* 숨비에게 묻기 (chat.js) */
+  .chatbtn{background:#FFF4E8; border-color:#F7D3AE}
+  .chatbtn em{color:var(--tewak)}
+  #chat{position:fixed; inset:0; z-index:15; background:#CFE3EA}
+  #chat[hidden]{display:none}
+  .cw{max-width:430px; height:100%; margin:0 auto; display:flex; flex-direction:column; padding:10px 16px calc(8px + env(safe-area-inset-bottom)); background:var(--sand)}
+  .clv{display:flex; justify-content:space-between; align-items:center; gap:8px; min-height:40px; margin-top:4px; padding:0 14px; border-radius:12px; background:#fff; font-size:14px; font-weight:700; color:var(--deep)}
+  .clv em{font-style:normal; font-weight:600; color:var(--sea); text-decoration:underline; text-underline-offset:3px}
+  .clog{flex:1; overflow:auto; overscroll-behavior:contain; padding:14px 2px 10px; display:flex; flex-direction:column; gap:10px}
+  .cm{display:flex; gap:8px; align-items:flex-start; max-width:100%}
+  .cav{width:42px; height:42px; flex:none}
+  .cb{background:#fff; border-radius:4px 18px 18px 18px; padding:10px 13px; font-size:16px; line-height:1.55; box-shadow:0 3px 10px rgba(11,57,84,.08); min-width:0}
+  .cb small{display:block; font-weight:800; color:var(--sea); font-size:12px; margin-bottom:2px}
+  .cb p,.cb .cpart+.cpart{margin-top:8px}
+  .cb ul,.cb ol{margin:6px 0 0 20px}
+  .cm.me{justify-content:flex-end}
+  .cm.me p{max-width:82%; background:var(--sea); color:#fff; border-radius:18px 4px 18px 18px; padding:10px 13px; font-size:16px; line-height:1.5}
+  .typing .cb{display:flex; gap:5px; padding:16px 14px}
+  .typing i{width:7px; height:7px; border-radius:50%; background:var(--aqua); animation:cdot 1s infinite}
+  .typing i:nth-child(2){animation-delay:.15s} .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes cdot{50%{transform:translateY(-4px); opacity:.4}}
+  @media (prefers-reduced-motion:reduce){.typing i{animation:none}}
+  .cchips{padding-left:50px}
+  .ccard{margin-left:50px; padding:12px; border-radius:18px; background:#fff; border:2px solid var(--tewak)}
+  .ccard h3{font-size:21px; letter-spacing:-.5px}
+  .ccard .meta{font-size:13.5px; color:var(--muted); margin-top:2px}
+  .cfit{margin-top:8px; font-size:14.5px; font-weight:800}
+  .cfit.ok{color:var(--best)} .cfit.no{color:#A33B37}
+  .cbtn{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .cbtn .ghost{margin-top:10px; background:var(--foam); color:var(--deep); min-height:44px; font-size:14.5px}
+  .cbtn .ghost:only-child{grid-column:1/3}
+  .cmp{width:100%; margin-top:8px; border-collapse:collapse; font-size:14px}
+  .cmp th,.cmp td{padding:6px 4px; border-top:1px solid var(--line); text-align:left; vertical-align:top}
+  .cmp th{color:var(--muted); font-weight:700; white-space:nowrap}
+  .cin{display:flex; gap:8px; padding-top:8px}
+  .cin input{flex:1; min-width:0; min-height:50px; padding:0 16px; border-radius:99px; border:2px solid var(--line); background:#fff; font:inherit; font-size:16px}
+  .cin input:focus{outline:0; border-color:var(--sea)}
+  .csend{flex:none; width:50px; height:50px; border-radius:50%; background:var(--tewak); color:var(--ink); font-size:22px; font-weight:900}
+  .cfine{font-size:12px; color:var(--muted); text-align:center; margin-top:6px}
+  .sr{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0)}
 </style>
 </head>
 <body>
@@ -251,6 +291,7 @@
   <div class="pick" id="pick" aria-live="polite"><p class="why">바다 상태를 보고 있어요…</p></div>
 
   <button class="tastebtn" id="tasteBtn"><span><b>내 취향에 맞는 바다 찾기</b>질문 4개면 숨비가 딱 하나 골라 줄게요.</span><em aria-hidden="true">›</em></button>
+  <button class="tastebtn chatbtn" data-chat><span><b>💬 숨비에게 스팟 묻기</b>"콧구멍은 뭘 봐요?"처럼 편하게 물어봐요.</span><em aria-hidden="true">›</em></button>
 
   <section>
     <h2 id="mapTitle">오늘 다른 포인트는 어때요?</h2>
@@ -287,7 +328,8 @@
       <div class="avatar" id="ansFace"></div>
       <div class="bubble" id="ansText"></div>
     </div>
-    <p class="note">※ 프로토타입은 준비된 답변이에요. 정식 버전에서는 AI가 숨비 삼촌 설정 그대로 자유롭게 대답해요.</p>
+    <button class="ghost" data-chat style="background:var(--foam);color:var(--deep);min-height:48px;margin-top:12px">💬 스팟 이름으로 직접 물어보기</button>
+    <p class="note">※ 준비된 답과 스팟 30곳 자료로만 답해요. 자료에 없는 건 모른다고 말해요.</p>
   </section>
 
   <section>
@@ -315,6 +357,7 @@
 </div>
 
 <div id="taste" role="dialog" aria-modal="true" aria-label="취향으로 바다 고르기" hidden></div>
+<div id="chat" role="dialog" aria-modal="true" aria-label="숨비 삼촌에게 스팟 묻기" hidden></div>
 <div class="dim" id="dim"></div>
 <div class="sheet" id="sheet"></div>
 
@@ -843,10 +886,12 @@ function openSpot(id){
     ${s.check.open?`<p class="fine">지금 이용할 수 있는지${ck(s,'open')} ${s.check.open}.</p>`:''}
     <p class="fine">전복, 뿔소라, 산호는 눈으로만 봐요. 가져가면 법에 걸릴 수 있어요.</p>
     ${s.app?`<button class="cta" id="spotGo">${POINTS.find(p=>p.id===s.app[0]).name} 오늘 바다와 3D 보기</button>`:'<p class="fine">오늘 바다 상태와 3D는 아직 준비 중인 스팟이에요.</p>'}
+    <button class="ghost" id="askSpot">💬 숨비에게 이 스팟 묻기</button>
     <button class="ghost" id="closeSheet">닫기</button>
     <p class="fine srcs">참고: ${src}. ‘확인 필요’는 근거 자료가 없거나 오래된 정보예요. 들어가기 전에 다이빙센터에 물어봐요.</p>`;
   $('sheet').scrollTop=0; showSheet();
   $('closeSheet').onclick=closeSheet;
+  $('askSpot').onclick=()=>{ if(!$('chat').hidden){ closeSheet(); return; } openChat(s.id); };
   if(s.app) $('spotGo').onclick=()=>{ if(s.app[1]) PICK[s.app[0]]=s.app[1]; openSheet(s.app[0]); };
 }
 (function(){
@@ -915,7 +960,7 @@ document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',
   const pid=POINTS.some(p=>p.id===q.get('p'))?q.get('p'):EVAL[0].p.id;
   if(shot==='ask') answer('where');
   if(shot==='detail') openSheet(pid);
-  if(!LEVELS[saved] && !shot && !q.has('taste') && $('taste').hidden) openLevel();   // 취향 화면이 경험을 먼저 물어봐요
+  if(!LEVELS[saved] && !shot && !q.has('taste') && !q.has('chat') && $('taste').hidden) openLevel();   // 취향 화면이 경험을 먼저 물어봐요
   if(q.has('cap')){ // 화면 캡처용: 왼쪽 정렬
     document.body.style.justifyContent='flex-start';
     const st=document.createElement('style'); st.textContent='.sheet,.sheet.on{left:0;transform:none}'; document.head.appendChild(st);
@@ -923,5 +968,7 @@ document.querySelectorAll('#scen button').forEach(b=>b.addEventListener('click',
 })();
 </script>
 <script src="taste.js"></script>
+<script src="chat-data.js"></script>
+<script src="chat.js"></script>
 </body>
 </html>
