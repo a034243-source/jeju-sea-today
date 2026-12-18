@@ -88,6 +88,7 @@
   .log .sec{font-size:12.5px;font-weight:800;color:#1479A3;margin-top:6px;line-height:24px}
   .log .fr span.lm{background:#E6F4F7;color:#0B5F7A}
   .log .fr span.tr{background:#EAF6EE;color:#1E7A4E}
+  .savemsg{margin-top:12px;font-size:13.5px;font-weight:700;color:#fff;text-align:center;max-width:380px}
   .log .stamp{font-size:11.5px;color:#5A6E7D;margin-top:4px;line-height:1.5}
   .err{max-width:420px}
   .pick{max-width:420px;width:100%;margin-top:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
@@ -300,8 +301,6 @@ const SCEN = {
 
 
 /* ---------------- 도감 (두 화면이 같이 씀) ---------------- */
-function getDogam(){ try{ return JSON.parse(localStorage.getItem('jejuSea.dogam')||'[]'); }catch(e){ return []; } }
-function saveDogam(arr){ try{ localStorage.setItem('jejuSea.dogam',JSON.stringify(arr)); }catch(e){} }
 </script>
 </head>
 <body>
@@ -1256,7 +1255,7 @@ $('intro').innerHTML = `<div class="av">${sumbiSVG(NOGO?'firm':'happy')}</div>
     <li class="mo">🔘 오른쪽 아래 <b>앞으로 헤엄 · 위로 · 아래로</b> 버튼을 꾹 눌러요</li>
     <li class="pc">🖱️ 화면을 드래그해서 둘러봐요</li>
     <li class="pc">⌨️ W 앞 · S 뒤 · A 왼쪽 · D 오른쪽 · ↑ 위로 · ↓ 아래로</li>
-    <li>🐠 바다 친구에게 가까이 가면 <b>도감</b>에 기록돼요</li>
+    <li>🐠 바다 친구에게 가까이 가면 <b>찾은 친구</b>가 돼요. 로그인하고 쓰면 도감에 남아요</li>
     <li>🏅 왼쪽 위 <b>퀘스트판</b>: ${QUESTS.length}가지 퀘스트를 깨 봐요 (친구 찾기 · 관찰 · 구슬 · 플로깅 · 안전)</li>
     <li>🔍 친구 옆에서 <b>3초 지켜보면</b> 자세히 관찰돼요</li>
     <li>🟠 할망 테왁에서 떨어진 <b>구슬 5개</b>가 숨어 있어요</li>
@@ -1411,8 +1410,7 @@ function step(dt, auto){
         S.found.add(p.name);
         if(p.lm){ toast(`<b>📍 ${p.name}</b> ${p.done||'도착!'}`); say(p.line); continue; }   // 명소는 도감 대신 안내만
         const sp=SPECIES[p.name];
-        toast(`<b>${p.name}</b> 발견! 도감에 기록했어요<br>${sp?sp.info:''}`);
-        const g=getDogam(); if(!g.includes(p.name)){ g.push(p.name); saveDogam(g); }
+        toast(`<b>${p.name}</b> 발견!<br>${sp?sp.info:''}`);      // 도감은 로그인했을 때만 '내 기록'으로 남아요
         const lines={ '연산호':'우와, 연산호 꽃밭! 손대면 안 돼요, 눈으로만~', '바다거북':'바다거북이다! 따라가지 말고 이 자리에서 보기!', '문어':'문어가 색을 바꾸는 거 봤수과?', '자리돔':'자리돔 떼! 제주 바다 대표 친구예요.',
           '해송':'해송이다! 나무처럼 생겼지만 검은 산호예요. 천연기념물이라 숨비도 눈으로만 봐요. 오리발로 치지 않게 조심!',
           '갯민숭달팽이':'요 조그만 거 보여요? 갯민숭달팽이! 바위를 천천히 들여다봐야 찾을 수 있어요.',
@@ -1577,8 +1575,29 @@ function finish(reason){
       ${S.trashBy['폐그물']?'<div class="stamp">🕸️ 폐그물을 걷어서 그물에 갇힌 물고기를 구했어요!</div>':''}
       <div class="stamp">버디: 숨비 삼촌 🐚 · ${NOGO?'오늘은 실제 입수를 쉬는 날이에요. 잔잔한 날 진짜로 만나러 가요!':['ow','aow'].includes(Q.get('lv'))?'실제 다이빙은 버디·가이드와 함께, 포인트와 조류를 먼저 확인하고 들어가요.':'진짜 바다가 궁금하다면 다이빙센터에서 강사와 함께 체험다이빙을 신청하세요.'}</div>
     </div>
+    <p class="savemsg" id="saveMsg" role="status"></p>
     <button class="cta" onclick="location.reload()">다시 들어가기</button>
     <a class="ghost" href="index.html" style="text-decoration:none;text-align:center">포인트로 돌아가기</a>`;
+  saveRecord(grade, spGot, lmGot);
+}
+
+/* ============ 내 기록에 저장 (로그인했을 때만, 테스트 서버의 파일에) ============ */
+// 로그인한 사람. 로그인 없이 쓰거나 서버가 없으면 null
+const LOGIN_P=fetch('/api/me',{credentials:'same-origin'}).then(r=>r.ok?r.json():null).then(d=>d&&d.user).catch(()=>null);
+async function saveRecord(grade, spGot, lmGot){
+  const m=$('saveMsg'), LOGIN=await LOGIN_P;
+  // 화면 캡처용 시연(?shot=log)은 저장하지 않아요. 점검할 땐 &save=1
+  if(!LOGIN || (Q.get('shot') && !Q.has('save'))){ m.textContent='로그인 없이 쓰는 중이라 이 기록은 남기지 않아요.'; return; }
+  m.textContent='내 기록에 저장하는 중…';
+  const rec={ point:{id:PT.id, sub:SP?SP.id:'', name:PNAME}, lv:['intro','ow','aow'].includes(Q.get('lv'))?Q.get('lv'):'intro',
+    sea:{mode:Q.get('mode')==='live'?'live':'demo', sst:+C.sst, vis:+C.vis}, result:grade,
+    maxDepth:+S.maxDepth.toFixed(1), diveTime:Math.round(S.diveTime), airLeft:Math.max(0,Math.round(S.air)),
+    safetyStop:!!S.stopDone, fastAscent:S.ascWarn, quests:QUESTS.filter(q=>S.qDone.has(q.id)).map(q=>q.t),
+    species:spGot, landmarks:lmGot, trash:{total:S.trash, by:S.trashBy} };
+  fetch('/api/records',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(rec)})
+    .then(r=>r.json().then(d=>{ if(!r.ok) throw new Error(d.error); }))
+    .then(()=>{ m.innerHTML=`✓ <b>${LOGIN.username}</b> 님의 내 기록에 저장했어요.`; })
+    .catch(e=>{ m.textContent='기록을 저장하지 못했어요. '+(e.message||''); });
 }
 
 /* ============ 루프 ============ */
@@ -1600,7 +1619,7 @@ if(shot){
   if(Q.has('yaw')) player.yaw+=+Q.get('yaw');
   if(Q.has('pitch')) player.pitch=+Q.get('pitch');
   if(shot==='log'){ S.stopDone=true; S.air=Math.max(S.air,72); finish('surface'); }
-  else { const n=[...S.found]; if(n.length) toast(`<b>${n[n.length-1]}</b> 발견! 도감에 기록했어요`); say('저기 봐요! 화살표 따라 천천히 가 볼까요~', 'happy', 60000); }
+  else { const n=[...S.found]; if(n.length) toast(`<b>${n[n.length-1]}</b> 발견!`); say('저기 봐요! 화살표 따라 천천히 가 볼까요~', 'happy', 60000); }
   clearTimeout(toastTimer);
   const still=()=>{ render(); requestAnimationFrame(still); }; still();
 } else {

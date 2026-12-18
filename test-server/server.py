@@ -2,11 +2,14 @@
 
 /api/recommend  취향 추천 (prompts/taste-recommend-prompt.md)
 /api/chat       숨비에게 묻기 대화창 (prompts/system-prompt.md)
+/api/me, /api/signup, /api/login, /api/logout, /api/records  가입·로그인과 내 기록 (accounts.py, private/ 폴더)
 
 화면 ─POST /api/recommend→ 이 서버 ─요청 파일→ AI 역할(worker.py) ─답 파일→ 이 서버 ─→ 화면
 실제 AI 서비스나 비밀 키는 쓰지 않아요.
 """
 import json, os, sys, tempfile, time, uuid
+import accounts
+from accounts import Fail
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote
@@ -190,10 +193,81 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(raw)
 
+    # ---------- 가입·로그인과 내 기록 ----------
+    def token(self):
+        for part in (self.headers.get('Cookie') or '').split(';'):
+            k, _, v = part.strip().partition('=')
+            if k == 'jsid':
+                return v
+        return None
+
+    def body(self):
+        n = int(self.headers.get('Content-Length') or 0)
+        if n > 60000:
+            raise Fail(413, '요청이 너무 커요')
+        try:
+            b = json.loads(self.rfile.read(n) or b'{}')
+        except ValueError:
+            raise Fail(400, 'JSON이 아니에요')
+        if not isinstance(b, dict):
+            raise Fail(400, 'JSON 객체가 아니에요')
+        return b
+
+    def account(self, method, path):
+        """/api/me · signup · login · logout · records. 처리했으면 True"""
+        if path != '/api/me' and not path.startswith(('/api/signup', '/api/login', '/api/logout', '/api/records')):
+            return False
+        cookie = None
+        try:
+            user = accounts.who(self.token())
+            if method == 'GET' and path == '/api/me':
+                data = {'server': True, 'user': {'username': user['username']} if user else None}
+            elif method == 'POST' and path in ('/api/signup', '/api/login'):
+                tok, data = (accounts.signup if path == '/api/signup' else accounts.login)(self.body())
+                cookie = f'jsid={tok}; HttpOnly; SameSite=Strict; Path=/'
+            elif method == 'POST' and path == '/api/logout':
+                accounts.logout(self.token())
+                data, cookie = {'ok': True}, 'jsid=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'
+            elif path == '/api/records' or path.startswith('/api/records/'):
+                if not user:
+                    raise Fail(401, '로그인이 필요해요')
+                rid = path[len('/api/records/'):] if path.startswith('/api/records/') else None
+                if method == 'GET' and rid is None:
+                    data = {'records': accounts.my_records(user)}
+                elif method == 'GET':
+                    data = {'record': accounts.one_record(user, rid)}
+                elif method == 'POST' and rid is None:
+                    data = {'record': accounts.add_record(user, self.body())}
+                elif method == 'DELETE' and rid:
+                    accounts.delete_record(user, rid)
+                    data = {'ok': True}
+                else:
+                    raise Fail(405, '할 수 없는 요청이에요')
+            else:
+                raise Fail(405, '할 수 없는 요청이에요')
+        except Fail as e:
+            return self.send_json(e.code, {'error': e.msg}) or True
+        raw = json.dumps(data, ensure_ascii=False).encode()
+        self.send_response(200)
+        self.send_header('Content-Type', 'application/json; charset=utf-8')
+        self.send_header('Content-Length', str(len(raw)))
+        if cookie:
+            self.send_header('Set-Cookie', cookie)
+        self.end_headers()
+        self.wfile.write(raw)
+        return True
+
+    def do_DELETE(self):
+        if not self.local() or not self.account('DELETE', self.path.split('?')[0]):
+            self.send_error(403)
+
     def do_GET(self):
         path = unquote(self.path.split('?')[0])
-        if not self.local() or any(x.startswith('.') for x in path.replace('\\', '/').split('/')):
-            return self.send_error(403)
+        parts = path.replace('\\', '/').split('/')
+        if not self.local() or any(x.startswith('.') for x in parts) or 'private' in parts or path.startswith('/test-server'):
+            return self.send_error(403)                 # 가입자·기록 파일과 서버 코드는 열어 주지 않아요
+        if self.account('GET', path):
+            return
         if path == '/':
             self.send_response(302)
             self.send_header('Location', quote(HOME) + '?ai=1&taste=1')
@@ -202,7 +276,11 @@ class Handler(SimpleHTTPRequestHandler):
         super().do_GET()
 
     def do_POST(self):
-        if not self.local() or self.path not in ('/api/recommend', '/api/chat'):
+        if not self.local():
+            return self.send_error(403)
+        if self.account('POST', self.path.split('?')[0]):
+            return
+        if self.path not in ('/api/recommend', '/api/chat'):
             return self.send_error(403)
         try:
             n = int(self.headers.get('Content-Length', 0))
