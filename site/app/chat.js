@@ -7,6 +7,7 @@
 const box=document.getElementById('chat');
 const LV_IN={intro:['입문'],ow:['입문','초급'],aow:['입문','초급','중급']};      // taste.js와 같아요. 상급은 누구에게도 권하지 않아요
 const BY_ID=Object.fromEntries(SPOTS.map(s=>[s.id,s]));
+window.CHAT_BY_ID=BY_ID;      // Supabase 스팟으로 바뀌면 backend.js가 채워 줘요
 const KEY=w=>w.replace(/\s/g,'').toLowerCase();
 const ALIAS=CHAT_DATA.별명.map(a=>({...a,k:KEY(a.말)})).sort((a,b)=>b.k.length-a.k.length);
 const esc=x=>String(x).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);

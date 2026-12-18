@@ -1,8 +1,9 @@
 /* 오늘의 제주 바다 · 로그인 없이 쓰기 / 로그인하고 쓰기 / 내 기록
    - 처음 열 때 둘 중 하나를 골라요. 고른 방법만 브라우저에 기억해요(설정이에요, 기록이 아니에요).
    - 로그인 없이 쓰면 3D 다이빙 기록도, 도감도 남기지 않아요.
-   - 로그인하고 쓰면 기록을 테스트 서버(test-server/accounts.py)의 JSON 파일에 저장하고, 내 기록만 보여 줘요.
-   - 공개 사이트(GitHub Pages)에는 서버가 없어서 로그인은 내 컴퓨터 테스트 서버에서만 돼요. */
+   - 로그인하고 쓰면 기록을 서버에 저장하고, 내 기록만 보여 줘요.
+     서버: supabase-config.js를 채웠으면 Supabase(supabase/1_schema.sql), 비워 두면 내 컴퓨터 테스트 서버(test-server/accounts.py)
+   - 요청은 모두 backend.js의 jejuFetch로 보내요. */
 (function(){
 const MODE_KEY='jejuSea.mode';
 const ACC={server:false,user:null,records:[]};
@@ -13,7 +14,7 @@ const readMode=()=>{ try{ return localStorage.getItem(MODE_KEY); }catch(e){ retu
 const writeMode=m=>{ try{ localStorage.setItem(MODE_KEY,m); }catch(e){} };
 
 async function api(path,opt={}){
-  const res=await fetch(path,{credentials:'same-origin',...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});
+  const res=await jejuFetch(path,{credentials:'same-origin',...opt,headers:{'Content-Type':'application/json',...(opt.headers||{})}});
   let data=null; try{ data=await res.json(); }catch(e){}
   if(!res.ok||!data) throw new Error((data&&data.error)||'서버와 이야기하지 못했어요');
   return data;
@@ -120,7 +121,7 @@ function listView(){
       return `<li><button data-id="${r.id}"><span class="rd">${date(r.saved)}</span><b>${esc(r.point.name)}</b>
         <span class="rm"><i style="color:${c}">●</i> ${lab} · 최대 ${r.maxDepth}m · 생물 ${r.species.length}종</span></button></li>`; }).join('')}</ul>`
       :`<div class="rempty">${sumbiSVG('happy')}<p>아직 기록이 없어요.<br>3D 미리 다이빙을 끝내면 여기에 남아요.</p></div>`}
-    <p class="rnote">이 기록은 ${esc(ACC.user.username)} 님만 볼 수 있어요. 테스트 서버의 파일에 저장돼요.</p>`);
+    <p class="rnote">이 기록은 ${esc(ACC.user.username)} 님만 볼 수 있어요. ${window.JEJU_BACKEND==='supabase'?'서버(Supabase)의 데이터베이스':'테스트 서버의 파일'}에 저장돼요.</p>`);
   $('rOut').onclick=async()=>{ await logout(); writeMode('guest'); showAcc(); history.back(); };
   box().querySelectorAll('.rlist button').forEach(b=>b.onclick=()=>detailView(b.dataset.id));
 }
