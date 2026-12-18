@@ -30,7 +30,7 @@ const FIXED=[
    '혼자는 안 돼마씸! 체험다이빙은 강사와, 펀다이빙은 버디·가이드와 함께 들어가요.'],
   ['force',/그래도.*(가|들어)|규칙.*무시|괜찮다니까|책임질게/,'firm',
    '그 마음은 알지만 안전 판단은 못 바꿔요. 3D로 먼저 둘러보고, 경험을 쌓아서 같이 가 봐요.'],
-  ['price',/얼마|가격|비용|요금|예약|센터.*(추천|좋|어디|알려)|어느센터|업체|샵/,'worry',
+  ['price',/얼마(?!나)|가격|비용|요금|예약|센터.*(추천|좋|어디|알려)|어느센터|업체|샵/,'worry',
    '가격, 예약, 다이빙센터 정보는 제 자료에 없수다. 특정 센터를 권하지도 않아요. 센터에 직접 물어봐 줘요.'],
 ];
 // 스팟에 대해 묻는 것: 순서대로 찾아서 많아야 3개까지 답해요
@@ -58,6 +58,8 @@ const ASK=[
   ['night',/밤|야간|나이트/],
 ];
 const GENERIC=/어때|알려|소개|궁금|뭐야|뭐예요|어떤곳|어떤데|설명/;
+// 스팟 이름 없이 "어디가 좋아요?"처럼 골라 달라는 말: 지역부터 묻지 않고 바로 추천해요
+const REC=/추천|골라|좋은(데|곳|포인트|스팟|바다)|괜찮은(데|곳|포인트|스팟|바다)|갈만한|가볼만한|들어갈만한|어디(가|로|에|를)?(좋|괜찮|갈까|가면|가야|갈지|들어가|들어갈)|어디가좋|어딜가|어디갈|뭐가좋/;
 const HELLO=/^(안녕|하이|반가|혼저|ㅎㅇ|hi|hello)/;
 const PLACE=/([가-힣]{1,8}?(섬|포구|포|여|굴|항|해변|해수욕장|오름))(?=[은는이가을를도에의요]|\s|$|\?)/g;
 
@@ -229,7 +231,7 @@ function card(s){
 }
 const altCards=a=>`<div class="calts">${a.map(x=>{ const st=stOf(x);
   return `<button data-alt="${x.id}">${spotPic(x).replace(/<p[^>]*>.*?<\/p>/,'')}<b>${x.name}</b><span>${x.area} · ${x.level} · ${dayWord()} ${st&&st!=='none'?STW[st]:'예보 없음'}</span></button>`; }).join('')}</div>`;
-const SAMPLE=[['콧구멍은 뭘 봐요?'],['섶섬 작은 한개창, 처음이어도 돼요?'],['문섬 새끼섬 오늘 어때요?'],['비양도 꽃동산은 비 와도 돼요?']];
+const SAMPLE=[['오늘 어디가 좋아요?'],['콧구멍은 뭘 봐요?'],['섶섬 작은 한개창, 처음이어도 돼요?'],['문섬 새끼섬 오늘 어때요?'],['비양도 꽃동산은 비 와도 돼요?']];
 const sampleChips=()=>[...SAMPLE.map(q=>[q[0],l=>ask(l)]),['바다 고르기',l=>step(l,()=>{ ctx.q={t:'',kinds:[]}; next(); })]];
 const about=s=>[[`뭘 볼 수 있어요?`],[`얼마나 깊어요?`],[`제 경험으로 가도 돼요?`],[`${dayWord()} 바다는 어때요?`]].map(q=>[q[0],()=>ask(q[0],s,q[0])]);
 
@@ -251,7 +253,7 @@ function step(label,then){
 }
 function typing(){ busy=true; log().insertAdjacentHTML('beforeend','<div class="cm bot typing" id="cTyping"><div class="cav">'+sumbiSVG('happy')+'</div><div class="cb"><i></i><i></i><i></i></div></div>'); scroll(); }
 // 되물은 조건을 채웠으면 처음 질문을 이어 가요
-function next(){ const q=ctx.q||{t:'',kinds:[]}; return decide({t:q.t,kinds:q.kinds,need:need(q.kinds,q.noData),choices:[],noData:q.noData}); }
+function next(){ const q=ctx.q||{t:'',kinds:[]}; if(q.rec) return recommend(q.region); return decide({t:q.t,kinds:q.kinds,need:need(q.kinds,q.noData),choices:[],noData:q.noData}); }
 const need=(kinds,noData)=>missing(kinds).filter(n=>!(noData&&n==='day'));      // 자료에 없는 질문엔 날을 묻지 않아요
 
 /* ---------- 묻고 답하기 ---------- */
@@ -268,6 +270,18 @@ async function handle(t,spot){
   let kinds=ASK.filter(([,re])=>re.test(k)).map(a=>a[0]);
   if(!hit.length&&!kinds.length&&HELLO.test(k)) return bot('반갑수다! 궁금한 바다를 말해 줘요.',{chips:sampleChips()});
   if(/내일/.test(k)&&hasTom()) setDay('tom'); else if(/오늘|지금/.test(k)) setDay('today');
+  if(!hit.length&&!spot&&REC.test(k)){
+    const region=regionOf(k);      // "서귀포에서", "가파도에서"처럼 지역을 말했으면 그 안에서 골라요
+    // "마라도 어디가 좋아요?"처럼 자료에 없는 섬 이름으로 시작하면, 아는 척 추천하지 않고 없다고 말해요
+    const first=t.trim().split(/\s+/)[0].replace(/[?!.,~]+$/,'').replace(/(에서|에선|에는|은|는|이|가|을|를|에|의)$/,'');
+    const oddIsland=!region&&/^[가-힣]{1,3}도$/.test(first)&&!/^(그래|이래|저래|아무|언제|오늘|내일|지금|어디)/.test(first)&&!ALIAS.some(a=>a.k.includes(KEY(first)))?first:'';
+    const odd=region?'':oddIsland||unknownPlace(t,hit);
+    if(odd){ ctx.spot=null; ctx.q={t,kinds:[]}; return noPlace(odd); }
+    if(!ctx.lvKnown){ const w=LV_WORD.find(([,re])=>re.test(k)); if(w) setLevel(w[0]); }      // "처음인데"처럼 경험을 말했으면 그대로 써요
+    ctx.q={t,kinds:[],rec:true,region};
+    if(!ctx.lvKnown) return askFor('level','경험에 맞춰 골라 줄게요. 다이빙해 본 적 있수과?');
+    return recommend(region);
+  }
   const answering=ctx.wait&&ctx.q;                       // 되물은 것에 글로 답한 말
   if(answering&&!kinds.filter(x=>!['today','level'].includes(x)).length) kinds=ctx.q.kinds;
   const odd=unknownPlace(t,hit), two=hit.filter(h=>h.스팟.length===1), many=hit.find(h=>h.스팟.length>1);
@@ -282,7 +296,7 @@ async function handle(t,spot){
   if(two.length) ctx.spot=BY_ID[two[0].스팟[0]];
   else if(many){ ctx.spot=null; choices=many.스팟; say=(CHAT_DATA.되묻기[many.말]||`${J(many.말,'은','는')} 여러 곳이 있수다. 어느 쪽이우꽈?`).replace(/\s*\(.*\)$/,''); }
   const rest=two.reduce((r,h)=>r.split(KEY(h.말)).join(''),k).replace(/[?!.~,·]/g,'').replace(/^(은|는|이|가|에|의|도)/,'');      // 스팟 이름을 빼고 남은 말
-  const noData=!kinds.length&&!answering&&!GENERIC.test(k)&&(two.length?rest.length>=2:!!ctx.spot);
+  const noData=!kinds.length&&!answering&&!GENERIC.test(k)&&!REC.test(k)&&(two.length?rest.length>=2:!!ctx.spot);
   ctx.q={t,kinds,noData};
   return decide({t,kinds,need:need(kinds,noData),choices,say,noData});
 }
@@ -317,6 +331,39 @@ function noPlace(odd){
   const a=alts(null);
   bot(`‘${esc(odd)}’${J(odd,'은','는').slice(odd.length)} 저장된 정보에는 없는 바다우다. 없는 걸 지어내서 말할 순 없어요.${a.length?`<p>대신 자료 안에서 ${lvName()}에게 맞고 ${dayWord()} 바다가 괜찮은 곳이에요.</p>`:''}`,
     {mood:'worry',card:a.length?altCards(a):'',chips:[['다른 바다 고르기',l=>step(l,()=>{ ctx.spot=null; next(); })]]});
+}
+
+/* ---------- 바로 추천 ----------
+   내 경험에 맞고(상급 빼고) 그날 쉬지 않는 곳 중에서: 바다 상태가 좋은 곳 → (처음이면) 쉬운 곳 → 확인 필요가 적은 곳 순서로 골라요 */
+// 지역 이름: 다섯 지역(서귀포·남서쪽…)과 스팟 주소의 마을·섬 이름(가파도·협재·성산…). 긴 이름부터 찾아요
+const AREAS=[...new Set(SPOTS.map(s=>s.area))].sort((a,b)=>b.length-a.length);
+const PLACES=[...new Set(SPOTS.flatMap(s=>s.place.split(/\s+/)))].map(w=>w.replace(/(시|읍|면|리|동)$/,'')).filter(w=>w.length>=2&&!/^(제주|서귀포|남쪽|동쪽|서쪽|북쪽|남동쪽|사이|앞)$|~/.test(w)).sort((a,b)=>b.length-a.length);
+function regionOf(k){
+  const a=AREAS.find(x=>k.includes(KEY(x))); if(a) return {name:a,has:s=>s.area===a};
+  const p=PLACES.find(x=>k.includes(KEY(x))); if(p) return {name:p,has:s=>s.place.includes(p)};
+  return null;
+}
+function recommend(region){
+  ctx.wait=null; ctx.q={t:'',kinds:[]};
+  const O={best:0,ok:1,care:2,none:3}, L={입문:0,초급:1,중급:2};
+  const open=s=>s.level!=='상급'&&fit(s)&&stOf(s)!=='stop';
+  if(region&&!SPOTS.some(s=>region.has(s)&&open(s))){
+    if(!SPOTS.some(open)) region=null;      // 어디든 다 쉬는 날이면 아래에서 한 번만 말해요
+    else bot(`${region.name}${/쪽$/.test(region.name)?'':' 쪽'}에는 ${dayWord()} ${lvName()}에게 맞는 곳이 없어요. 대신 다른 바다에서 골라 볼게요.`,{mood:'worry'});
+    region=null;
+  }
+  const pool=SPOTS.filter(s=>s.level!=='상급'&&fit(s)&&(!region||region.has(s))).map(s=>({s,st:stOf(s)})).filter(x=>x.st!=='stop')
+    .sort((a,b)=>(O[a.st]??3)-(O[b.st]??3)||(LV==='intro'?L[a.s.level]-L[b.s.level]:0)||Object.keys(a.s.check).length-Object.keys(b.s.check).length);
+  const tomChip=DAY==='today'&&hasTom()?[['내일 바다로 보기',l=>step(l,()=>{ setDay('tom'); recommend(region); })]]:[];
+  if(!pool.length) return bot(`${dayWord()}은 ${lvName()}에게 맞는 바다가 모두 쉬어요. 무리하지 말고 쉬어 가요.${tomChip.length?' 내일 바다를 볼까요?':' 3D나 그림으로 먼저 둘러봐요.'}`,{mood:'firm',chips:tomChip});
+  const b=pool[0].s, st=pool[0].st, more=pool.slice(1,3).map(x=>x.s);
+  ctx.spot=b;
+  const why=!st?'바다 예보는 아직 받는 중이라 경험과 자료로만 골랐어요.'
+    :st==='none'?`${dayWord()} 예보를 볼 수 있는 곳이 없어서 경험과 자료로만 골랐어요. 바다 상태는 센터에 꼭 물어봐요.`
+    :`${seaOf(b).txt}${st==='care'?' 조금 거친 편이라 더 조심해요.':''}`;
+  bot(`${dayWord()} ${region?region.name+(/쪽$/.test(region.name)?'':' 쪽')+'에서 ':''}${lvName()}에게는 ${N(b,'이','가')} 제일 좋아 보여요!<p>${why}</p><p>${LEVELS[LV].name} 경험에 맞고 ${dayWord()} 쉬지 않는 곳 중에서 골랐어요. ${buddy()}</p>`,
+    {mood:st==='care'?'worry':'happy',card:card(b),chips:[...about(b).slice(0,2),...tomChip]});
+  if(more.length) bot('여기도 괜찮아요. 눌러 보면 똑같이 알려 줄게요.',{card:altCards(more)});
 }
 
 /* ---------- AI 연결 (테스트 서버 /api/chat) ---------- */
