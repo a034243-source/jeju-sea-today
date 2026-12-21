@@ -43,6 +43,7 @@
 
   /* 흐름 상자 */
   .flow{ display:flex; align-items:center; gap:28px; }
+  .flow-part{ display:flex; align-items:center; gap:28px; flex:1; }
   .box{ flex:1; border:5px solid var(--sea); border-radius:28px; padding:34px 30px; font-size:42px; font-weight:700; line-height:1.35; text-align:center; }
   .box.hot{ border-color:var(--orange); }
   .arrow{ font-size:64px; color:var(--orange); font-weight:800; }
@@ -54,66 +55,84 @@
   .qr{ width:300px; height:300px; border-radius:24px; flex:none; }
   .url{ font-size:40px; font-weight:800; color:var(--orange); margin-top:20px; white-space:nowrap; }
 
+  /* ── 움직임 ──
+     data-step="n": 그 장에서 → 키를 n번째로 누를 때 나타나요 (같은 번호는 함께 나타나요)
+     data-auto가 붙은 장은 장을 열자마자 번호 순서대로 저절로 나타나요 */
+  [data-step]{ opacity:0; transition:opacity .4s ease, transform .4s ease; }
+  .fx-rise{ transform:translateY(40px); }
+  .fx-left{ transform:translateX(-70px); }
+  .fx-grow{ transform:scale(.7); }
+  .fx-arrow{ display:inline-block; transform:translateX(-30px) scaleX(.3); transform-origin:left center; }
+  [data-step].shown{ opacity:1; transform:none; }
+  [data-step].shown.dim{ opacity:.4; }
+  .inline-step{ display:inline-block; }
+  /* 2-3: 주황 밑줄이 왼쪽에서 오른쪽으로 그어져요 */
+  .ul{ background-image:linear-gradient(var(--orange),var(--orange)); background-repeat:no-repeat; background-position:0 100%; background-size:0 8px; transition:background-size .5s ease .25s; padding-bottom:6px; }
+  .shown .ul{ background-size:100% 8px; }
+  /* 7-2: 주황 글자가 한 번 반짝여요 */
+  @keyframes flash{ 0%,100%{ text-shadow:none; } 45%{ text-shadow:0 0 28px var(--orange), 0 0 6px var(--orange); } }
+  .shown .flash{ animation:flash .9s ease .35s 1; }
+  @media (prefers-reduced-motion: reduce){ [data-step],.ul{ transition:none; } .shown .flash{ animation:none; } }
+
   /* 쪽 번호와 진행 막대 */
   #num{ position:absolute; right:44px; bottom:30px; font-size:26px; font-weight:700; opacity:.55; }
   #bar{ position:absolute; left:0; bottom:0; height:8px; background:var(--orange); transition:width .25s; }
-  .light ~ #num{ color:var(--sea); }
 </style>
 </head>
 <body>
 <div id="stage">
 
-  <!-- 1. 표지 (3초) -->
-  <section class="slide dark">
+  <!-- 1. 표지 · 장을 열면 저절로: 1-1 얼굴과 이름 → 1-2 제목과 한 줄 소개 -->
+  <section class="slide dark" data-auto>
     <div class="row">
-      <img class="face" src="images/sumbi-face.png" alt="숨비 삼촌">
+      <img class="face fx-rise" data-step="1" src="images/sumbi-face.png" alt="숨비 삼촌">
       <div>
-        <h1>오늘의 <span class="accent">제주 바다</span></h1>
-        <p style="margin-top:28px">강사만 따라가던 다이빙,<br>이제 <span class="accent">알고</span> 들어가요</p>
-        <p class="small" style="margin-top:40px">황학규 · 제주 콘텐츠 AI 부트캠프 3기</p>
+        <h1 data-step="2">오늘의 <span class="accent">제주 바다</span></h1>
+        <p data-step="2" style="margin-top:28px">강사만 따라가던 다이빙,<br>이제 <span class="accent">알고</span> 들어가요</p>
+        <p class="small" data-step="1" style="margin-top:40px">황학규 · 제주 콘텐츠 AI 부트캠프 3기</p>
       </div>
     </div>
   </section>
 
-  <!-- 2. 문제 (12초) -->
+  <!-- 2. 문제 · 2-1, 2-2, 2-3 -->
   <section class="slide light">
     <span class="tag">문제</span>
     <h2>어디 가는지 모르고 들어가요</h2>
     <ul class="big-list">
-      <li>어떤 포인트인지 모르고</li>
-      <li>왜 오늘 거기인지 모르고</li>
-      <li><span class="accent">강사만 따라가요</span></li>
+      <li class="fx-left" data-step="1">어떤 포인트인지 모르고</li>
+      <li class="fx-left" data-step="2">왜 오늘 거기인지 모르고</li>
+      <li class="fx-left" data-step="3"><span class="accent ul">강사만 따라가요</span></li>
     </ul>
   </section>
 
-  <!-- 3. 소개 (15초) -->
+  <!-- 3. 서비스 · 3-1 숨비·제목·앱 소개 → 3-2 → 3-3 -->
   <section class="slide dark">
     <span class="tag">서비스</span>
     <div class="row">
-      <img class="face" src="images/sumbi-face.png" alt="숨비 삼촌">
+      <img class="face" data-step="1" src="images/sumbi-face.png" alt="숨비 삼촌">
       <div>
-        <h2 style="margin-bottom:34px">숨비 삼촌이<br>오늘 바다를 읽어 줘요</h2>
-        <p>내 경험 + 오늘 바다 → <span class="accent">맞는 포인트와 이유</span></p>
-        <p class="small" style="margin-top:20px">체험·펀다이버를 위한 모바일 앱</p>
+        <h2 data-step="1" style="margin-bottom:34px">숨비 삼촌이<br>오늘 바다를 읽어 줘요</h2>
+        <p><span class="inline-step" data-step="2">내 경험 + 오늘 바다</span> <span class="fx-arrow" data-step="3">→ <span class="accent">맞는 포인트와 이유</span></span></p>
+        <p class="small" data-step="1" style="margin-top:20px">체험·펀다이버를 위한 모바일 앱</p>
       </div>
     </div>
   </section>
 
-  <!-- 4. 기능 (20초) -->
-  <section class="slide light">
+  <!-- 4. 기능 · 4-1, 4-2(앞 화면은 흐려짐), 4-3(모두 선명) -->
+  <section class="slide light" data-focus>
     <h2 style="margin-bottom:40px;text-align:center">들어가기 전에 <span class="accent">세 가지</span></h2>
     <div class="phones">
-      <div class="phone"><div class="shot"><img src="images/app-home.png" alt="오늘의 추천 포인트 화면"></div><b><span>①</span> 오늘의 추천 포인트</b></div>
-      <div class="phone"><div class="shot"><img src="images/app-chat-recommend.png" alt="숨비에게 묻기 화면"></div><b><span>②</span> 숨비에게 묻기</b></div>
-      <div class="phone"><div class="shot"><img src="images/app-taste-result.png" alt="취향으로 바다 찾기 결과 화면"></div><b><span>③</span> 취향으로 바다 찾기</b></div>
+      <div class="phone fx-rise" data-step="1"><div class="shot"><img src="images/app-home.png" alt="오늘의 추천 포인트 화면"></div><b><span>①</span> 오늘의 추천 포인트</b></div>
+      <div class="phone fx-rise" data-step="2"><div class="shot"><img src="images/app-chat-recommend.png" alt="숨비에게 묻기 화면"></div><b><span>②</span> 숨비에게 묻기</b></div>
+      <div class="phone fx-rise" data-step="3"><div class="shot"><img src="images/app-taste-result.png" alt="취향으로 바다 찾기 결과 화면"></div><b><span>③</span> 취향으로 바다 찾기</b></div>
     </div>
   </section>
 
-  <!-- 5. 시연 (60초) -->
+  <!-- 5. 시연 · 5-1 제목과 순서 → 5-2 큐알 (그다음 앱으로 넘어가 시연) -->
   <section class="slide dark">
     <span class="tag">시연</span>
     <div class="row" style="gap:60px;justify-content:space-between">
-      <div>
+      <div data-step="1">
         <h2 style="margin-bottom:36px">지금 써 볼게요</h2>
         <ol class="steps">
           <li>오늘의 추천 포인트</li>
@@ -122,37 +141,37 @@
           <li>취향으로 바다 찾기</li>
         </ol>
       </div>
-      <div style="text-align:center">
+      <div class="fx-grow" data-step="2" style="text-align:center">
         <img class="qr" src="images/qr-vercel.png" alt="배포 주소 QR 코드">
         <div class="url">jeju-sea-today.vercel.app</div>
       </div>
     </div>
   </section>
 
-  <!-- 6. 만든 방법 (20초) -->
+  <!-- 6. 만든 방법 · 6-1 → 6-2 → 6-3 -->
   <section class="slide light">
     <span class="tag">만든 방법</span>
     <h2>이렇게 만들었어요</h2>
     <div class="flow">
-      <div class="box">스팟 30곳 자료<br>+ 실시간 예보</div>
-      <div class="arrow">→</div>
-      <div class="box hot">안전 판단은<br>규칙이</div>
-      <div class="arrow">→</div>
-      <div class="box">결과 카드</div>
+      <div class="box" data-step="1">스팟 30곳 자료<br>+ 실시간 예보</div>
+      <span class="arrow fx-arrow" data-step="2">→</span>
+      <div class="box hot fx-rise" data-step="2">안전 판단은<br>규칙이</div>
+      <span class="arrow fx-arrow" data-step="3">→</span>
+      <div class="box fx-rise" data-step="3">결과 카드</div>
     </div>
-    <p class="foot">저장 <span class="accent">Supabase</span> · 배포 <span class="accent">Vercel</span> <span class="small">(모두 무료)</span></p>
+    <p class="foot" data-step="3">저장 <span class="accent">Supabase</span> · 배포 <span class="accent">Vercel</span> <span class="small">(모두 무료)</span></p>
   </section>
 
-  <!-- 7. 마무리 (15초) -->
+  <!-- 7. 마무리 · 7-1 제목·확인받기·주소 → 7-2 마지막 한 줄(반짝) -->
   <section class="slide dark">
     <span class="tag">다음</span>
-    <h2>다음은 진짜 다이버에게</h2>
-    <p>다이버·강사에게 확인받기</p>
-    <p class="url" style="margin-top:14px">jeju-sea-today.vercel.app</p>
-    <h1 style="margin-top:70px;font-size:84px">“이제 그냥 <span class="accent">따라가지 않아요</span>”</h1>
+    <h2 data-step="1">다음은 진짜 다이버에게</h2>
+    <p data-step="1">다이버·강사에게 확인받기</p>
+    <p class="url" data-step="1" style="margin-top:14px">jeju-sea-today.vercel.app</p>
+    <h1 class="fx-grow" data-step="2" style="margin-top:70px;font-size:84px">“이제 그냥 <span class="accent flash">따라가지 않아요</span>”</h1>
   </section>
 
-  <!-- 예비: 시연이 안 될 때 -->
+  <!-- 예비: 시연이 안 될 때. 움직임 없이 바로 보여요 -->
   <section class="slide light">
     <span class="tag">예비 · 시연 화면</span>
     <div class="phones">
@@ -169,27 +188,61 @@
 <script>
   const slides=[...document.querySelectorAll('.slide')];
   const stage=document.getElementById('stage');
-  let i=Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),slides.length-1);
+  const last=slides.length-1;
+  let i=0, step=0, autoTimers=[];
 
-  function fit(){ const s=Math.min(innerWidth/1600, innerHeight/900); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
-  function show(n){
-    i=Math.min(Math.max(n,0),slides.length-1);
+  const maxStep=s=>Math.max(0,...[...s.querySelectorAll('[data-step]')].map(e=>+e.dataset.step));
+  const isAuto=s=>s.hasAttribute('data-auto');
+
+  function paint(){
+    const s=slides[i], max=maxStep(s);
+    s.querySelectorAll('[data-step]').forEach(e=>{
+      const n=+e.dataset.step;
+      e.classList.toggle('shown', n<=step);
+      // 4장: 새 화면이 나올 때 앞 화면은 흐리게, 마지막 화면이 나오면 모두 선명하게
+      e.classList.toggle('dim', s.hasAttribute('data-focus') && n<step && step<max);
+    });
+  }
+  function fit(){ const k=Math.min(innerWidth/1600, innerHeight/900); stage.style.transform=`translate(-50%,-50%) scale(${k})`; }
+
+  // n번째 장을 열어요. atEnd면 움직임이 모두 나온 상태로 열어요(← 로 돌아올 때)
+  function go(n, atEnd){
+    autoTimers.forEach(clearTimeout); autoTimers=[];
+    i=Math.min(Math.max(n,0),last);
     slides.forEach((el,k)=>el.classList.toggle('on',k===i));
-    const last=slides.length-1;
-    document.getElementById('num').textContent= i===last ? '예비' : `${i+1} / ${last}`;
-    document.getElementById('num').style.color= slides[i].classList.contains('light') ? 'var(--sea)' : 'var(--sand)';
-    document.getElementById('bar').style.width= `${(Math.min(i+1,last)/last)*100}%`;
+    const s=slides[i], max=maxStep(s);
+    step = atEnd ? max : 0;
+    paint();
+    if(isAuto(s) && !atEnd){
+      for(let k=1;k<=max;k++) autoTimers.push(setTimeout(()=>{ step=k; paint(); }, 150+(k-1)*400));
+    }
+    const num=document.getElementById('num');
+    num.textContent = i===last ? '예비' : `${i+1} / ${last}`;
+    num.style.color = s.classList.contains('light') ? 'var(--sea)' : 'var(--sand)';
+    document.getElementById('bar').style.width = `${(Math.min(i+1,last)/last)*100}%`;
     history.replaceState(null,'','#'+(i+1));
   }
+  function next(){
+    const s=slides[i];
+    if(!isAuto(s) && step<maxStep(s)){ step++; paint(); }   // 이 장의 다음 움직임
+    else if(i<last-1) go(i+1);                             // 다 나왔으면 다음 장 (예비 장은 End 키로만 열어요)
+  }
+  function prev(){
+    const s=slides[i];
+    if(!isAuto(s) && step>0){ step--; paint(); }            // 방금 나온 움직임을 거둬요
+    else if(i>0) go(i-1,true);                              // 앞 장으로(다 나온 상태)
+  }
+
   // 키보드 좌우 화살표로 넘겨요 (스페이스·PageDown·PageUp도 돼요)
   addEventListener('keydown',e=>{
-    if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); show(i+1); }
-    if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); show(i-1); }
-    if(e.key==='Home') show(0);
-    if(e.key==='End') show(slides.length-1);
+    if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); next(); }
+    if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); prev(); }
+    if(e.key==='Home') go(0);
+    if(e.key==='End') go(last,true);
   });
   addEventListener('resize',fit);
-  fit(); show(i);
+  fit();
+  go(Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),last));
 </script>
 </body>
 </html>
