@@ -7,3 +7,5 @@ tools/
 .vercel/
 .env*
 __pycache__/
+# 제출용 파일은 올리지 않아요
+Day5_*.pdf
