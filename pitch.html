@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘의 제주 바다 — 2분 30초 발표</title>
+<style>
+  /* 색은 세 가지만: 바다 남색, 모래색, 테왁 주황 */
+  :root{ --sea:#0b2a3a; --sand:#f6f1e7; --orange:#f08a3c; }
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html,body{ height:100%; background:var(--sea); overflow:hidden; }
+  body{ font-family:"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",sans-serif; color:var(--sand); }
+
+  /* 16:9 무대(1600×900)를 창 크기에 맞춰 키우고 줄여요 */
+  #stage{ position:absolute; left:50%; top:50%; width:1600px; height:900px; transform-origin:center; }
+  .slide{ position:absolute; inset:0; padding:90px 110px; display:none; flex-direction:column; justify-content:center; }
+  .slide.on{ display:flex; }
+  .slide.light{ background:var(--sand); color:var(--sea); }
+  .slide.dark{ background:var(--sea); color:var(--sand); }
+
+  h1{ font-size:96px; line-height:1.2; font-weight:800; letter-spacing:-2px; }
+  h2{ font-size:76px; line-height:1.2; font-weight:800; letter-spacing:-1.5px; margin-bottom:50px; }
+  p,li{ font-size:48px; line-height:1.45; font-weight:600; }
+  .accent{ color:var(--orange); }
+  .small{ font-size:34px; font-weight:500; opacity:.8; }
+  .tag{ display:inline-block; font-size:34px; font-weight:700; color:var(--orange); margin-bottom:26px; letter-spacing:1px; }
+
+  .row{ display:flex; align-items:center; gap:70px; }
+  .face{ width:280px; height:280px; flex:none; border-radius:50%; object-fit:cover; border:6px solid var(--orange); }
+  .big-list{ list-style:none; }
+  .big-list li{ margin:18px 0; }
+  .big-list li::before{ content:"— "; color:var(--orange); }
+
+  /* 휴대폰 화면 캡처 */
+  .phones{ display:flex; gap:56px; justify-content:center; align-items:flex-start; }
+  .phone{ text-align:center; }
+  .phone .shot{ width:300px; height:540px; border-radius:34px; border:8px solid var(--sea); overflow:hidden; background:#fff; }
+  .light .phone .shot{ border-color:var(--sea); }
+  .dark .phone .shot{ border-color:var(--sand); }
+  .phone img{ width:100%; height:100%; object-fit:cover; object-position:top; display:block; }
+  .phone b{ display:block; font-size:40px; margin-top:22px; }
+  .phone b span{ color:var(--orange); }
+
+  /* 흐름 상자 */
+  .flow{ display:flex; align-items:center; gap:28px; }
+  .box{ flex:1; border:5px solid var(--sea); border-radius:28px; padding:34px 30px; font-size:42px; font-weight:700; line-height:1.35; text-align:center; }
+  .box.hot{ border-color:var(--orange); }
+  .arrow{ font-size:64px; color:var(--orange); font-weight:800; }
+  .foot{ margin-top:60px; font-size:40px; font-weight:700; }
+
+  .steps{ list-style:none; counter-reset:s; }
+  .steps li{ counter-increment:s; margin:14px 0; font-size:40px; white-space:nowrap; }
+  .steps li::before{ content:counter(s); display:inline-block; width:62px; height:62px; line-height:62px; margin-right:22px; border-radius:50%; background:var(--orange); color:var(--sea); text-align:center; font-weight:800; font-size:38px; }
+  .qr{ width:300px; height:300px; border-radius:24px; flex:none; }
+  .url{ font-size:40px; font-weight:800; color:var(--orange); margin-top:20px; white-space:nowrap; }
+
+  /* 쪽 번호와 진행 막대 */
+  #num{ position:absolute; right:44px; bottom:30px; font-size:26px; font-weight:700; opacity:.55; }
+  #bar{ position:absolute; left:0; bottom:0; height:8px; background:var(--orange); transition:width .25s; }
+  .light ~ #num{ color:var(--sea); }
+</style>
+</head>
+<body>
+<div id="stage">
+
+  <!-- 1. 표지 (3초) -->
+  <section class="slide dark">
+    <div class="row">
+      <img class="face" src="images/sumbi-face.png" alt="숨비 삼촌">
+      <div>
+        <h1>오늘의 <span class="accent">제주 바다</span></h1>
+        <p style="margin-top:28px">강사만 따라가던 다이빙,<br>이제 <span class="accent">알고</span> 들어가요</p>
+        <p class="small" style="margin-top:40px">황학규 · 제주 콘텐츠 AI 부트캠프 3기</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 문제 (12초) -->
+  <section class="slide light">
+    <span class="tag">문제</span>
+    <h2>어디 가는지 모르고 들어가요</h2>
+    <ul class="big-list">
+      <li>어떤 포인트인지 모르고</li>
+      <li>왜 오늘 거기인지 모르고</li>
+      <li><span class="accent">강사만 따라가요</span></li>
+    </ul>
+  </section>
+
+  <!-- 3. 소개 (15초) -->
+  <section class="slide dark">
+    <span class="tag">서비스</span>
+    <div class="row">
+      <img class="face" src="images/sumbi-face.png" alt="숨비 삼촌">
+      <div>
+        <h2 style="margin-bottom:34px">숨비 삼촌이<br>오늘 바다를 읽어 줘요</h2>
+        <p>내 경험 + 오늘 바다 → <span class="accent">맞는 포인트와 이유</span></p>
+        <p class="small" style="margin-top:20px">체험·펀다이버를 위한 모바일 앱</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. 기능 (20초) -->
+  <section class="slide light">
+    <h2 style="margin-bottom:40px;text-align:center">들어가기 전에 <span class="accent">세 가지</span></h2>
+    <div class="phones">
+      <div class="phone"><div class="shot"><img src="images/app-home.png" alt="오늘의 추천 포인트 화면"></div><b><span>①</span> 오늘의 추천 포인트</b></div>
+      <div class="phone"><div class="shot"><img src="images/app-chat-recommend.png" alt="숨비에게 묻기 화면"></div><b><span>②</span> 숨비에게 묻기</b></div>
+      <div class="phone"><div class="shot"><img src="images/app-taste-result.png" alt="취향으로 바다 찾기 결과 화면"></div><b><span>③</span> 취향으로 바다 찾기</b></div>
+    </div>
+  </section>
+
+  <!-- 5. 시연 (60초) -->
+  <section class="slide dark">
+    <span class="tag">시연</span>
+    <div class="row" style="gap:60px;justify-content:space-between">
+      <div>
+        <h2 style="margin-bottom:36px">지금 써 볼게요</h2>
+        <ol class="steps">
+          <li>오늘의 추천 포인트</li>
+          <li>“오늘 처음 들어가기 좋은 데 어디예요?”</li>
+          <li>추천 결과 카드</li>
+          <li>취향으로 바다 찾기</li>
+        </ol>
+      </div>
+      <div style="text-align:center">
+        <img class="qr" src="images/qr-vercel.png" alt="배포 주소 QR 코드">
+        <div class="url">jeju-sea-today.vercel.app</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. 만든 방법 (20초) -->
+  <section class="slide light">
+    <span class="tag">만든 방법</span>
+    <h2>이렇게 만들었어요</h2>
+    <div class="flow">
+      <div class="box">스팟 30곳 자료<br>+ 실시간 예보</div>
+      <div class="arrow">→</div>
+      <div class="box hot">안전 판단은<br>규칙이</div>
+      <div class="arrow">→</div>
+      <div class="box">결과 카드</div>
+    </div>
+    <p class="foot">저장 <span class="accent">Supabase</span> · 배포 <span class="accent">Vercel</span> <span class="small">(모두 무료)</span></p>
+  </section>
+
+  <!-- 7. 마무리 (15초) -->
+  <section class="slide dark">
+    <span class="tag">다음</span>
+    <h2>다음은 진짜 다이버에게</h2>
+    <p>다이버·강사에게 확인받기</p>
+    <p class="url" style="margin-top:14px">jeju-sea-today.vercel.app</p>
+    <h1 style="margin-top:70px;font-size:84px">“이제 그냥 <span class="accent">따라가지 않아요</span>”</h1>
+  </section>
+
+  <!-- 예비: 시연이 안 될 때 -->
+  <section class="slide light">
+    <span class="tag">예비 · 시연 화면</span>
+    <div class="phones">
+      <div class="phone"><div class="shot"><img src="images/app-chat-recommend.png" alt="숨비에게 묻기 추천 결과"></div><b><span>①</span> 숨비에게 묻기</b></div>
+      <div class="phone"><div class="shot"><img src="images/app-taste-ask.png" alt="취향 질문 화면"></div><b><span>②</span> 취향 질문 4개</b></div>
+      <div class="phone"><div class="shot"><img src="images/app-taste-result.png" alt="취향 추천 결과"></div><b><span>③</span> 취향 추천 결과</b></div>
+    </div>
+  </section>
+
+  <div id="num"></div>
+  <div id="bar"></div>
+</div>
+
+<script>
+  const slides=[...document.querySelectorAll('.slide')];
+  const stage=document.getElementById('stage');
+  let i=Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),slides.length-1);
+
+  function fit(){ const s=Math.min(innerWidth/1600, innerHeight/900); stage.style.transform=`translate(-50%,-50%) scale(${s})`; }
+  function show(n){
+    i=Math.min(Math.max(n,0),slides.length-1);
+    slides.forEach((el,k)=>el.classList.toggle('on',k===i));
+    const last=slides.length-1;
+    document.getElementById('num').textContent= i===last ? '예비' : `${i+1} / ${last}`;
+    document.getElementById('num').style.color= slides[i].classList.contains('light') ? 'var(--sea)' : 'var(--sand)';
+    document.getElementById('bar').style.width= `${(Math.min(i+1,last)/last)*100}%`;
+    history.replaceState(null,'','#'+(i+1));
+  }
+  // 키보드 좌우 화살표로 넘겨요 (스페이스·PageDown·PageUp도 돼요)
+  addEventListener('keydown',e=>{
+    if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); show(i+1); }
+    if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); show(i-1); }
+    if(e.key==='Home') show(0);
+    if(e.key==='End') show(slides.length-1);
+  });
+  addEventListener('resize',fit);
+  fit(); show(i);
+</script>
+</body>
+</html>
