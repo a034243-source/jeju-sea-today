@@ -74,6 +74,12 @@
   .shown .flash{ animation:flash .9s ease .35s 1; }
   @media (prefers-reduced-motion: reduce){ [data-step],.ul{ transition:none; } .shown .flash{ animation:none; } }
 
+  /* 영상 장: 무대를 가득 채워요. 처음 열 때 재생이 막히면 가운데 안내가 떠요 */
+  .slide.video{ padding:0; background:#000; }
+  .slide.video video{ width:100%; height:100%; object-fit:contain; background:#000; }
+  #vHint{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); padding:26px 44px; border-radius:20px; background:rgba(11,42,58,.85); color:var(--sand); font-size:40px; font-weight:700; display:none; }
+  .slide.video.blocked #vHint{ display:block; }
+
   /* 쪽 번호와 진행 막대 */
   #num{ position:absolute; right:44px; bottom:30px; font-size:26px; font-weight:700; opacity:.55; }
   #bar{ position:absolute; left:0; bottom:0; height:8px; background:var(--orange); transition:width .25s; }
@@ -118,8 +124,16 @@
     </div>
   </section>
 
+  <!-- 영상 · 기능 세 가지 → 시연 → 만든 방법 (1분 35초, video/demo.mp4)
+       → 로 이 장에 오면 저절로 재생돼요. 스페이스는 멈춤/다시 재생, → 는 마무리 장으로 -->
+  <section class="slide video" data-video>
+    <video src="video/demo.mp4" preload="auto" playsinline></video>
+    <div id="vHint">스페이스를 누르면 영상이 나와요</div>
+  </section>
+
+  <!-- 아래 4·5·6은 영상에 들어간 장이에요. → 로는 건너뛰고, 영상이 안 나올 때 주소 끝 #5 로 열어 써요 -->
   <!-- 4. 기능 · 4-1, 4-2(앞 화면은 흐려짐), 4-3(모두 선명) -->
-  <section class="slide light" data-focus>
+  <section class="slide light" data-focus data-backup>
     <h2 style="margin-bottom:40px;text-align:center">들어가기 전에 <span class="accent">세 가지</span></h2>
     <div class="phones">
       <div class="phone fx-rise" data-step="1"><div class="shot"><img src="images/app-home.png" alt="오늘의 추천 포인트 화면"></div><b><span>①</span> 오늘의 추천 포인트</b></div>
@@ -129,7 +143,7 @@
   </section>
 
   <!-- 5. 시연 · 5-1 제목과 순서 → 5-2 큐알 (그다음 앱으로 넘어가 시연) -->
-  <section class="slide dark">
+  <section class="slide dark" data-backup>
     <span class="tag">시연</span>
     <div class="row" style="gap:60px;justify-content:space-between">
       <div data-step="1">
@@ -149,7 +163,7 @@
   </section>
 
   <!-- 6. 만든 방법 · 6-1 → 6-2 → 6-3 -->
-  <section class="slide light">
+  <section class="slide light" data-backup>
     <span class="tag">만든 방법</span>
     <h2>이렇게 만들었어요</h2>
     <div class="flow">
@@ -162,12 +176,17 @@
     <p class="foot" data-step="3">저장 <span class="accent">Supabase</span> · 배포 <span class="accent">Vercel</span> <span class="small">(모두 무료)</span></p>
   </section>
 
-  <!-- 7. 마무리 · 7-1 제목·확인받기·주소 → 7-2 마지막 한 줄(반짝) -->
+  <!-- 7. 마무리 · 7-1 제목·확인받기·주소·큐알 → 7-2 마지막 한 줄(반짝) -->
   <section class="slide dark">
     <span class="tag">다음</span>
-    <h2 data-step="1">다음은 진짜 다이버에게</h2>
-    <p data-step="1">다이버·강사에게 확인받기</p>
-    <p class="url" data-step="1" style="margin-top:14px">jeju-sea-today.vercel.app</p>
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <div>
+        <h2 data-step="1">다음은 진짜 다이버에게</h2>
+        <p data-step="1">다이버·강사에게 확인받기</p>
+        <p class="url" data-step="1" style="margin-top:14px">jeju-sea-today.vercel.app</p>
+      </div>
+      <img class="qr fx-grow" data-step="1" src="images/qr-vercel.png" alt="배포 주소 QR 코드" style="width:230px;height:230px">
+    </div>
     <h1 class="fx-grow" data-step="2" style="margin-top:70px;font-size:84px">“이제 그냥 <span class="accent flash">따라가지 않아요</span>”</h1>
   </section>
 
@@ -206,8 +225,18 @@
   function fit(){ const k=Math.min(innerWidth/1600, innerHeight/900); stage.style.transform=`translate(-50%,-50%) scale(${k})`; }
 
   // n번째 장을 열어요. atEnd면 움직임이 모두 나온 상태로 열어요(← 로 돌아올 때)
+  // 앞뒤로 넘길 때 쓰는 장: 예비 장과 영상으로 바뀐 장(data-backup)은 빼요
+  const main=slides.map((s,k)=>k).filter(k=>k<last && !slides[k].hasAttribute('data-backup'));
+  const vid=s=>s.hasAttribute('data-video') ? s.querySelector('video') : null;
+  function play(s){
+    const v=vid(s); if(!v) return;
+    v.play().then(()=>s.classList.remove('blocked')).catch(()=>s.classList.add('blocked'));
+  }
+
+  // n번째 장을 열어요. atEnd면 움직임이 모두 나온 상태로 열어요(← 로 돌아올 때)
   function go(n, atEnd){
     autoTimers.forEach(clearTimeout); autoTimers=[];
+    slides.forEach(s=>{ const v=vid(s); if(v) v.pause(); });
     i=Math.min(Math.max(n,0),last);
     slides.forEach((el,k)=>el.classList.toggle('on',k===i));
     const s=slides[i], max=maxStep(s);
@@ -216,25 +245,29 @@
     if(isAuto(s) && !atEnd){
       for(let k=1;k<=max;k++) autoTimers.push(setTimeout(()=>{ step=k; paint(); }, 150+(k-1)*400));
     }
-    const num=document.getElementById('num');
-    num.textContent = i===last ? '예비' : `${i+1} / ${last}`;
+    if(vid(s) && !atEnd){ vid(s).currentTime=0; play(s); }   // ← 로 돌아오면 멈춘 채로 둬요(스페이스로 재생)
+    const num=document.getElementById('num'), at=main.indexOf(i);
+    num.textContent = at<0 ? '예비' : `${at+1} / ${main.length}`;
     num.style.color = s.classList.contains('light') ? 'var(--sea)' : 'var(--sand)';
-    document.getElementById('bar').style.width = `${(Math.min(i+1,last)/last)*100}%`;
+    num.style.display = vid(s) ? 'none' : '';
+    document.getElementById('bar').style.width = at<0 ? '100%' : `${((at+1)/main.length)*100}%`;
     history.replaceState(null,'','#'+(i+1));
   }
   function next(){
     const s=slides[i];
-    if(!isAuto(s) && step<maxStep(s)){ step++; paint(); }   // 이 장의 다음 움직임
-    else if(i<last-1) go(i+1);                             // 다 나왔으면 다음 장 (예비 장은 End 키로만 열어요)
+    if(!isAuto(s) && step<maxStep(s)){ step++; paint(); return; }   // 이 장의 다음 움직임
+    const k=main.find(k=>k>i); if(k!==undefined) go(k);             // 다음 장 (예비 장은 End 키로만 열어요)
   }
   function prev(){
     const s=slides[i];
-    if(!isAuto(s) && step>0){ step--; paint(); }            // 방금 나온 움직임을 거둬요
-    else if(i>0) go(i-1,true);                              // 앞 장으로(다 나온 상태)
+    if(!isAuto(s) && step>0){ step--; paint(); return; }           // 방금 나온 움직임을 거둬요
+    const k=[...main].reverse().find(k=>k<i); if(k!==undefined) go(k,true);   // 앞 장으로(다 나온 상태)
   }
 
-  // 키보드 좌우 화살표로 넘겨요 (스페이스·PageDown·PageUp도 돼요)
+  // 키보드 좌우 화살표로 넘겨요 (스페이스·PageDown·PageUp도 돼요). 영상 장에서 스페이스는 멈춤/다시 재생
   addEventListener('keydown',e=>{
+    const v=vid(slides[i]);
+    if(v && e.key===' '){ e.preventDefault(); v.paused ? play(slides[i]) : v.pause(); return; }
     if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); next(); }
     if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); prev(); }
     if(e.key==='Home') go(0);
@@ -242,7 +275,10 @@
   });
   addEventListener('resize',fit);
   fit();
-  go(Math.min(Math.max((parseInt(location.hash.slice(1))||1)-1,0),last));
+  // 주소 끝 #4 는 4장, #4-2 는 4장의 두 번째 움직임까지 나온 상태로 열어요
+  (()=>{ const m=location.hash.slice(1).match(/^(\d+)(?:-(\d+))?$/);
+    go(Math.min(Math.max((m?+m[1]:1)-1,0),last));
+    if(m&&m[2]&&!isAuto(slides[i])){ step=Math.min(+m[2],maxStep(slides[i])); paint(); } })();
 </script>
 </body>
 </html>
