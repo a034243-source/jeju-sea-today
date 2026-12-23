@@ -4,7 +4,7 @@ import asyncio, json, subprocess, sys, os
 from PIL import Image, ImageDraw, ImageFont
 import edge_tts
 
-CAP, OUT, FF = sys.argv[1], sys.argv[2], sys.argv[3]
+CAP, OUT, FF = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2]), sys.argv[3]
 VOICE = sys.argv[4] if len(sys.argv) > 4 else 'ko-KR-InJoonNeural'
 WORK = os.path.join(CAP, 'build'); os.makedirs(WORK, exist_ok=True)
 SEA, SAND, ORANGE = (11, 42, 58), (246, 241, 231), (240, 138, 60)
