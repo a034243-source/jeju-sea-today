@@ -13,6 +13,9 @@
 | [오늘의 제주 바다_캐릭터 설정_숨비삼촌.md](오늘의%20제주%20바다_캐릭터%20설정_숨비삼촌.md) | 캐릭터 설정서 |
 | 오늘의 제주 바다_8일 부트캠프 기획안.docx | 8일 제작 기획안 |
 | [presentation.html](presentation.html) | HTML 발표자료 27장 (만든 이유·대상·페르소나·콘셉트·기능·앱·과정·다음 단계. 방향키로 넘기기, F는 전체 화면) · 공개 주소: https://a034243-source.github.io/jeju-survey/presentation/ |
+| [pitch.html](pitch.html) · [video/demo.mp4](video/demo.mp4) | **최종 발표** 슬라이드(→ 키로 넘기기)와 그 안에서 나오는 영상 1분 35초 · 공개 주소: https://a034243-source.github.io/jeju-sea-today/pitch.html |
+| [pitch-script.html](pitch-script.html) · [docs/발표대본.pdf](docs/발표대본.pdf) · [docs/발표대본.md](docs/발표대본.md) | 최종 발표 대본: 휴대폰용 · 인쇄용(A4 한 장) · 움직임 번호와 시간이 있는 자세한 표 |
+| [발표링크_황학규.pdf](발표링크_황학규.pdf) · [Day5_제출_황학규.pdf](Day5_제출_황학규.pdf) | 제출용 PDF (이름·주제·깃허브·발표자료·프로젝트 주소 / Day 5 제출) |
 | 오늘의 제주 바다_발표.pptx | 발표 자료 (1일차 초안) |
 | [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-survey/app/ |
 | [docs/소개글.md](docs/소개글.md) | 서비스 소개글 |
