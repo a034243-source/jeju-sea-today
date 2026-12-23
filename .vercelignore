@@ -9,3 +9,6 @@ tools/
 __pycache__/
 # 제출용 파일은 올리지 않아요
 Day5_*.pdf
+# 영상 원본 화면과 작업 안내는 배포에 필요 없어요
+video/scenes/
+CLAUDE.md
