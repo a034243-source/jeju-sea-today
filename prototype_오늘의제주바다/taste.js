@@ -149,7 +149,7 @@ function wire(retry,text){
 }
 const plain=h=>{ const d=document.createElement('div'); d.innerHTML=h; return d.textContent.trim(); };
 function shareText(items){
-  const t=new Date(Date.now()+(DAY==='tom'?864e5:0)), web=location.protocol==='https:'?location.origin+location.pathname:'https://a034243-source.github.io/jeju-survey/app/';
+  const t=new Date(Date.now()+(DAY==='tom'?864e5:0)), web=location.protocol==='https:'?location.origin+location.pathname:'https://a034243-source.github.io/jeju-sea-today/site/app/';
   return ['🌊 제주 다이빙, 여기 어때요?',
     ...items.map(({s,why,now},i)=>`${items.length>1?i+1+'. ':''}📍 ${s.name}\n${s.area} · ${s.level} · ${s.entry} 입수\n${s.intro}${why.length?'\n'+why.map(x=>'✔ '+x).join('\n'):''}\n\n${t.getMonth()+1}월 ${t.getDate()}일 바다 (${fake()?'예시 날씨':'예보 기준'})\n${plain(now).replace(/^(오늘|내일)은? /,'')}`),
     '들어갈 수 있는지는 다이빙센터와 강사에게 꼭 물어봐요.',

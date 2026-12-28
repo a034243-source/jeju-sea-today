@@ -41,7 +41,7 @@ window.JEJU_SUPABASE = { url: 'https://abcd1234.supabase.co', key: 'sb_publishab
   예전 프로젝트라 publishable key가 없으면 `anon` 키(legacy)를 넣어도 돼요.
 - ⚠ **secret key**(`sb_secret_…`)와 **service_role** 키는 절대 넣지 마세요. 표를 마음대로 읽고 쓸 수 있는 키예요.
 
-같은 파일을 `site/app/`과 jeju-survey의 `app/`에도 복사한 뒤 GitHub에 올리면 공개 사이트에서 로그인이 돼요.
+같은 파일을 `site/app/`에도 복사한 뒤 GitHub에 올리면 공개 사이트에서 로그인이 돼요.
 비워 두면 예전처럼 내 컴퓨터 테스트 서버(`test-server/server.py`)로 동작해요.
 
 ## 4. 관리자 정하기

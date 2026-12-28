@@ -12,36 +12,30 @@
 | [오늘의 제주 바다_주제 기획.md](오늘의%20제주%20바다_주제%20기획.md) | 주제 기획서 |
 | [오늘의 제주 바다_캐릭터 설정_숨비삼촌.md](오늘의%20제주%20바다_캐릭터%20설정_숨비삼촌.md) | 캐릭터 설정서 |
 | 오늘의 제주 바다_8일 부트캠프 기획안.docx | 8일 제작 기획안 |
-| [presentation.html](presentation.html) | HTML 발표자료 27장 (만든 이유·대상·페르소나·콘셉트·기능·앱·과정·다음 단계. 방향키로 넘기기, F는 전체 화면) · 공개 주소: https://a034243-source.github.io/jeju-survey/presentation/ |
-| [pitch.html](pitch.html) · [video/demo.mp4](video/demo.mp4) | **최종 발표** 슬라이드(→ 키로 넘기기)와 그 안에서 나오는 영상 1분 35초 · 공개 주소: https://a034243-source.github.io/jeju-sea-today/pitch.html |
-| [pitch-script.html](pitch-script.html) · [docs/발표대본.pdf](docs/발표대본.pdf) · [docs/발표대본.md](docs/발표대본.md) | 최종 발표 대본: 휴대폰용 · 인쇄용(A4 한 장) · 움직임 번호와 시간이 있는 자세한 표 |
-| [발표링크_황학규.pdf](발표링크_황학규.pdf) · [Day5_제출_황학규.pdf](Day5_제출_황학규.pdf) | 제출용 PDF (이름·주제·깃허브·발표자료·프로젝트 주소 / Day 5 제출) |
-| 오늘의 제주 바다_발표.pptx | 발표 자료 (1일차 초안) |
-| [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-survey/app/ |
+| [prototype_오늘의제주바다/](prototype_오늘의제주바다/) | 앱 프로토타입 (`index.html` 메인 화면, `dive.html` 3D 다이빙, `screenshots/` 화면 캡처) · 공개 주소: https://a034243-source.github.io/jeju-sea-today/site/app/ |
 | [docs/소개글.md](docs/소개글.md) | 서비스 소개글 |
-| [site/](site/) | 공개 웹 페이지 묶음. 공개 저장소 `jeju-survey`의 내용을 같은 폴더 구조로 옮겨 온 것. 이 저장소의 웹 주소: https://a034243-source.github.io/jeju-sea-today/site/app/ (끝의 `app`을 `landing`, `presentation`, `report`, `flow`, `concept`로 바꾸면 다른 페이지) (설문 첫 화면, app, landing, presentation, report, flow, concept, docs) |
-| [docs/기획서.md](docs/기획서.md) | 기획서 (체험다이빙·펀다이빙 하는 사람 중심: 만든 이유, 대상, 추천 기준, 기능, 화면, 안전 원칙. 바뀐 곳에 ‘업데이트’, ‘4일차 반영’ 표시) · 공개 주소: https://github.com/a034243-source/jeju-survey/blob/main/docs/기획서.md |
+| [site/](site/) | 공개 웹 페이지 묶음. 웹 주소: https://a034243-source.github.io/jeju-sea-today/site/app/ (끝의 `app`을 `landing`, `flow`, `concept`로 바꾸면 다른 페이지) (설문 첫 화면, app, landing, flow, concept, docs) |
+| [docs/기획서.md](docs/기획서.md) | 기획서 (체험다이빙·펀다이빙 하는 사람 중심: 만든 이유, 대상, 추천 기준, 기능, 화면, 안전 원칙. 바뀐 곳에 ‘업데이트’, ‘4일차 반영’ 표시) · 공개 주소: https://github.com/a034243-source/jeju-sea-today/blob/main/docs/기획서.md |
 | [docs/페르소나.md](docs/페르소나.md) | 다이버 페르소나 3명 (체험다이빙·펀다이빙), 이전 여행객 페르소나 4명은 참고로 보관 |
 | [docs/대화데이터.md](docs/대화데이터.md) · [data/chat-spots.json](data/chat-spots.json) | 스팟 물어보기 대화 데이터: 대화가 참고할 데이터의 위치, 별명 70개, 되묻기 21개, 질문 종류 28개. 사실과 다를 수 있는 값에 ‘확인 필요’ 표시 |
 | [docs/기능목록.md](docs/기능목록.md) | 기능 후보 10개 (꼭 필요 5 · 있으면 좋음 5, 인사이트·페르소나 근거) |
-| [landing.html](landing.html) | 홍보 랜딩페이지 (한 줄 소개, 체험·펀다이빙 대상 3명, 주요 기능 4가지, 안전 기준, '지금 써 보기' 버튼) · 공개 주소: https://a034243-source.github.io/jeju-survey/landing/ |
+| [landing.html](landing.html) | 홍보 랜딩페이지 (한 줄 소개, 체험·펀다이빙 대상 3명, 주요 기능 4가지, 안전 기준, '지금 써 보기' 버튼) · 공개 주소: https://a034243-source.github.io/jeju-sea-today/site/landing/ |
 | [images/](images/) | 앱 화면 캡처 (휴대폰 375×812, 2배 해상도): 첫 화면·포인트 상세·바람 지도·3D 다이빙, 숨비 얼굴 |
-| [concept.html](concept.html) | 콘셉트 보드 (색 4가지, 버튼·카드 예시, 첫 화면 예시, 숨비 삼촌 안내 문구) · 공개 주소: https://a034243-source.github.io/jeju-survey/concept/ |
+| [concept.html](concept.html) | 콘셉트 보드 (색 4가지, 버튼·카드 예시, 첫 화면 예시, 숨비 삼촌 안내 문구) · 공개 주소: https://a034243-source.github.io/jeju-sea-today/site/concept/ |
 | [docs/콘셉트.md](docs/콘셉트.md) | 콘셉트 한 장 (이름·한 문장·디자인 스타일·분위기·숨비 삼촌 말투·피해야 할 것) |
 | [docs/화면목록.md](docs/화면목록.md) | 처음 만들 화면 5개 (목적·꼭 들어갈 요소·다음 화면) |
-| [flow.html](flow.html) | 메뉴 구조도 (확정: 탭 3개 '바닷속 깊이 나무') + 핵심 페르소나 이용 흐름도 (헤맬 지점 빨간색) · 공개 주소: https://a034243-source.github.io/jeju-survey/flow/ |
+| [flow.html](flow.html) | 메뉴 구조도 (확정: 탭 3개 '바닷속 깊이 나무') + 핵심 페르소나 이용 흐름도 (헤맬 지점 빨간색) · 공개 주소: https://a034243-source.github.io/jeju-sea-today/site/flow/ |
 | [docs/설문지.md](docs/설문지.md) | 제주 여행자 불편 조사 설문지 (11문항) |
 | [survey.html](survey.html) · [survey-qr.png](survey-qr.png) | 휴대폰용 설문 사이트와 QR 코드 |
 | [docs/구글폼_문항생성.gs](docs/구글폼_문항생성.gs) | 구글 폼 문항을 만드는 Apps Script |
 | [docs/설문결과.xlsx](docs/설문결과.xlsx) | 설문 응답 엑셀 (지금은 테스트용 가상 응답 50건) |
-| [report.html](report.html) | 설문 결과 웹 리포트 (PDF로 저장 가능) · 공개 주소: https://a034243-source.github.io/jeju-survey/report/ |
-| [report.xlsx](report.xlsx) | 문항별 집계 엑셀 (문항마다 시트, 표와 연결된 차트) |
-| [report.docx](report.docx) | 설문 결과 보고서 Word (분석·인사이트·대표 그룹·페르소나, 숫자는 표로) |
 | [tools/](tools/) | 폼 구조 읽기 · 테스트 응답 제출 · 리포트 생성 스크립트 |
 
 ---
 
 # 📓 개발일지
+
+> 2026-12-28에 발표자료, 영상, 제출 PDF, 설문 보고서와 `jeju-survey` 저장소를 지웠어요. 아래 일지에 나오는 그 파일들은 당시 기록이에요.
 
 ## Day 1 — 주제 확정과 기획 (2026-12-14)
 
